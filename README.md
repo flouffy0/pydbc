@@ -52,14 +52,19 @@ and returns `bounded_proved`; Touchstone and Nagini are narrow `proved`
 adapters with explicit scope exclusions. Production installs of `pydbc` carry
 zero backend dependencies: users configure only the backends they choose.
 Development installs test all four real backends with
-`scripts/install-dev-backends.sh` and `scripts/run_real_backends.py`; see
-`docs/backends.md` and `docs/research/backend-bakeoff.md`.
+`scripts/install-dev-backends.sh` and `scripts/run_real_backends.py`.
+`scripts/install-dev-backends.sh --check` verifies the pinned versions without
+downloading, and `scripts/check-gates.sh` runs the hermetic local gate
+(`--real-backends` adds the real smoke test and corpus). Z3 is only a
+transitive development dependency or owned by a backend's isolated
+environment, never a `pydbc` dependency. See `docs/backends.md` and
+`docs/research/backend-bakeoff.md`.
 
 ## Documentation
 
 See `docs/cli.md`, `docs/contracts.md`, `docs/statuses.md`, `docs/cache.md`,
 `docs/adapter-protocol.md`, `docs/rules.md`, `docs/backends.md`,
-`docs/test-retirement.md`, and `docs/benchmarks.md`.
+`docs/test-retirement.md`, `docs/benchmarks.md`, and `docs/ci.md`.
 
 ## What this does not do
 

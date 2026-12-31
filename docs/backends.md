@@ -50,17 +50,26 @@ points describe, and importing `pydbc` loads no adapter module.
 
 ## Development installation: test every backend
 
-In the development checkout, `uv sync` installs the Python backends
-CrossHair and Touchstone into the dev group. ESBMC (a release binary) and
-Nagini (isolated because it pins `z3-solver==4.8.7`, incompatible with
-Touchstone's `z3-solver==4.16.0`) are installed by a developer-only script:
+In the development checkout, `uv sync --locked` installs the pinned Python
+backends CrossHair 0.0.119 and Touchstone 1.62.0 into the dev group. ESBMC
+9.0.2 (a release binary verified against its pinned SHA-256) and Nagini 1.3.1
+(installed in an isolated `uv tool` environment because it pins
+`z3-solver==4.8.7`, incompatible with Touchstone's `z3-solver==4.16.0`) are
+installed by a developer-only script:
 
 ```sh
 cd ~/workspace/experimental/pydbc
-uv sync
 scripts/install-dev-backends.sh
+scripts/install-dev-backends.sh --check
 uv run python scripts/run_real_backends.py
 ```
+
+`--check` verifies the four installed pinned versions without downloading
+anything. The installer is idempotent and is never called by `pydbc` core,
+`uv build`, tests or production installs. Z3 is only a transitive dependency
+of the development dependency group (Touchstone) or owned inside a backend's
+own isolated environment (Nagini's `uv tool`); `z3-solver` is never a `pydbc`
+runtime dependency or wheel `Requires-Dist` entry.
 
 `scripts/run_real_backends.py` runs the real `crosshair`, `esbmc`,
 `touchstone` and `nagini` adapters on the same two-function fixture and fails
@@ -70,6 +79,55 @@ CrossHair `unknown`/`failed`, ESBMC `bounded_proved`/`failed`, Touchstone
 
 Nothing in `scripts/install-dev-backends.sh` is called by the `pydbc` runtime,
 by `uv build`, or by production installs.
+
+## Backend validation corpus
+
+`tests/fixtures/backends/corpus/` contains a deterministic corpus described by
+`corpus.json` (`pydbc.backend-corpus.v1`). Cases cover multi-return branches,
+multiple clauses, `old(...)`, integer division and modulo, floats, strings,
+booleans, pure builtins (`abs`, `min`, `max`), false postconditions, a loop
+and an import.
+Each case records its kind, backend-specific `forbid_proved` constraints,
+optional expected statuses and CPython witness inputs for negative cases.
+
+The runner `scripts/run_backend_corpus.py` copies every fixture into an
+isolated temporary project and verifies it through the `pydbc-mcp` `verify`
+tool, which invokes the real CLI. Classification is invariant-based:
+
+- `unknown` is accepted for every case kind and is never treated as failure;
+- a negative or out-of-subset case can never pass with `proved` or
+  `bounded_proved`;
+- CrossHair and ESBMC can never pass with `proved`;
+- Touchstone and Nagini cannot pass with `proved` when a case forbids it
+  (for example `old(...)`, division/modulo or floats);
+- a positive supported case must not report `failed`;
+- diagnostic counterexamples are parsed when the backend supplies complete
+  parameter assignments and replayed against CPython source functions;
+- manifest witnesses for negative cases are always replayed in CPython and
+  must satisfy the precondition and violate at least one postcondition.
+
+Run the hermetic stub pipeline without any real backend installed:
+
+```sh
+uv run python scripts/run_backend_corpus.py --stub --output artifacts/backend-corpus/stub.json
+```
+
+The stub adapter under `tests/backends/` only exercises the protocol and
+classification plumbing; it is not a proof engine. Run the real pinned
+development matrix with:
+
+```sh
+uv run python scripts/run_backend_corpus.py --real
+```
+
+Real runs default to two repetitions per case, apply fixed
+`PYTHONHASHSEED=0`, `TZ=UTC`, `LC_ALL=C.UTF-8` and per-backend timeouts, and
+fail if a status matrix is unstable across repetitions, a forbidden `proved`
+appears, a replay fails or any run exceeds 15 minutes. Artifacts are written
+to `artifacts/backend-corpus/`: `matrix.json` (stable status matrix),
+`timings.json` (host-dependent observations), `mcp-transcript.jsonl` and
+`report.md`. Real runs require the development backends described above; they
+are never part of production installs or the default hermetic test suite.
 
 ## Adapting a backend
 
@@ -89,17 +147,27 @@ translation helper is `src/pydbc/adapters/_harness.py`:
   `proved`. Use `esbmc_ir = false` for 64-bit bitvector semantics.
 - Touchstone: emits `@require("...")`/`@ensure("...")` and runs
   `touchstone verify <harness> --func NAME --json --timeout MS`. It reports
-  `proved` only for loop-free, non-recursive, closed pure scalar functions with
-  an ensures clause and no `old(...)`; imports leave the environment scope
-  incomplete and return `unknown`.
+  `proved` only for loop-free, non-recursive, closed integer/boolean scalar
+  functions with an ensures clause and no `old(...)`; division/modulo, floats
+  and strings are excluded from the `proved` subset and return `unsupported`,
+  while imports leave the environment scope incomplete and return `unknown`.
 - Nagini: emits `Requires`/`Ensures`/`Result`/`Old` and runs
   `nagini --verifier silicon <harness>`. `old(...)` maps to `Old(...)`.
-  The accepted subset excludes division/modulo and floats to avoid known
-  Python-semantics gaps; imports or non-structural termination return
-  `unknown`.
+  The accepted subset excludes division/modulo, floats, strings and
+  `min`/`max` calls to avoid known Python-semantics gaps and solver stalls;
+  imports or non-structural termination return `unknown`.
 
 A backend can be added without touching the core. Implement `describe` and
 `verify` over JSON Lines, pass `tests/conformance/`, and declare honest
 capabilities and proof strength. Third-party adapters remain external
 executables; adding one never requires changing `pydbc` or registering a
 console script in this package.
+
+## Local gate
+
+Run the hermetic local gate with `scripts/check-gates.sh`; it runs
+`uv sync --locked`, ruff format/check, ty, the pytest suite, the benchmark
+contract test, `scripts/run_verification.py`, `uv build` and
+`scripts/check_production_install.py`. Add `--real-backends` to also run
+`scripts/install-dev-backends.sh --check`, `scripts/run_real_backends.py` and
+`scripts/run_backend_corpus.py --real` in the development environment.

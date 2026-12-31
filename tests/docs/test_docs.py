@@ -24,6 +24,7 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
         "docs/benchmarks.md",
         "docs/verification.md",
         "docs/research/backend-bakeoff.md",
+        "docs/research/backend-corpus-matrix.md",
         "benchmarks/results/cache-benchmark.md",
         "artifacts/verification/report.md",
     ]
@@ -47,6 +48,12 @@ def test_production_package_has_no_backend_dependencies() -> None:
     assert any(item.startswith("touchstone-prover") for item in dev)
     assert (REPO_ROOT / "scripts" / "install-dev-backends.sh").is_file()
     assert (REPO_ROOT / "scripts" / "run_real_backends.py").is_file()
+    assert (REPO_ROOT / "scripts" / "check-gates.sh").is_file()
+
+
+def test_installer_is_not_referenced_by_production_code() -> None:
+    for path in sorted((REPO_ROOT / "src").rglob("*.py")):
+        assert "install-dev-backends" not in path.read_text(encoding="utf-8"), str(path)
 
 
 def test_source_is_ascii() -> None:

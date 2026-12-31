@@ -67,42 +67,36 @@ def write_project(
     return root
 
 
-class MCPSession:
+class CLISession:
     def __init__(self, env: dict[str, str]) -> None:
+        self.env = env
         self.transcript: list[dict[str, Any]] = []
-        self._next_id = 1
-        self.process = subprocess.Popen(
-            [sys.executable, "-m", "pydbc.mcp_server"],
+
+    def run(self, arguments: list[str]) -> dict[str, Any]:
+        command = [sys.executable, "-m", "pydbc", *arguments]
+        completed = subprocess.run(  # noqa: S603 - fixed local CLI invocation
+            command,
             cwd=REPO_ROOT,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            env=self.env,
             text=True,
-            bufsize=1,
-            env=env,
+            capture_output=True,
+            timeout=120,
+            check=False,
         )
-
-    def request(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
-        request = {"jsonrpc": "2.0", "id": self._next_id, "method": method, "params": params}
-        self._next_id += 1
-        assert self.process.stdin is not None
-        assert self.process.stdout is not None
-        self.process.stdin.write(json.dumps(request, sort_keys=True) + "\n")
-        self.process.stdin.flush()
-        line = self.process.stdout.readline()
-        response = json.loads(line)
-        self.transcript.append({"request": request, "response": response})
-        return response
-
-    def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        response = self.request("tools/call", {"name": name, "arguments": arguments})
-        content = response["result"]["content"][0]["text"]
-        return json.loads(content)
-
-    def close(self) -> None:
-        assert self.process.stdin is not None
-        self.process.stdin.close()
-        self.process.wait(timeout=10)
+        payload = {
+            "exit_code": completed.returncode,
+            "stdout": completed.stdout,
+            "stderr": completed.stderr,
+        }
+        self.transcript.append(
+            {
+                "command": command,
+                "exit_code": completed.returncode,
+                "stdout": completed.stdout,
+                "stderr": completed.stderr,
+            }
+        )
+        return payload
 
 
 def save(name: str, text: str) -> None:
@@ -121,33 +115,29 @@ def main() -> int:
         base = Path(raw)
         log_path = base / "adapter.log"
         env["PYDBC_MOCK_LOG"] = str(log_path)
-        session = MCPSession(env)
-        session.request("initialize", {"protocolVersion": "2025-03-26"})
-        session.request("tools/list", {})
+        session = CLISession(env)
 
         main_root = write_project(base / "main", SIMPLE)
-        manifest_payload = session.call_tool("manifest", {"path": str(main_root)})
-        assert manifest_payload["result"]["exit_code"] == 0
-        save("manifest.json", manifest_payload["result"]["stdout"])
-        manifest = json.loads(manifest_payload["result"]["stdout"])
+        manifest_payload = session.run(["manifest", str(main_root), "--format", "json"])
+        assert manifest_payload["exit_code"] == 0
+        save("manifest.json", manifest_payload["stdout"])
+        manifest = json.loads(manifest_payload["stdout"])
         assert manifest["schema"] == "pydbc.manifest.v1"
-        checks.append("manifest tool returned pydbc.manifest.v1 with two contracted functions")
+        checks.append("manifest command returned pydbc.manifest.v1 with two contracted functions")
 
-        cold_payload = session.call_tool(
-            "verify", {"path": str(main_root), "fresh": True, "all": True, "format": "json"}
-        )
-        assert cold_payload["result"]["exit_code"] == 0, cold_payload
-        save("verify-cold.json", cold_payload["result"]["stdout"])
-        cold = json.loads(cold_payload["result"]["stdout"])
+        cold_payload = session.run(["verify", str(main_root), "--fresh", "--all", "--format", "json"])
+        assert cold_payload["exit_code"] == 0, cold_payload
+        save("verify-cold.json", cold_payload["stdout"])
+        cold = json.loads(cold_payload["stdout"])
         assert cold["passed"] is True
         assert all(row["provenance"] == "fresh" for row in cold["obligations"])
         checks.append("cold verify passed with fresh proved evidence")
 
         lines_after_cold = log_path.read_text(encoding="utf-8").splitlines() if log_path.exists() else []
-        warm_payload = session.call_tool("verify", {"path": str(main_root), "all": True, "format": "json"})
-        assert warm_payload["result"]["exit_code"] == 0, warm_payload
-        save("verify-warm.json", warm_payload["result"]["stdout"])
-        warm = json.loads(warm_payload["result"]["stdout"])
+        warm_payload = session.run(["verify", str(main_root), "--all", "--format", "json"])
+        assert warm_payload["exit_code"] == 0, warm_payload
+        save("verify-warm.json", warm_payload["stdout"])
+        warm = json.loads(warm_payload["stdout"])
         assert warm["passed"] is True
         assert all(row["provenance"] == "cache" for row in warm["obligations"])
         assert (log_path.read_text(encoding="utf-8").splitlines() if log_path.exists() else []) == lines_after_cold
@@ -155,10 +145,10 @@ def main() -> int:
 
         body_source = (main_root / "app.py").read_text(encoding="utf-8").replace("return 2 * x", "return x + x")
         (main_root / "app.py").write_text(body_source, encoding="utf-8")
-        change_payload = session.call_tool("verify", {"path": str(main_root), "all": True, "format": "json"})
-        assert change_payload["result"]["exit_code"] == 0, change_payload
-        save("verify-change.json", change_payload["result"]["stdout"])
-        change = json.loads(change_payload["result"]["stdout"])
+        change_payload = session.run(["verify", str(main_root), "--all", "--format", "json"])
+        assert change_payload["exit_code"] == 0, change_payload
+        save("verify-change.json", change_payload["stdout"])
+        change = json.loads(change_payload["stdout"])
         by_id = {row["obligation_id"]: row for row in change["obligations"]}
         assert by_id["app.double:contract"]["provenance"] == "fresh"
         assert by_id["app.square:contract"]["provenance"] == "cache"
@@ -168,16 +158,16 @@ def main() -> int:
             (main_root / "app.py").read_text(encoding="utf-8").replace("@requires('x >= 0')", "@requires('x > 0')", 1)
         )
         (main_root / "app.py").write_text(contract_source, encoding="utf-8")
-        contract_payload = session.call_tool("verify", {"path": str(main_root), "all": True, "format": "json"})
-        assert contract_payload["result"]["exit_code"] == 0, contract_payload
-        save("verify-contract-change.json", contract_payload["result"]["stdout"])
-        contract = json.loads(contract_payload["result"]["stdout"])
+        contract_payload = session.run(["verify", str(main_root), "--all", "--format", "json"])
+        assert contract_payload["exit_code"] == 0, contract_payload
+        save("verify-contract-change.json", contract_payload["stdout"])
+        contract = json.loads(contract_payload["stdout"])
         assert all(row["provenance"] == "fresh" for row in contract["obligations"])
         checks.append("contract change invalidated dependent obligations")
 
-        human_payload = session.call_tool("verify", {"path": str(main_root), "all": True, "format": "human"})
-        assert human_payload["result"]["exit_code"] == 0
-        save("verify-human.txt", human_payload["result"]["stdout"])
+        human_payload = session.run(["verify", str(main_root), "--all", "--format", "human"])
+        assert human_payload["exit_code"] == 0
+        save("verify-human.txt", human_payload["stdout"])
         checks.append("human output saved for the warm proved fixture")
 
         rules_extra = (
@@ -192,31 +182,25 @@ def main() -> int:
         rules_root = write_project(
             base / "rules", TWO_LINES, extra=rules_extra, options={"status_map": {"app.double": "failed"}}
         )
-        rules_payload = session.call_tool(
-            "verify", {"path": str(rules_root), "fresh": True, "all": True, "format": "json"}
-        )
-        assert rules_payload["result"]["exit_code"] == 1
-        save("rules-fail.json", rules_payload["result"]["stdout"])
-        rules_report = json.loads(rules_payload["result"]["stdout"])
+        rules_payload = session.run(["verify", str(rules_root), "--fresh", "--all", "--format", "json"])
+        assert rules_payload["exit_code"] == 1
+        save("rules-fail.json", rules_payload["stdout"])
+        rules_report = json.loads(rules_payload["stdout"])
         assert any(row["code"] == "PYDBC-RULE-FAILED" for row in rules_report["rules"])
         checks.append("protected rule failure returned exit 1 with PYDBC-RULE-FAILED")
 
-        rules_tool = session.call_tool("rules", {"path": str(rules_root)})
-        assert rules_tool["ok"] is False
-        assert rules_tool["rules"]
-
-        nonproved_payload = session.call_tool("verify", {"path": str(rules_root), "all": True, "format": "json"})
-        assert nonproved_payload["result"]["exit_code"] == 1
-        save("verify-nonproved.json", nonproved_payload["result"]["stdout"])
-        nonproved = json.loads(nonproved_payload["result"]["stdout"])
+        nonproved_payload = session.run(["verify", str(rules_root), "--all", "--format", "json"])
+        assert nonproved_payload["exit_code"] == 1
+        save("verify-nonproved.json", nonproved_payload["stdout"])
+        nonproved = json.loads(nonproved_payload["stdout"])
         assert nonproved["obligations"][0]["status"] == "failed"
         assert nonproved["obligations"][0]["provenance"] == "fresh"
         checks.append("unchanged non-proved obligation re-ran and did not use cache skip")
 
-        sarif_payload = session.call_tool("verify", {"path": str(rules_root), "fresh": True, "format": "sarif"})
-        assert sarif_payload["result"]["exit_code"] == 1
-        save("verify.sarif", sarif_payload["result"]["stdout"])
-        sarif = json.loads(sarif_payload["result"]["stdout"])
+        sarif_payload = session.run(["verify", str(rules_root), "--fresh", "--format", "sarif"])
+        assert sarif_payload["exit_code"] == 1
+        save("verify.sarif", sarif_payload["stdout"])
+        sarif = json.loads(sarif_payload["stdout"])
         assert sarif["version"] == "2.1.0"
         checks.append("SARIF output saved and parsed with version 2.1.0")
 
@@ -227,14 +211,13 @@ def main() -> int:
             preflight=True,
             ty_command=["ty", "check", "--python", sys.executable],
         )
-        preflight_payload = session.call_tool("verify", {"path": str(preflight_root), "fresh": True, "format": "json"})
-        assert preflight_payload["result"]["exit_code"] == 2
-        save("preflight-fail.txt", preflight_payload["result"]["stderr"].replace(str(base), "<project>"))
+        preflight_payload = session.run(["verify", str(preflight_root), "--fresh", "--format", "json"])
+        assert preflight_payload["exit_code"] == 2
+        save("preflight-fail.txt", preflight_payload["stderr"].replace(str(base), "<project>"))
         checks.append("preflight failure returned exit 2 with diagnostics")
 
         transcript = "".join(json.dumps(entry, sort_keys=True) + "\n" for entry in session.transcript)
-        save("mcp-transcript.jsonl", transcript.replace(str(base), "<project>"))
-        session.close()
+        save("cli-transcript.jsonl", transcript.replace(str(base), "<project>"))
 
     report = (
         [
@@ -264,10 +247,10 @@ def main() -> int:
             "- verify-nonproved.json",
             "- verify.sarif",
             "- preflight-fail.txt",
-            "- mcp-transcript.jsonl",
+            "- cli-transcript.jsonl",
             "- report.md",
             "",
-            "The MCP wrapper exercised the real CLI over stdio. This hermetic run uses the mock adapter for deterministic artifacts; pinned real backend evidence is in docs/research/backend-corpus-matrix.md.",
+            "The pydbc CLI was invoked directly as python -m pydbc. This hermetic run uses the mock adapter for deterministic artifacts; pinned real backend evidence is in docs/research/backend-corpus-matrix.md.",
             "",
         ]
     )

@@ -20,7 +20,6 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
         "docs/backends.md",
         "docs/sarif.md",
         "docs/test-retirement.md",
-        "docs/mcp.md",
         "docs/benchmarks.md",
         "docs/verification.md",
         "docs/ci.md",

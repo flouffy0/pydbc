@@ -91,8 +91,8 @@ Each case records its kind, backend-specific `forbid_proved` constraints,
 optional expected statuses and CPython witness inputs for negative cases.
 
 The runner `scripts/run_backend_corpus.py` copies every fixture into an
-isolated temporary project and verifies it through the `pydbc-mcp` `verify`
-tool, which invokes the real CLI. Classification is invariant-based:
+isolated temporary project and verifies it through the `pydbc verify`
+command directly. Classification is invariant-based:
 
 - `unknown` is accepted for every case kind and is never treated as failure;
 - a negative or out-of-subset case can never pass with `proved` or
@@ -125,7 +125,7 @@ Real runs default to two repetitions per case, apply fixed
 fail if a status matrix is unstable across repetitions, a forbidden `proved`
 appears, a replay fails or any run exceeds 15 minutes. Artifacts are written
 to `artifacts/backend-corpus/`: `matrix.json` (stable status matrix),
-`timings.json` (host-dependent observations), `mcp-transcript.jsonl` and
+`timings.json` (host-dependent observations), `cli-transcript.jsonl` and
 `report.md`. Real runs require the development backends described above; they
 are never part of production installs or the default hermetic test suite.
 

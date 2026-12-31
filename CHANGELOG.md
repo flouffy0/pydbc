@@ -10,4 +10,4 @@
   and retirement-record validation.
 - Mock, CrossHair (falsification) and ESBMC (bounded) adapters; proved backend
   bake-off fallback.
-- Optional thin MCP wrapper and verification artifacts.
+- Deterministic CLI verification artifacts.

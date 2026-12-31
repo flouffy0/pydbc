@@ -34,6 +34,6 @@ def test_verification_artifacts_exist_and_match_scenarios() -> None:
     assert sarif["version"] == "2.1.0"
     assert (ARTIFACTS / "verify-human.txt").is_file()
     assert "FAIL" in (ARTIFACTS / "preflight-fail.txt").read_text(encoding="utf-8")
-    lines = (ARTIFACTS / "mcp-transcript.jsonl").read_text(encoding="utf-8").splitlines()
+    lines = (ARTIFACTS / "cli-transcript.jsonl").read_text(encoding="utf-8").splitlines()
     assert lines
-    assert all("request" in json.loads(line) for line in lines)
+    assert all("command" in json.loads(line) for line in lines)

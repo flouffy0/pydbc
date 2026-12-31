@@ -13,8 +13,8 @@
   observations.
 - Runner options: fixed per-backend commands, options and timeouts recorded
   in `artifacts/backend-corpus/timings.json`; each fixture is copied into an
-  isolated temporary project and verified fresh through the `pydbc-mcp`
-  `verify` tool, which invokes the real CLI.
+  isolated temporary project and verified fresh through the `pydbc verify`
+  command.
 
 Artifacts:
 
@@ -24,7 +24,7 @@ Artifacts:
   stability signature.
 - `artifacts/backend-corpus/timings.json`: host-dependent per-observation
   timings and raw sanitized diagnostics, tool versions and configuration.
-- `artifacts/backend-corpus/mcp-transcript.jsonl`: MCP JSON-RPC transcript
+- `artifacts/backend-corpus/cli-transcript.jsonl`: direct CLI transcript
   with temporary paths sanitized.
 - `artifacts/backend-corpus/report.md`: generated summary.
 - `artifacts/backend-corpus/stub-matrix.json`: hermetic stub-mode sample

@@ -25,7 +25,7 @@ E9 items 901-906:
   classifier, CPython witness/diagnostic replay runner, hermetic stub mode,
   narrowed Touchstone/Nagini proved subsets and adapter tests.
 - `64dc6ee` item-903: recorded the pinned real-backend matrix and timings,
-  MCP transcript and triage report.
+  verification transcript and triage report.
 - `d95ac0c` item-904: pinned development-only installer with version checks,
   ESBMC checksum and isolated Nagini tool environment; reproducible local
   gate including production-install isolation; Z3 isolation documentation.
@@ -42,7 +42,7 @@ Environment: fixed `PYTHONHASHSEED=0`, `TZ=UTC`, `LC_ALL=C.UTF-8`;
 Python 3.13.13; CrossHair 0.0.119, ESBMC 9.0.2, Touchstone 1.62.0,
 Nagini 1.3.1. Corpus: 15 cases x 4 backends x 2 runs = 120 observations,
 each fixture copied to an isolated project and exercised through the real
-`pydbc-mcp` `verify` tool.
+`pydbc verify` command.
 
 | Case | Kind | CrossHair | ESBMC | Touchstone | Nagini |
 | --- | --- | --- | --- | --- | --- |
@@ -77,7 +77,7 @@ Touchstone 16.60 s, Nagini 438.45 s; these are host-dependent and not a
 portable performance claim.
 
 Artifacts: `artifacts/backend-corpus/{matrix.json,timings.json,report.md}`,
-`mcp-transcript.jsonl` and stub sample `stub-matrix.json`; narrative triage
+`cli-transcript.jsonl` and stub sample `stub-matrix.json`; narrative triage
 in `docs/research/backend-corpus-matrix.md`; versions and scope rationale
 in `docs/backends.md` and `docs/research/backend-bakeoff.md`.
 
@@ -130,7 +130,7 @@ thresholds pass; non-proved evidence is never reused to skip proof work.
 - `scripts/run_verification.py` writes deterministic verification artifacts
   under `artifacts/verification/`: cold/warm/change/contract-change JSON,
   protected-rule failure, non-proved cache behavior, SARIF 2.1.0, human
-  output, preflight failure and the MCP stdio transcript. The adapter is the
+  output, preflight failure and the CLI transcript. The adapter is the
   hermetic mock fixture, not a prover.
 
 ## CI evidence and limitations

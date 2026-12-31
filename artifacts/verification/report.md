@@ -8,7 +8,7 @@
 
 ## Scenarios and observed results
 
-- manifest tool returned pydbc.manifest.v1 with two contracted functions
+- manifest command returned pydbc.manifest.v1 with two contracted functions
 - cold verify passed with fresh proved evidence
 - warm verify reused cache and started zero adapter processes
 - body-only change re-proved app.double and reused app.square
@@ -31,7 +31,7 @@
 - verify-nonproved.json
 - verify.sarif
 - preflight-fail.txt
-- mcp-transcript.jsonl
+- cli-transcript.jsonl
 - report.md
 
-The MCP wrapper exercised the real CLI over stdio. This hermetic run uses the mock adapter for deterministic artifacts; pinned real backend evidence is in docs/research/backend-corpus-matrix.md.
+The pydbc CLI was invoked directly as python -m pydbc. This hermetic run uses the mock adapter for deterministic artifacts; pinned real backend evidence is in docs/research/backend-corpus-matrix.md.

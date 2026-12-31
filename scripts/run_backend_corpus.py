@@ -1,10 +1,9 @@
 """Deterministic backend corpus runner with CPython counterexample replay.
 
 The runner copies each corpus fixture into an isolated temporary project,
-verifies it through the pydbc MCP wrapper (which invokes the real CLI), and
-classifies the observed status against the case contract. It never treats
-unknown as a failure and never allows a negative or out-of-subset case to
-pass with proved.
+verifies it through the pydbc CLI, and classifies the observed status against
+the case contract. It never treats unknown as a failure and never allows a
+negative or out-of-subset case to pass with proved.
 """
 
 from __future__ import annotations
@@ -50,6 +49,7 @@ ALLOWED_OUT_OF_SUBSET = frozenset({"unknown", "unsupported", "error"})
 PROVED_CAPABLE_BACKENDS = frozenset({"touchstone", "nagini"})
 REAL_TIMEOUTS_MS = {"crosshair": 90_000, "esbmc": 180_000, "touchstone": 120_000, "nagini": 240_000}
 MAX_WALL_SECONDS = 900.0
+CLI_TIMEOUT_SECONDS = 600
 _ASSIGNMENT_RE = re.compile(
     r"(?<![\w.])([A-Za-z_]\w*)\s*=\s*(\"[^\"]*\"|'[^']*'|True|False|None|true|false|null|[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)"
 )
@@ -385,82 +385,62 @@ def format_witness(witness: dict[str, Any]) -> str:
     return " ".join(f"{key}={witness[key]!r}" for key in sorted(witness))
 
 
-class MCPSession:
-    """Minimal JSON-RPC client for the pydbc MCP server over stdio."""
+class CLISession:
+    """Invokes the pydbc CLI directly and records a deterministic transcript."""
 
     def __init__(self, env: dict[str, str]) -> None:
+        self.env = env
         self.transcript: list[dict[str, Any]] = []
-        self._next_id = 1
-        self.process = subprocess.Popen(
-            [sys.executable, "-m", "pydbc.mcp_server"],
-            cwd=REPO_ROOT,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            bufsize=1,
-            env=env,
-        )
 
-    def request(self, method: str, params: dict[str, Any], *, meta: dict[str, Any]) -> dict[str, Any]:
-        request = {"jsonrpc": "2.0", "id": self._next_id, "method": method, "params": params}
-        self._next_id += 1
-        if self.process.stdin is None or self.process.stdout is None:
-            raise CorpusError("MCP server process has no stdio pipes")
-        self.process.stdin.write(json.dumps(request, sort_keys=True) + "\n")
-        self.process.stdin.flush()
-        line = self.process.stdout.readline()
-        if not line:
-            stderr = self.process.stderr.read() if self.process.stderr is not None else ""
-            raise CorpusError(f"MCP server ended without a response: {stderr[:500]}")
-        response = json.loads(line)
+    def verify(self, root: Path, *, backend: str, meta: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        command = [
+            sys.executable,
+            "-m",
+            "pydbc",
+            "verify",
+            str(root),
+            "--backend",
+            backend,
+            "--fresh",
+            "--all",
+            "--format",
+            "json",
+        ]
+        completed = subprocess.run(  # noqa: S603 - fixed local CLI invocation
+            command,
+            cwd=REPO_ROOT,
+            env=self.env,
+            text=True,
+            capture_output=True,
+            timeout=CLI_TIMEOUT_SECONDS,
+            check=False,
+        )
+        payload = {
+            "ok": completed.returncode == 0,
+            "exit_code": completed.returncode,
+            "stdout": completed.stdout,
+            "stderr": completed.stderr,
+        }
         self.transcript.append(
             {
                 "sequence": len(self.transcript) + 1,
                 **meta,
-                "request": request,
-                "response": response,
+                "command": command,
+                "exit_code": completed.returncode,
+                "stdout": completed.stdout,
+                "stderr": completed.stderr,
             }
         )
-        return response
-
-    def call_tool(
-        self, name: str, arguments: dict[str, Any], *, meta: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        response = self.request("tools/call", {"name": name, "arguments": arguments}, meta=meta)
-        if "error" in response:
-            raise CorpusError(f"MCP tools/call failed: {response['error']!r}")
-        try:
-            payload = json.loads(response["result"]["content"][0]["text"])
-        except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-            raise CorpusError(f"MCP tools/call returned malformed content: {exc}") from exc
-        result = payload.get("result") if isinstance(payload, dict) else None
-        if not isinstance(result, dict):
-            raise CorpusError(f"MCP tools/call returned malformed payload: {payload!r}")
-        stdout = str(result.get("stdout", ""))
         report: dict[str, Any] = {}
-        if stdout.strip():
+        if completed.stdout.strip():
             try:
-                parsed = json.loads(stdout)
+                parsed = json.loads(completed.stdout)
             except json.JSONDecodeError as exc:
-                raise CorpusError(f"MCP verify stdout is not JSON: {exc}") from exc
+                raise CorpusError(f"CLI verify stdout is not JSON: {exc}") from exc
             if not isinstance(parsed, dict):
-                raise CorpusError("MCP verify stdout JSON is not an object")
+                raise CorpusError("CLI verify stdout JSON is not an object")
             report = parsed
         return payload, report
-
-    def close(self) -> None:
-        if self.process.stdin is not None:
-            self.process.stdin.close()
-        try:
-            self.process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            self.process.terminate()
-            self.process.wait(timeout=10)
-        finally:
-            for stream in (self.process.stdout, self.process.stderr):
-                if stream is not None:
-                    stream.close()
 
 
 def _toml_value(value: object) -> str:
@@ -632,7 +612,7 @@ def _run_case(
     *,
     run_index: int,
     base: Path,
-    session: MCPSession,
+    session: CLISession,
     mode: str,
 ) -> tuple[dict[str, Any], float]:
     source = corpus.source_path(case).read_text(encoding="utf-8")
@@ -644,19 +624,16 @@ def _run_case(
         options = setup["options"]
     _write_project(root, source, backend=backend, setup=setup, options=options)
     started = time.perf_counter()
-    payload, report = session.call_tool(
-        "verify",
-        {"path": str(root), "backend": backend, "fresh": True, "all": True, "format": "json"},
+    payload, report = session.verify(
+        root,
+        backend=backend,
         meta={"phase": "verify", "run": run_index, "backend": backend, "case_id": case.id},
     )
     elapsed = time.perf_counter() - started
-    result_payload = payload.get("result", {})
-    if not isinstance(result_payload, dict):
-        raise CorpusError(f"MCP verify result is malformed for {backend}/{case.id}")
-    exit_code = result_payload.get("exit_code")
+    exit_code = payload.get("exit_code")
     if not isinstance(report.get("obligations"), list):
-        stderr = str(result_payload.get("stderr", "")).strip()
-        raise CorpusError(f"MCP verify produced no report for {backend}/{case.id} (exit {exit_code}): {stderr[:500]}")
+        stderr = str(payload.get("stderr", "")).strip()
+        raise CorpusError(f"CLI verify produced no report for {backend}/{case.id} (exit {exit_code}): {stderr[:500]}")
     expected_item = f"app.{case.function}"
     rows = [row for row in report["obligations"] if isinstance(row, dict) and row.get("item_path") == expected_item]
     if len(rows) != 1:
@@ -700,7 +677,7 @@ def _run_once(
     *,
     run_index: int,
     base: Path,
-    session: MCPSession,
+    session: CLISession,
     mode: str,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], float]:
     observations: list[dict[str, Any]] = []
@@ -1061,28 +1038,23 @@ def run_corpus(
     total_elapsed = 0.0
     with tempfile.TemporaryDirectory(prefix="pydbc-corpus-") as raw:
         base = Path(raw)
-        session = MCPSession(env)
-        try:
-            session.request("initialize", {"protocolVersion": "2025-03-26"}, meta={"phase": "initialize"})
-            session.request("tools/list", {}, meta={"phase": "tools_list"})
-            started = time.perf_counter()
-            for run_index in range(runs):
-                observations, timings, elapsed = _run_once(
-                    corpus,
-                    ordered_backends,
-                    setups,
-                    run_index=run_index,
-                    base=base,
-                    session=session,
-                    mode=mode,
-                )
-                all_observations.extend(observations)
-                timing_rows.extend(timings)
-                run_elapsed.append(elapsed)
-            total_elapsed = time.perf_counter() - started
-            transcript_entries = list(session.transcript)
-        finally:
-            session.close()
+        session = CLISession(env)
+        started = time.perf_counter()
+        for run_index in range(runs):
+            observations, timings, elapsed = _run_once(
+                corpus,
+                ordered_backends,
+                setups,
+                run_index=run_index,
+                base=base,
+                session=session,
+                mode=mode,
+            )
+            all_observations.extend(observations)
+            timing_rows.extend(timings)
+            run_elapsed.append(elapsed)
+        total_elapsed = time.perf_counter() - started
+        transcript_entries = list(session.transcript)
         matrix = _build_matrix(corpus, ordered_backends, all_observations, runs=runs, mode=mode)
         timings_payload = _build_timings(
             mode=mode,
@@ -1113,7 +1085,7 @@ def run_corpus(
     artifacts_dir.mkdir(parents=True, exist_ok=True)
     _write_json(artifacts_dir / "matrix.json", matrix)
     _write_json(artifacts_dir / "timings.json", timings_payload)
-    (artifacts_dir / "mcp-transcript.jsonl").write_text(transcript, encoding="utf-8")
+    (artifacts_dir / "cli-transcript.jsonl").write_text(transcript, encoding="utf-8")
     (artifacts_dir / "report.md").write_text(_render_report(matrix, timings_payload), encoding="utf-8")
     if output is not None:
         _write_json(output, matrix)

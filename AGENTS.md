@@ -1,7 +1,7 @@
 # pydbc repository facts
 
 - Python 3.12+ package managed by uv; primary interpreter 3.13.
-- Layout: `src/pydbc/` (runtime, CLI, orchestration) and `src/pydbc/mcp_server.py`.
+- Layout: `src/pydbc/` (runtime, CLI, orchestration).
 - Runtime contract surface: `pydbc.contracts` (`requires`, `ensures`); zero third-party dependencies.
 - CLI: `uv run pydbc manifest`, `uv run pydbc verify`; tests: `uv run pytest`.
 - Gates: `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check`.

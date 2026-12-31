@@ -71,7 +71,7 @@ def main() -> int:
         dist = tmp / "dist"
         try:
             _run([uv, "build", "--wheel", "--out-dir", str(dist)])
-            wheels = sorted(dist.glob("pydbc-*.whl"))
+            wheels = sorted(dist.glob("pydbc_contracts-*.whl"))
             if len(wheels) != 1:
                 raise RuntimeError(f"expected one wheel, found {[wheel.name for wheel in wheels]}")
             venv = tmp / "venv"
@@ -93,7 +93,7 @@ print(json.dumps({"distributions": distributions, "loaded": loaded, "scripts": s
             completed = _run([str(python), "-c", probe])
             payload = json.loads(completed.stdout.strip())
             distributions = set(payload["distributions"])
-            if distributions != {"pydbc"}:
+            if distributions != {"pydbc-contracts"}:
                 raise RuntimeError(f"production venv contains unexpected distributions: {sorted(distributions)}")
             forbidden = sorted(distributions & FORBIDDEN_DISTRIBUTIONS)
             if forbidden:
@@ -110,7 +110,7 @@ print(json.dumps({"distributions": distributions, "loaded": loaded, "scripts": s
             print(f"production install check failed: {exc}", file=sys.stderr)
             return 1
     print(
-        "production install check passed: only pydbc installed; no backend dependencies; "
+        "production install check passed: only pydbc-contracts installed; no backend dependencies; "
         "all five adapter entry points describe successfully"
     )
     return 0

@@ -12,4 +12,4 @@
   bake-off fallback.
 - Evidence-gated proved coverage expansion: Touchstone `old(...)`, floor/true division, modulo and IEEE-754 floats; Nagini positive-literal floor/modulo and two-argument integer `min`/`max`; 20-case backend corpus.
 - Nagini source-to-source lowering for multi-argument integer min/max and negative integer literal floor/modulo divisors (ADR-012); backend corpus expanded to 25 cases.
-- Deterministic CLI verification artifacts; the optional MCP wrapper was removed.
+- Distribution metadata renamed to `pydbc-contracts` while the Python import package remains `pydbc`; deterministic CLI verification artifacts and the optional MCP wrapper removal remain in place.

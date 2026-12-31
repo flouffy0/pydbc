@@ -13,4 +13,4 @@
 - Evidence-gated proved coverage expansion: Touchstone `old(...)`, floor/true division, modulo and IEEE-754 floats; Nagini positive-literal floor/modulo and two-argument integer `min`/`max`; 20-case backend corpus.
 - Nagini source-to-source lowering for multi-argument integer min/max and negative integer literal floor/modulo divisors (ADR-012); backend corpus expanded to 25 cases.
 - Distribution metadata renamed to `pydbc-contracts` while the Python import package remains `pydbc`; deterministic CLI verification artifacts and the optional MCP wrapper removal remain in place.
-- Public repository branch governance with dev/main rulesets, required CI checks, dedicated release PRs, GitHub Releases and PyPI Trusted Publishing.
+- Security hardening: grammar-validated safe AST runtime contract evaluator replacing eval/function-globals access; GitHub Actions pinned to commit SHAs; Dependabot monitoring, vulnerability alerts, secret scanning push protection and private vulnerability reporting enabled.

@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from pydbc.contracts import get_contracts
-from pydbc.grammar import parse_expression
+from pydbc.runtime import evaluate_contract_expression
 from pydbc.status import ALL_STATUSES, Status
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -306,19 +306,15 @@ def _load_fixture_function(
 
 
 def _evaluate_contract(expression: str, env: dict[str, Any], *, param_names: tuple[str, ...], ensures: bool) -> bool:
-    parsed = parse_expression(
-        expression,
-        params=param_names,
-        allow_result=ensures,
-        allow_old=ensures,
-    )
-    extra = {"old": lambda value: value}
-    evaluation_env = {**extra, **env}
+    old_values = {name: env[name] for name in param_names if name in env}
     return bool(
-        eval(  # noqa: S307 - expression was validated by pydbc.grammar.parse_expression
-            compile(parsed.canonical, "<corpus-contract>", "eval"),
-            {"__builtins__": {"abs": abs, "min": min, "max": max}},
-            evaluation_env,
+        evaluate_contract_expression(
+            expression,
+            params=param_names,
+            values=env,
+            allow_result=ensures,
+            allow_old=ensures,
+            old_values=old_values,
         )
     )
 

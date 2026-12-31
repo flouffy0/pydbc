@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/pydbc-contracts/
+      url: https://pypi.org/p/pyprove/
     permissions:
       contents: write
       id-token: write
@@ -72,7 +72,7 @@ jobs:
           import urllib.error
           import urllib.request
 
-          name = "pydbc-contracts"
+          name = "pyprove"
           version = os.environ["VERSION"]
           try:
               with urllib.request.urlopen(f"https://pypi.org/pypi/{name}/{version}/json", timeout=30) as response:
@@ -113,10 +113,10 @@ jobs:
       - name: Sync dev to release commit
         if: always() && github.ref == 'refs/heads/main'
         env:
-          PYDBC_DEV_SYNC_KEY: ${{ secrets.PYDBC_DEV_SYNC_KEY }}
+          PYPROVE_DEV_SYNC_KEY: ${{ secrets.PYPROVE_DEV_SYNC_KEY }}
         run: |
           install -d -m 700 "$HOME/.ssh"
-          printf '%s\n' "$PYDBC_DEV_SYNC_KEY" > "$HOME/.ssh/pydbc_dev_sync"
-          chmod 600 "$HOME/.ssh/pydbc_dev_sync"
+          printf '%s\n' "$PYPROVE_DEV_SYNC_KEY" > "$HOME/.ssh/pyprove_dev_sync"
+          chmod 600 "$HOME/.ssh/pyprove_dev_sync"
           ssh-keyscan github.com >> "$HOME/.ssh/known_hosts"
-          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/pydbc_dev_sync -o IdentitiesOnly=yes"             git push --force git@github.com:flouffy0/pydbc.git "HEAD:refs/heads/dev"
+          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/pyprove_dev_sync -o IdentitiesOnly=yes"             git push --force git@github.com:flouffy0/pyprove.git "HEAD:refs/heads/dev"

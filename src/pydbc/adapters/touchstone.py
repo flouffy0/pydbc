@@ -112,24 +112,6 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
             "unknown",
             diagnostic={"code": "TOUCHSTONE-NO-POSTCONDITION", "message": "no ensures clause to prove"},
         )
-    if info.has_division:
-        return _evidence(
-            obligation,
-            "unsupported",
-            diagnostic={
-                "code": "TOUCHSTONE-ARITHMETIC",
-                "message": "division/modulo is excluded from the Touchstone proved subset",
-            },
-        )
-    if info.has_float:
-        return _evidence(
-            obligation,
-            "unsupported",
-            diagnostic={
-                "code": "TOUCHSTONE-FLOAT",
-                "message": "float encoding is excluded from the Touchstone proved subset",
-            },
-        )
     if info.has_string:
         return _evidence(
             obligation,

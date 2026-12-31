@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from tests.conftest import write_project
+
+from pydbc.adapters._harness import build_harness
+from pydbc.extract import extract_project
+from pydbc.manifest import build_manifest
+
+
+def _obligation(tmp_path: Path, source: str) -> tuple[Path, dict[str, Any]]:
+    root = write_project(tmp_path, source)
+    manifest = build_manifest(extract_project(root))
+    return root, manifest.obligations[0].obligation_dict()
+
+
+def _source(
+    body: str,
+    *,
+    contracts: str = "@ensures('result == result')\n",
+    params: str = "x: int",
+    returns: str = "int",
+) -> str:
+    return f"from pydbc import ensures, requires\n\n{contracts}def target({params}) -> {returns}:\n    {body}\n"
+
+
+def test_touchstone_harness_keeps_old_contract_before_function(tmp_path: Path) -> None:
+    source = _source(
+        "return x + 1",
+        contracts="@requires('x >= 0')\n@ensures('result > old(x)')\n",
+    )
+    root, obligation = _obligation(tmp_path, source)
+    harness, info = build_harness(obligation, root, mode="touchstone")
+    assert info.has_old is True
+    assert "old(x)" in harness
+    assert "@ensure" in harness
+
+
+def test_touchstone_float_scope_detects_float_constant_in_contract(tmp_path: Path) -> None:
+    source = _source(
+        "return x",
+        contracts="@ensures('result >= x + 0.5')\n",
+    )
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="touchstone")
+    assert info.has_float is True
+
+
+def test_touchstone_float_scope_detects_true_division(tmp_path: Path) -> None:
+    source = _source("return x / 2", params="x: int", returns="float")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="touchstone")
+    assert info.has_true_division is True
+    assert info.has_float is True
+
+
+def test_nagini_arithmetic_gate_allows_positive_literal_floor_and_mod(tmp_path: Path) -> None:
+    source = _source("return x // 2 + x % 3")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is False
+
+
+def test_nagini_arithmetic_gate_rejects_negative_literal_divisor(tmp_path: Path) -> None:
+    source = _source("return x // -2")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+def test_nagini_arithmetic_gate_rejects_zero_literal_divisor(tmp_path: Path) -> None:
+    source = _source("return x % 0")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+def test_nagini_arithmetic_gate_rejects_variable_divisor(tmp_path: Path) -> None:
+    source = _source("return x // y", params="x: int, y: int")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+def test_nagini_arithmetic_gate_rejects_true_division(tmp_path: Path) -> None:
+    source = _source("return x / 2", returns="float")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+def test_nagini_arithmetic_gate_scans_contracts(tmp_path: Path) -> None:
+    source = _source("return x", contracts="@ensures('result == x // -2')\n")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+def test_nagini_builtin_gate_allows_nested_two_integer_min_max(tmp_path: Path) -> None:
+    source = _source("return min(max(x, 0), y)", params="x: int, y: int")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_min_max is False
+
+
+def test_nagini_builtin_gate_rejects_single_argument_min(tmp_path: Path) -> None:
+    source = _source("return min(x)")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_min_max is True
+
+
+def test_nagini_builtin_gate_rejects_three_argument_max(tmp_path: Path) -> None:
+    source = _source("return max(x, 1, 2)")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_min_max is True
+
+
+def test_nagini_builtin_gate_rejects_boolean_argument(tmp_path: Path) -> None:
+    source = _source("return min(x, True)")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_min_max is True
+
+
+def test_nagini_builtin_gate_rejects_boolean_parameter(tmp_path: Path) -> None:
+    source = _source("return min(x, flag)", params="x: int, flag: bool")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_min_max is True
+
+
+def test_nagini_builtin_gate_scans_contracts(tmp_path: Path) -> None:
+    source = _source("return x", params="x: int, flag: bool", contracts="@ensures('result == min(x, flag)')\n")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_min_max is True

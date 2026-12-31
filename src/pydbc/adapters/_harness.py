@@ -40,6 +40,9 @@ class StructuralInfo:
     has_division: bool = False
     has_string: bool = False
     has_min_max: bool = False
+    has_true_division: bool = False
+    nagini_unsafe_arithmetic: bool = False
+    nagini_unsafe_min_max: bool = False
 
 
 def _contract_name(node: ast.expr) -> str | None:
@@ -114,7 +117,17 @@ def _replace_result_and_old(node: ast.expr, *, result_name: str, old_style: str,
     return ast.fix_missing_locations(rewritten)
 
 
-def _uses_strings(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> bool:
+def _contract_expressions(requires: tuple[str, ...], ensures: tuple[str, ...]) -> list[ast.expr]:
+    expressions: list[ast.expr] = []
+    for expression in (*requires, *ensures):
+        try:
+            expressions.append(_parse_expression(expression))
+        except HarnessError:
+            continue
+    return expressions
+
+
+def _uses_strings(node: ast.FunctionDef, sources: list[ast.AST]) -> bool:
     annotations = [*(arg.annotation for arg in node.args.args), node.returns]
     if any(
         isinstance(annotation, ast.Name) and annotation.id == "str"
@@ -122,12 +135,6 @@ def _uses_strings(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tup
         if annotation is not None
     ):
         return True
-    sources: list[ast.AST] = list(node.body)
-    for expression in (*requires, *ensures):
-        try:
-            sources.append(_parse_expression(expression))
-        except HarnessError:
-            continue
     for source in sources:
         for child in ast.walk(source):
             if isinstance(child, ast.Constant) and isinstance(child.value, str):
@@ -135,13 +142,7 @@ def _uses_strings(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tup
     return False
 
 
-def _uses_min_max(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> bool:
-    sources: list[ast.AST] = list(node.body)
-    for expression in (*requires, *ensures):
-        try:
-            sources.append(_parse_expression(expression))
-        except HarnessError:
-            continue
+def _uses_min_max(sources: list[ast.AST]) -> bool:
     for source in sources:
         for child in ast.walk(source):
             if isinstance(child, ast.Call) and isinstance(child.func, ast.Name) and child.func.id in {"min", "max"}:
@@ -149,17 +150,101 @@ def _uses_min_max(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tup
     return False
 
 
+def _is_positive_int_literal(node: ast.expr | None) -> bool:
+    return isinstance(node, ast.Constant) and type(node.value) is int and node.value > 0
+
+
+def _uses_true_division(sources: list[ast.AST]) -> bool:
+    return any(isinstance(child, ast.Div) for source in sources for child in ast.walk(source))
+
+
+def _may_produce_float(node: ast.AST) -> bool:
+    if isinstance(node, ast.Constant):
+        return isinstance(node.value, float)
+    if isinstance(node, ast.BinOp):
+        if isinstance(node.op, ast.Div):
+            return True
+        if isinstance(node.op, ast.Pow):
+            return not (
+                isinstance(node.right, ast.Constant) and type(node.right.value) is int and node.right.value >= 0
+            )
+    if isinstance(node, ast.AugAssign):
+        if isinstance(node.op, ast.Div):
+            return True
+        if isinstance(node.op, ast.Pow):
+            return not (
+                isinstance(node.value, ast.Constant) and type(node.value.value) is int and node.value.value >= 0
+            )
+    return False
+
+
+def _nagini_unsafe_arithmetic(sources: list[ast.AST]) -> bool:
+    for source in sources:
+        for child in ast.walk(source):
+            if isinstance(child, ast.BinOp):
+                if isinstance(child.op, ast.Div):
+                    return True
+                if isinstance(child.op, (ast.FloorDiv, ast.Mod)) and not _is_positive_int_literal(child.right):
+                    return True
+            elif isinstance(child, ast.AugAssign):
+                if isinstance(child.op, ast.Div):
+                    return True
+                if isinstance(child.op, (ast.FloorDiv, ast.Mod)) and not _is_positive_int_literal(child.value):
+                    return True
+    return False
+
+
+def _is_integer_expression(node: ast.expr, int_params: frozenset[str]) -> bool:
+    if isinstance(node, ast.Constant):
+        return type(node.value) is int
+    if isinstance(node, ast.Name):
+        return node.id in int_params
+    if isinstance(node, ast.UnaryOp):
+        return isinstance(node.op, (ast.UAdd, ast.USub, ast.Invert)) and _is_integer_expression(
+            node.operand, int_params
+        )
+    if isinstance(node, ast.BinOp):
+        return isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod)) and (
+            _is_integer_expression(node.left, int_params) and _is_integer_expression(node.right, int_params)
+        )
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        if node.keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
+            return False
+        if node.func.id == "abs":
+            return len(node.args) == 1 and _is_integer_expression(node.args[0], int_params)
+        if node.func.id in {"min", "max"}:
+            return len(node.args) >= 2 and all(_is_integer_expression(arg, int_params) for arg in node.args)
+    return False
+
+
+def _nagini_unsafe_min_max(sources: list[ast.AST], int_params: frozenset[str]) -> bool:
+    for source in sources:
+        for child in ast.walk(source):
+            if isinstance(child, ast.Call) and isinstance(child.func, ast.Name) and child.func.id in {"min", "max"}:
+                if child.keywords or any(isinstance(arg, ast.Starred) for arg in child.args):
+                    return True
+                if len(child.args) != 2:
+                    return True
+                if not all(_is_integer_expression(arg, int_params) for arg in child.args):
+                    return True
+    return False
+
+
 def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> StructuralInfo:
+    annotations = [*(arg.annotation for arg in node.args.args), node.returns]
     has_float = any(
         isinstance(annotation, ast.Name) and annotation.id == "float"
-        for annotation in [*(arg.annotation for arg in node.args.args), node.returns]
+        for annotation in annotations
         if annotation is not None
     )
     body_clone = copy.deepcopy(node)
     body_clone.decorator_list = []
-    for child in ast.walk(body_clone):
-        if isinstance(child, ast.Constant) and isinstance(child.value, float):
-            has_float = True
+    contract_exprs = _contract_expressions(requires, ensures)
+    sources: list[ast.AST] = [body_clone, *contract_exprs]
+    for source in sources:
+        for child in ast.walk(source):
+            if _may_produce_float(child):
+                has_float = True
     loops = any(isinstance(child, (ast.For, ast.While, ast.AsyncFor)) for child in ast.walk(body_clone))
     unknown_call = False
     recursive = False
@@ -169,7 +254,12 @@ def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: 
                 recursive = True
             elif child.func.id not in _ALLOWED_CALLS:
                 unknown_call = True
-    has_division = any(isinstance(child, (ast.Div, ast.FloorDiv, ast.Mod)) for child in ast.walk(body_clone))
+    has_division = any(
+        isinstance(child, (ast.Div, ast.FloorDiv, ast.Mod)) for source in sources for child in ast.walk(source)
+    )
+    int_params = frozenset(
+        arg.arg for arg in node.args.args if isinstance(arg.annotation, ast.Name) and arg.annotation.id == "int"
+    )
     return StructuralInfo(
         name=node.name,
         requires=requires,
@@ -179,8 +269,11 @@ def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: 
         has_imports=False,
         structurally_total=not loops and not recursive and not unknown_call,
         has_division=has_division,
-        has_string=_uses_strings(node, requires, ensures),
-        has_min_max=_uses_min_max(node, requires, ensures),
+        has_string=_uses_strings(node, sources),
+        has_min_max=_uses_min_max(sources),
+        has_true_division=_uses_true_division(sources),
+        nagini_unsafe_arithmetic=_nagini_unsafe_arithmetic(sources),
+        nagini_unsafe_min_max=_nagini_unsafe_min_max(sources, int_params),
     )
 
 
@@ -282,8 +375,6 @@ def _clean_module(
                 )
             clone.body = prefix + clone.body
         elif mode == "touchstone":
-            if info.has_old:
-                raise HarnessError("old(...) is not supported by the Touchstone adapter")
             decorators: list[ast.expr] = [
                 ast.Call(
                     func=ast.Name(id="require", ctx=ast.Load()), args=[ast.Constant(value=expression)], keywords=[]
@@ -338,6 +429,9 @@ def _clean_module(
         has_division=info.has_division,
         has_string=info.has_string,
         has_min_max=info.has_min_max,
+        has_true_division=info.has_true_division,
+        nagini_unsafe_arithmetic=info.nagini_unsafe_arithmetic,
+        nagini_unsafe_min_max=info.nagini_unsafe_min_max,
     )
 
 

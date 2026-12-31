@@ -38,6 +38,13 @@ FLOAT_SOURCE = (
     "def twice(x: float) -> float:\n"
     "    return x + x\n"
 )
+OLD_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@ensures('result > old(x)')\n"
+    "def increment(x: int) -> int:\n"
+    "    return x + 1\n"
+)
 MIN_MAX_SOURCE = (
     "from pydbc import ensures, requires\n\n"
     "@requires('x >= 0')\n"
@@ -109,15 +116,7 @@ def test_esbmc_missing_tool_is_error(tmp_path: Path) -> None:
     assert evidences[0].status.value == "error"
 
 
-@pytest.mark.parametrize(
-    ("source", "expected_code"),
-    [
-        (DIVISION_SOURCE, "TOUCHSTONE-ARITHMETIC"),
-        (FLOAT_SOURCE, "TOUCHSTONE-FLOAT"),
-        (STRING_SOURCE, "TOUCHSTONE-STRING"),
-    ],
-)
-def test_touchstone_excludes_unsafe_proved_subset(tmp_path: Path, source: str, expected_code: str) -> None:
+def test_touchstone_excludes_strings_without_invoking_tool(tmp_path: Path) -> None:
     marker = tmp_path / "invoked"
     tool = tmp_path / "fake_touchstone.py"
     tool.write_text(
@@ -125,11 +124,31 @@ def test_touchstone_excludes_unsafe_proved_subset(tmp_path: Path, source: str, e
         encoding="utf-8",
     )
     _descriptor, _record, evidences, _raw = _setup(
-        tmp_path, TOUCHSTONE, {"touchstone_command": ["{python}", str(tool)]}, source=source
+        tmp_path, TOUCHSTONE, {"touchstone_command": ["{python}", str(tool)]}, source=STRING_SOURCE
     )
     assert evidences[0].status.value == "unsupported"
-    assert evidences[0].diagnostics[0].code == expected_code
+    assert evidences[0].diagnostics[0].code == "TOUCHSTONE-STRING"
     assert not marker.exists()
+
+
+@pytest.mark.parametrize(
+    ("source", "expected_floats"),
+    [
+        pytest.param(OLD_SOURCE, "none", id="old"),
+        pytest.param(DIVISION_SOURCE, "none", id="division"),
+        pytest.param(FLOAT_SOURCE, "ieee754", id="float"),
+    ],
+)
+def test_touchstone_proves_old_arithmetic_and_float_scope(tmp_path: Path, source: str, expected_floats: str) -> None:
+    tool = tmp_path / "fake_touchstone_ok.py"
+    tool.write_text('print(\'{"status": "PROVED"}\')\n', encoding="utf-8")
+    _descriptor, _record, evidences, _raw = _setup(
+        tmp_path, TOUCHSTONE, {"touchstone_command": ["{python}", str(tool)]}, source=source
+    )
+    assert evidences[0].status.value == "proved"
+    assert evidences[0].guarantee_scope is not None
+    assert evidences[0].guarantee_scope.is_complete()
+    assert evidences[0].guarantee_scope.floats == expected_floats
 
 
 def test_touchstone_proved_reports_complete_scope(tmp_path: Path) -> None:

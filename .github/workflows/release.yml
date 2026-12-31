@@ -88,11 +88,6 @@ jobs:
           PY
           )
           echo "exists=$exists" >> "$GITHUB_OUTPUT"
-      - name: Publish to PyPI
-        if: steps.pypi.outputs.exists != 'true'
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: dist/
       - name: Check GitHub Release
         id: gh_release
         env:
@@ -110,3 +105,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --title "v$VERSION" --generate-notes --verify-tag
+      - name: Publish to PyPI
+        if: steps.pypi.outputs.exists != 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

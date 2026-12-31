@@ -1,0 +1,62 @@
+# pydbc
+
+`pydbc` is experimental design-by-contract and static proof orchestration for
+typed Python. Contracts are written as string decorators:
+
+```python
+from pydbc import ensures, requires
+
+
+@requires("x >= 0")
+@ensures("result >= x")
+def double(x: int) -> int:
+    return 2 * x
+```
+
+The decorators only attach metadata and return the original function; they
+never evaluate contracts or run proofs at runtime. `pydbc verify` extracts a
+canonical manifest with CPython's AST without importing user code, runs
+`ty` and `ruff` preflight checks, drives configured out-of-process adapters,
+and reports honest per-obligation statuses. Only complete unbounded `proved`
+evidence satisfies the strict gate.
+
+## Quickstart
+
+```sh
+uv sync --locked
+uv run pydbc manifest examples/quickstart --format json
+uv run pydbc verify examples/quickstart --fresh --require proved --all
+uv run pytest
+```
+
+## Backends
+
+Adapters are executables that speak `pydbc-adapter/1` JSON Lines on
+stdin/stdout. Configure them in `pyproject.toml`:
+
+```toml
+[tool.pydbc]
+backend = "mock"
+cache_dir = ".pydbc/cache"
+
+[tool.pydbc.backends.mock]
+command = ["{python}", "adapters/mock/pydbc_adapter_mock.py"]
+```
+
+The mock adapter is a conformance fixture, not a real proof engine. The
+CrossHair adapter is a falsifier and never returns `proved`; the ESBMC adapter
+is bounded and returns `bounded_proved`; a proved backend must pass the backend
+bake-off documented in `docs/research/backend-bakeoff.md`.
+
+## Documentation
+
+See `docs/cli.md`, `docs/contracts.md`, `docs/statuses.md`, `docs/cache.md`,
+`docs/adapter-protocol.md`, `docs/rules.md`, `docs/backends.md`,
+`docs/test-retirement.md`, and `docs/benchmarks.md`.
+
+## What this does not do
+
+- It does not prove dynamic Python, loops, classes, mutation or native kernels in v0.
+- It does not replace tests in bulk; retirement requires explicit evidence.
+- It does not treat local cache hits as portable proof certificates.
+- It does not install proof backends automatically.

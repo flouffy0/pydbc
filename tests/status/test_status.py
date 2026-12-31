@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import pytest
+
+from pydbc.status import Evidence, GuaranteeScope, Status, downgrade_status, evaluate_gate, parse_status
+
+SCOPE = GuaranteeScope(
+    termination="proved",
+    exceptions="none",
+    integers="exact",
+    floats="ieee754",
+    aliasing="none",
+    mutation="none",
+    environment="closed",
+    python_version="3.13.13",
+    platform="linux",
+)
+
+
+def _evidence(status: Status) -> Evidence:
+    return Evidence(
+        obligation_id="app.f:contract",
+        contract_id="app.f:contract",
+        contract_ids=("app.f:requires:0",),
+        contract_digest="sha256:x",
+        adapter_id="mock",
+        adapter_version="0.1.0",
+        backend_id="mock",
+        backend_version="0.2.0",
+        solver_id=None,
+        solver_version=None,
+        translation_id="mock.v1",
+        status=status,
+    )
+
+
+@pytest.mark.parametrize("status", list(Status))
+def test_all_status_tokens_round_trip(status: Status) -> None:
+    assert parse_status(status.value) is status
+
+
+def test_unknown_status_token_is_rejected() -> None:
+    with pytest.raises(ValueError, match="unknown status token"):
+        parse_status("verified")
+
+
+def test_strict_gate_accepts_only_proved_when_nonempty() -> None:
+    result = evaluate_gate([_evidence(Status.PROVED)])
+    assert result.passed is True
+    assert result.total == 1
+    assert result.counts["proved"] == 1
+    for status in Status:
+        if status is Status.PROVED:
+            continue
+        assert evaluate_gate([_evidence(status)]).passed is False
+
+
+def test_zero_obligations_fails_the_strict_gate() -> None:
+    result = evaluate_gate([])
+    assert result.passed is False
+    assert result.total == 0
+
+
+def test_downgrade_rules_are_conservative() -> None:
+    assert (
+        downgrade_status(
+            status=Status.PROVED, proof_strength="bounded", scope=SCOPE, bounds=None, assumptions=(), trusted_items=()
+        ).value
+        == "bounded_proved"
+    )
+    assert (
+        downgrade_status(
+            status=Status.PROVED,
+            proof_strength="unbounded",
+            scope=SCOPE,
+            bounds={"unwind": 1},
+            assumptions=(),
+            trusted_items=(),
+        ).value
+        == "bounded_proved"
+    )
+    assert (
+        downgrade_status(
+            status=Status.PROVED,
+            proof_strength="unbounded",
+            scope=SCOPE,
+            bounds=None,
+            assumptions=("a",),
+            trusted_items=(),
+        ).value
+        == "trusted"
+    )
+    assert (
+        downgrade_status(
+            status=Status.PROVED, proof_strength="unbounded", scope=None, bounds=None, assumptions=(), trusted_items=()
+        ).value
+        == "unknown"
+    )
+    assert (
+        downgrade_status(
+            status=Status.PROVED, proof_strength="none", scope=SCOPE, bounds=None, assumptions=(), trusted_items=()
+        ).value
+        == "unknown"
+    )
+    assert (
+        downgrade_status(
+            status=Status.FAILED, proof_strength="unbounded", scope=SCOPE, bounds=None, assumptions=(), trusted_items=()
+        ).value
+        == "failed"
+    )
+
+
+def test_scope_requires_every_field_for_completeness() -> None:
+    assert SCOPE.is_complete() is True
+    assert (
+        GuaranteeScope(
+            termination="proved",
+            exceptions="none",
+            integers="bounded64",
+            floats="ieee754",
+            aliasing="none",
+            mutation="none",
+            environment="closed",
+            python_version="3.13",
+            platform="linux",
+        ).is_complete()
+        is False
+    )
+    assert GuaranteeScope().is_complete() is False
+
+
+def test_evidence_round_trips_through_dict() -> None:
+    evidence = _evidence(Status.PROVED)
+    assert Evidence.from_dict(evidence.to_dict()).to_dict() == evidence.to_dict()

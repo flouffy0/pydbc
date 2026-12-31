@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""CrossHair adapter: falsification only, never a proof backend."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+PROTOCOL = "pydbc-adapter/1"
+
+
+def _describe() -> dict[str, Any]:
+    return {
+        "adapter": {"id": "crosshair", "version": "0.1.0"},
+        "backends": [
+            {
+                "id": "crosshair",
+                "version": "crosshair-external",
+                "proof_strength": "none",
+                "solver": {"id": "z3", "version": "unknown"},
+            }
+        ],
+        "capabilities": {
+            "contract_features": ["requires", "ensures"],
+            "item_kinds": ["function"],
+            "proof_strength": {"contract": "none"},
+            "reports_assumptions": False,
+            "reports_trusted_items": False,
+            "modular_callee_contracts": False,
+            "translation_id": "crosshair-external.v1",
+            "supports_fresh": True,
+            "no_cheating_mode": {"available": False},
+        },
+    }
+
+
+def _evidence(obligation: dict[str, Any], status: str, diagnostic: dict[str, Any] | None = None) -> dict[str, Any]:
+    return {
+        "obligation_id": obligation["obligation_id"],
+        "contract_id": obligation.get("contract_id", obligation["obligation_id"]),
+        "contract_ids": obligation.get("contract_ids", []),
+        "contract_digest": obligation.get("contract_digest", ""),
+        "status": status,
+        "guarantee_scope": None,
+        "bounds": None,
+        "assumptions": [],
+        "trusted_items": [],
+        "diagnostics": [] if diagnostic is None else [diagnostic],
+        "translation_id": "crosshair-external.v1",
+    }
+
+
+def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
+    options = params.get("options", {}) if isinstance(params.get("options"), dict) else {}
+    command = options.get("crosshair_command", ["crosshair", "check"])
+    if not isinstance(command, list) or not all(isinstance(item, str) for item in command):
+        return _evidence(
+            obligation, "error", {"code": "CROSSHAIR-CONFIG", "message": "crosshair_command must be a list of strings"}
+        )
+    source = obligation.get("source", {})
+    root = Path(str(params.get("project_root", ".")))
+    command = [item.replace("{python}", sys.executable).replace("{root}", str(root)) for item in command]
+    target = root / str(source.get("file", ""))
+    timeout_ms = params.get("timeout_ms", 60_000)
+    timeout_seconds = float(timeout_ms) / 1000.0 if isinstance(timeout_ms, (int, float)) else 60.0
+    try:
+        completed = subprocess.run(
+            [*command, str(target)],
+            cwd=root,
+            text=True,
+            capture_output=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except FileNotFoundError:
+        return _evidence(obligation, "error", {"code": "CROSSHAIR-MISSING", "message": f"{command[0]!r} was not found"})
+    except subprocess.TimeoutExpired:
+        return _evidence(obligation, "unknown", {"code": "CROSSHAIR-TIMEOUT", "message": "crosshair timed out"})
+    except OSError as exc:
+        return _evidence(obligation, "error", {"code": "CROSSHAIR-ERROR", "message": str(exc)})
+    output = (completed.stdout or completed.stderr or "").strip()
+    if completed.returncode == 0:
+        return _evidence(
+            obligation,
+            "unknown",
+            {
+                "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+                "message": "no counterexample found; absence of one is not a proof",
+            },
+        )
+    if completed.returncode == 1:
+        return _evidence(
+            obligation,
+            "failed",
+            {"code": "CROSSHAIR-COUNTEREXAMPLE", "message": output[:2000] or "crosshair found a counterexample"},
+        )
+    return _evidence(
+        obligation,
+        "unsupported",
+        {"code": "CROSSHAIR-UNSUPPORTED", "message": output[:2000] or f"crosshair exited with {completed.returncode}"},
+    )
+
+
+def main() -> int:
+    for line in sys.stdin:
+        if not line.strip():
+            continue
+        request = json.loads(line)
+        method = request.get("method")
+        if method == "describe":
+            result: dict[str, Any] = _describe()
+        elif method == "verify":
+            params = request.get("params", {})
+            obligations = params.get("obligations", []) if isinstance(params, dict) else []
+            result = {"results": [_verify_one(obligation, params) for obligation in obligations]}
+        else:
+            result = {"error": "unknown method"}
+        frame = {"protocol": PROTOCOL, "id": request["id"], "result": result}
+        sys.stdout.write(json.dumps(frame, sort_keys=True, separators=(",", ":")) + "\n")
+        sys.stdout.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

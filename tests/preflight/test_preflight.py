@@ -1,0 +1,45 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from tests.conftest import write_project
+
+from pydbc.config import load_config
+from pydbc.extract import extract_project
+from pydbc.manifest import build_manifest
+from pydbc.preflight import run_preflight
+
+SOURCE = "from pydbc import requires\n\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+
+
+def test_valid_contract_passes_ty_and_ruff_preflight(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        SOURCE,
+        preflight=True,
+        ty_command=["ty", "check", "--python", sys.executable],
+        ruff_command=["ruff", "check"],
+    )
+    config = load_config(root)
+    manifest = build_manifest(extract_project(root))
+    result = run_preflight(manifest, config)
+    assert result.ok is True, result.diagnostics
+    assert "ty=" in result.version
+    assert "ruff=" in result.version
+
+
+def test_ill_typed_generated_predicate_fails_ty_preflight(tmp_path: Path) -> None:
+    source = "from pydbc import requires\n@requires('abs(x)')\ndef bad(x: int) -> int:\n    return x\n"
+    root = write_project(
+        tmp_path,
+        source,
+        preflight=True,
+        ty_command=["ty", "check", "--python", sys.executable],
+        ruff_command=["ruff", "check"],
+    )
+    config = load_config(root)
+    manifest = build_manifest(extract_project(root))
+    result = run_preflight(manifest, config)
+    assert result.ok is False
+    assert any(diagnostic.code == "PYDBC-PREFLIGHT-TY-FAIL" for diagnostic in result.diagnostics)

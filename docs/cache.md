@@ -1,0 +1,56 @@
+# Incremental cache
+
+The cache is a local iteration optimization, never a portable proof
+certificate. It stores full evidence records, never bare booleans.
+`--fresh` bypasses cache reads and re-proves all selected obligations, while
+still writing fresh valid evidence; `--no-cache` disables reads and writes.
+CI proof gates must use `--fresh` or independently rechecked certificates.
+
+## Layout and schemas
+
+- Default directory: `.pydbc/cache`, overridden by `--cache-dir`,
+  `PYDBC_CACHE_DIR`, or `[tool.pydbc].cache_dir`.
+- Entries: `entries/<first-two-hex>/<hex>.json`, schema
+  `pydbc.cache-entry.v1`, key schema `pydbc.cache-key.v1`.
+- Adapter descriptors: `adapters/<fingerprint>.json`, schema
+  `pydbc.adapter-descriptor.v1`, keyed by the expanded adapter command and the
+  content hashes of local adapter files.
+- Writes use a same-directory temporary file and atomic rename.
+- Corrupt, partial, unreadable, mismatched, legacy or wrong-schema entries are
+  misses.
+
+## Key inputs
+
+Each key is SHA-256 over canonical JSON containing:
+
+- obligation: obligation id, contract ids, bundle digest, item path, signature
+  and item kind;
+- implementation: function AST digest excluding pydbc decorators, plus either
+  the conservative closure digest (all scanned project Python files plus
+  `pyproject.toml` and `uv.lock`) or, when the adapter declares
+  `modular_callee_contracts: true` and extraction proved the project is
+  statically closed, the modular environment digest over other function
+  contracts and declarations;
+- Python: implementation, full version, platform and machine;
+- tools: adapter id/version, adapter command fingerprint, backend id/version,
+  proof strength, solver, translation id, relevant capabilities, effective
+  options and `ty` version (or `disabled`);
+- environment: `PYTHONHASHSEED`, `TZ`, `LC_ALL`, `LANG`, `SOURCE_DATE_EPOCH`
+  when present.
+
+Missing components are never reused under an incomplete key. Modular mode
+requires an explicit adapter capability and a statically closed scan (no
+`eval`, `exec`, dynamic calls or `importlib`/`runpy`); the default is the
+conservative closure.
+
+## Reuse rule
+
+Only a cached `proved` entry with matching obligation id and digest, a complete
+`guarantee_scope`, no assumptions and no trusted items may skip adapter
+execution. Cached non-`proved` evidence is re-executed (it may remain stored
+for history), and `error` evidence is never stored. Cache hits keep provenance
+`cache`; fresh results use `fresh`. Rules and baseline gates are evaluated
+against the current policy after cache lookup.
+
+A local user who can write the cache can forge results. Never use cache hits to
+satisfy a merge or release gate.

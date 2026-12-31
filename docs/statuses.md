@@ -1,0 +1,45 @@
+# Statuses, guarantee scope and gates
+
+Every obligation result has one closed status:
+
+| Status | Meaning | Satisfies strict `proved` gate |
+| --- | --- | --- |
+| `proved` | Unbounded proof with complete Python guarantee scope, no bounds, no assumptions, no trusted items | Yes |
+| `bounded_proved` | Checked only within explicit bounds | No |
+| `runtime_only` | Runtime check only | No |
+| `trusted` | Depends on assumptions or trusted items | No |
+| `uncontracted` | Function without a contract | No |
+| `failed` | Counterexample or violated obligation | No |
+| `unknown` | Inconclusive, timeout or incomplete evidence | No |
+| `unsupported` | Outside the adapter or v0 subset | No |
+| `error` | Protocol, tool, configuration or infrastructure failure | No |
+
+## Python guarantee scope
+
+A `proved` result must carry a complete `guarantee_scope`:
+
+- `termination`: `proved`
+- `exceptions`: `modeled` or `none`
+- `integers`: `exact`
+- `floats`: `ieee754`, `exact` or `none`
+- `aliasing`: `modeled` or `none`
+- `mutation`: `modeled` or `none`
+- `environment`: `closed`
+- `python_version` and `platform`: non-empty known values
+
+The core conservatively downgrades evidence: a bounded adapter or non-empty
+bounds become `bounded_proved`; assumptions or trusted items become
+`trusted`; a missing or incomplete scope becomes `unknown`. Unknown status
+tokens are protocol errors, never inferred from exit codes.
+
+## Strict gate
+
+`pydbc verify` defaults to the strict `proved` gate. Zero selected
+obligations fails the gate. The gate evaluates the full selected set even when
+the report uses the default `unsatisfied` view. Human and JSON output show
+only non-`proved` obligations by default; `--all` shows every obligation.
+Summary counts always cover all statuses over the full set.
+
+Exit codes: `0` all selected obligations are `proved` and rules pass; `1`
+an obligation or rule failed; `2` usage, configuration, extraction or
+preflight failure.

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pydbc.invalid/schemas/manifest.schema.json",
+  "title": "pydbc.manifest.v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "canonical_version",
+    "functions",
+    "diagnostics",
+    "files",
+    "closure_digest",
+    "declarations_digest",
+    "static_closed"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pydbc.manifest.v1"
+    },
+    "canonical_version": {
+      "const": "pydbc.canonical.v1"
+    },
+    "functions": {
+      "type": "array"
+    },
+    "diagnostics": {
+      "type": "array"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "closure_digest": {
+      "type": "string",
+      "pattern": "^sha256:"
+    },
+    "declarations_digest": {
+      "type": "string",
+      "pattern": "^sha256:"
+    },
+    "static_closed": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pydbc.invalid/schemas/cache-entry.schema.json",
+  "title": "pydbc.cache-entry.v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "key_schema",
+    "key",
+    "obligation_id",
+    "evidence"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pydbc.cache-entry.v1"
+    },
+    "key_schema": {
+      "const": "pydbc.cache-key.v1"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "obligation_id": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

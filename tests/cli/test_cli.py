@@ -1,0 +1,172 @@
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+from tests.conftest import run_cli, write_project
+
+SIMPLE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@ensures('result >= x')\n"
+    "def double(x: int) -> int:\n"
+    "    return 2 * x\n"
+)
+
+TWO = SIMPLE + ("\n@requires('x >= 0')\ndef square(x: int) -> int:\n    return x * x\n")
+
+
+def test_manifest_cli_is_deterministic_json(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE)
+    first_code, first_out, first_err = run_cli("manifest", str(root), "--format", "json")
+    second_code, second_out, _ = run_cli("manifest", str(root), "--format", "json")
+    assert first_code == 0
+    assert second_code == 0
+    assert first_out == second_out
+    assert first_err == ""
+    payload = json.loads(first_out)
+    assert payload["schema"] == "pydbc.manifest.v1"
+    assert payload["functions"][0]["id"] == "app.double"
+
+
+def test_verify_cli_fresh_and_warm_cache_with_zero_adapter_spawns(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE)
+    log = tmp_path / "adapter.log"
+    fresh_code, fresh_out, fresh_err = run_cli(
+        "verify", str(root), "--fresh", "--format", "json", "--all", env={"PYDBC_MOCK_LOG": str(log)}
+    )
+    assert fresh_code == 0, fresh_err
+    assert fresh_err == ""
+    fresh = json.loads(fresh_out)
+    assert fresh["passed"] is True
+    assert fresh["summary"]["counts"]["proved"] == 1
+    assert fresh["obligations"][0]["provenance"] == "fresh"
+    lines_after_fresh = log.read_text(encoding="utf-8").splitlines()
+    assert any('"method": "verify"' in line for line in lines_after_fresh)
+
+    warm_code, warm_out, _ = run_cli("verify", str(root), "--format", "json", "--all", env={"PYDBC_MOCK_LOG": str(log)})
+    assert warm_code == 0
+    warm = json.loads(warm_out)
+    assert warm["obligations"][0]["provenance"] == "cache"
+    assert log.read_text(encoding="utf-8").splitlines() == lines_after_fresh
+
+
+def test_verify_default_view_hides_proved(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE)
+    code, out, _ = run_cli("verify", str(root), "--fresh", "--format", "json")
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["view"] == "unsatisfied"
+    assert payload["obligations"] == []
+    assert payload["summary"]["total"] == 1
+    assert payload["summary"]["counts"]["proved"] == 1
+
+
+def test_verify_failed_status_fails_gate_and_metadata_is_preserved(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE, options={"status_map": {"app.double": "failed"}})
+    code, out, _ = run_cli("verify", str(root), "--fresh", "--format", "json")
+    assert code == 1
+    payload = json.loads(out)
+    assert payload["passed"] is False
+    assert payload["view"] == "unsatisfied"
+    evidence = payload["obligations"][0]
+    assert evidence["status"] == "failed"
+    assert evidence["diagnostics"][0]["code"] == "MOCK-FAILED"
+
+
+def test_verify_bounded_and_trusted_never_pass_strict_gate(tmp_path: Path) -> None:
+    source = (
+        "from pydbc import requires\n\n"
+        "@requires('x >= 0')\n"
+        "def bounded(x: int) -> int:\n"
+        "    return x\n\n"
+        "@requires('x >= 0')\n"
+        "def trusted(x: int) -> int:\n"
+        "    return x\n"
+    )
+    root = write_project(
+        tmp_path, source, options={"status_map": {"app.bounded": "bounded_proved", "app.trusted": "trusted"}}
+    )
+    code, out, _ = run_cli("verify", str(root), "--fresh", "--format", "json", "--all")
+    assert code == 1
+    payload = json.loads(out)
+    statuses = {row["obligation_id"]: row["status"] for row in payload["obligations"]}
+    assert statuses == {"app.bounded:contract": "bounded_proved", "app.trusted:contract": "trusted"}
+    bounded = next(row for row in payload["obligations"] if row["status"] == "bounded_proved")
+    assert bounded["bounds"] == {"unwind": 1}
+
+
+def test_verify_zero_obligations_fails_strict_gate(tmp_path: Path) -> None:
+    source = "def plain(x: int) -> int:\n    return x\n"
+    root = write_project(tmp_path, source)
+    code, out, _ = run_cli("verify", str(root), "--fresh", "--format", "json", "--all")
+    assert code == 1
+    payload = json.loads(out)
+    assert payload["passed"] is False
+    assert payload["summary"]["total"] == 0
+    assert payload["summary"]["counts"]["proved"] == 0
+
+
+def test_verify_function_filter_rejects_unknown_and_selects_exact(tmp_path: Path) -> None:
+    root = write_project(tmp_path, TWO)
+    code, out, _ = run_cli("verify", str(root), "--fresh", "--format", "json", "--all", "--function", "app.square")
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["scope"]["functions"] == ["app.square"]
+    assert [row["obligation_id"] for row in payload["obligations"]] == ["app.square:contract"]
+    bad_code, _, bad_err = run_cli("verify", str(root), "--function", "app.nope")
+    assert bad_code == 2
+    assert "available contracted functions" in bad_err
+
+
+def test_protocol_fault_becomes_error_evidence_and_exit_one(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE, adapter_args=["--fault", "crash"])
+    code, out, _ = run_cli("verify", str(root), "--fresh", "--format", "json", "--all")
+    assert code == 1
+    payload = json.loads(out)
+    assert payload["obligations"][0]["status"] == "error"
+    assert payload["obligations"][0]["diagnostics"][0]["code"] == "PYDBC-PROTOCOL-ERROR"
+
+
+def test_bad_status_token_becomes_error_evidence(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE, adapter_args=["--fault", "bad_status"])
+    code, out, _ = run_cli("verify", str(root), "--fresh", "--format", "json", "--all")
+    assert code == 1
+    payload = json.loads(out)
+    assert payload["obligations"][0]["status"] == "error"
+    assert "unknown status token" in payload["obligations"][0]["diagnostics"][0]["message"]
+
+
+def test_unknown_backend_is_exit_two(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE)
+    code, out, err = run_cli("verify", str(root), "--backend", "missing")
+    assert code == 2
+    assert out == ""
+    assert "unknown backend" in err
+
+
+def test_preflight_failure_is_exit_two(tmp_path: Path) -> None:
+    source = "from pydbc import requires\n\n@requires('abs(x)')\ndef bad(x: int) -> int:\n    return x\n"
+    root = write_project(
+        tmp_path,
+        source,
+        preflight=True,
+        ty_command=["ty", "check", "--python", sys.executable],
+        ruff_command=["ruff", "check"],
+    )
+    code, out, err = run_cli("verify", str(root), "--fresh", "--format", "json")
+    assert code == 2
+    assert out == ""
+    assert "PYDBC-PREFLIGHT" in err or "preflight" in err
+
+
+def test_verify_sarif_output_is_valid_and_clean(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE, options={"status_map": {"app.double": "failed"}})
+    code, out, err = run_cli("verify", str(root), "--fresh", "--format", "sarif")
+    assert code == 1
+    assert err == ""
+    payload = json.loads(out)
+    assert payload["version"] == "2.1.0"
+    assert payload["runs"][0]["results"]
+    assert payload["runs"][0]["tool"]["driver"]["name"] == "pydbc"

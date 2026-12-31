@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pydbc.invalid/schemas/report.schema.json",
+  "title": "pydbc.report.v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "view",
+    "require",
+    "passed",
+    "scope",
+    "summary",
+    "obligations",
+    "rules",
+    "diagnostics"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pydbc.report.v1"
+    },
+    "view": {
+      "enum": [
+        "unsatisfied",
+        "all"
+      ]
+    },
+    "require": {
+      "const": "proved"
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "functions"
+      ],
+      "properties": {
+        "functions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total",
+        "counts"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counts": {
+          "type": "object"
+        }
+      }
+    },
+    "obligations": {
+      "type": "array"
+    },
+    "rules": {
+      "type": "array"
+    },
+    "diagnostics": {
+      "type": "array"
+    },
+    "preflight": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

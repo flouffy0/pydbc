@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from tests.conftest import MOCK_ADAPTER
+
+from pydbc.errors import ProtocolError
+from pydbc.extract import extract_project
+from pydbc.manifest import build_manifest
+from pydbc.protocol import (
+    AdapterDescriptor,
+    build_verify_request,
+    describe_adapter,
+    expand_command,
+    parse_verify_result,
+    run_adapter_requests,
+)
+
+COMMAND = ("{python}", str(MOCK_ADAPTER))
+
+
+def _record(tmp_path: Path, source: str):
+    (tmp_path / "app.py").write_text(source, encoding="utf-8")
+    manifest = build_manifest(extract_project(tmp_path))
+    return manifest, manifest.obligations[0]
+
+
+def _raw_result(record, status: str = "proved", **overrides: object) -> dict[str, object]:
+    result: dict[str, object] = {
+        "obligation_id": record.obligation_id,
+        "contract_id": record.obligation_id,
+        "contract_ids": list(record.contract_ids()),
+        "contract_digest": record.bundle_digest,
+        "status": status,
+        "guarantee_scope": None,
+        "bounds": None,
+        "assumptions": [],
+        "trusted_items": [],
+        "diagnostics": [],
+        "translation_id": "mock.v1",
+    }
+    result.update(overrides)
+    return result
+
+
+def test_describe_reports_mock_capabilities(tmp_path: Path) -> None:
+    descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
+    assert isinstance(descriptor, AdapterDescriptor)
+    assert descriptor.adapter_id == "mock"
+    assert descriptor.backend("mock").proof_strength == "unbounded"
+    assert descriptor.capability("modular_callee_contracts") is False
+    round_tripped = AdapterDescriptor.from_dict(descriptor.to_dict())
+    assert round_tripped == descriptor
+
+
+def test_describe_declares_modular_capability_when_requested(tmp_path: Path) -> None:
+    descriptor = describe_adapter((*COMMAND, "--modular"), tmp_path, timeout_ms=5000)
+    assert descriptor.capability("modular_callee_contracts") is True
+
+
+def test_describe_rejects_missing_capabilities(tmp_path: Path) -> None:
+    script = tmp_path / "adapter.py"
+    script.write_text(
+        "import json, sys\n"
+        "for line in sys.stdin:\n"
+        "    request = json.loads(line)\n"
+        "    print(json.dumps({'protocol':'pydbc-adapter/1','id':request['id'],'result':{'adapter':{'id':'x','version':'1'},'backends':[{'id':'x','version':'1','proof_strength':'unbounded'}],'capabilities':{}}}))\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ProtocolError):
+        describe_adapter(("python", str(script)), tmp_path, timeout_ms=5000)
+
+
+@pytest.mark.parametrize(
+    ("fault", "code"),
+    [("malformed", "PYDBC-PROTOCOL-FRAME"), ("wrong_id", "PYDBC-PROTOCOL-MISSING"), ("crash", "PYDBC-PROTOCOL-EXIT")],
+)
+def test_protocol_faults_are_errors(tmp_path: Path, fault: str, code: str) -> None:
+    command = (*COMMAND, "--fault", fault)
+    with pytest.raises(ProtocolError) as exc:
+        describe_adapter(command, tmp_path, timeout_ms=5000)
+    assert exc.value.code == code
+
+
+def test_protocol_timeout_is_an_error(tmp_path: Path) -> None:
+    with pytest.raises(ProtocolError) as exc:
+        describe_adapter((*COMMAND, "--sleep", "1"), tmp_path, timeout_ms=100)
+    assert exc.value.code == "PYDBC-PROTOCOL-TIMEOUT"
+
+
+def test_parse_verify_result_downgrades_bound_and_trusted_evidence(tmp_path: Path) -> None:
+    source = "from pydbc import requires\n\n@requires('x >= 0')\ndef f(x: int) -> int:\n    return x\n"
+    _, record = _record(tmp_path, source)
+    descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
+    scope = {
+        "termination": "proved",
+        "exceptions": "none",
+        "integers": "exact",
+        "floats": "ieee754",
+        "aliasing": "none",
+        "mutation": "none",
+        "environment": "closed",
+        "python_version": "3.13.13",
+        "platform": "linux",
+    }
+    bounded = parse_verify_result(
+        {"results": [_raw_result(record, guarantee_scope=scope, bounds={"unwind": 4})]},
+        [record],
+        descriptor,
+        "mock",
+        {},
+    )
+    assert bounded[0].status.value == "bounded_proved"
+    trusted = parse_verify_result(
+        {"results": [_raw_result(record, guarantee_scope=scope, assumptions=["a"])]},
+        [record],
+        descriptor,
+        "mock",
+        {},
+    )
+    assert trusted[0].status.value == "trusted"
+    incomplete = parse_verify_result(
+        {"results": [_raw_result(record, guarantee_scope={**scope, "termination": "unknown"})]},
+        [record],
+        descriptor,
+        "mock",
+        {},
+    )
+    assert incomplete[0].status.value == "unknown"
+
+
+def test_parse_verify_result_rejects_mismatched_digest_and_ids(tmp_path: Path) -> None:
+    source = "from pydbc import requires\n\n@requires('x >= 0')\ndef f(x: int) -> int:\n    return x\n"
+    _, record = _record(tmp_path, source)
+    descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
+    with pytest.raises(ProtocolError) as digest_error:
+        parse_verify_result(
+            {"results": [_raw_result(record, contract_digest="sha256:bad")]}, [record], descriptor, "mock", {}
+        )
+    assert digest_error.value.code == "PYDBC-PROTOCOL-DIGEST"
+    with pytest.raises(ProtocolError):
+        parse_verify_result({"results": []}, [record], descriptor, "mock", {})
+    with pytest.raises(ProtocolError):
+        parse_verify_result(
+            {"results": [_raw_result(record, contract_ids=["app.f:requires:9"])]},
+            [record],
+            descriptor,
+            "mock",
+            {},
+        )
+
+
+def test_verify_request_and_batch_response_round_trip(tmp_path: Path) -> None:
+    source = (
+        "from pydbc import ensures, requires\n\n"
+        "@requires('x >= 0')\n"
+        "@ensures('result >= 0')\n"
+        "def f(x: int) -> int:\n"
+        "    return x\n"
+    )
+    manifest, record = _record(tmp_path, source)
+    descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
+    request = build_verify_request([record], root=tmp_path, options={}, fresh=True, run_dir=tmp_path / "run")
+    responses = run_adapter_requests(COMMAND, tmp_path, [request], timeout_ms=5000)
+    evidences = parse_verify_result(responses[0], [record], descriptor, "mock", {})
+    assert evidences[0].status.value == "proved"
+    assert evidences[0].contract_digest == record.bundle_digest
+    assert manifest.obligations[0].contract_ids() == record.contract_ids()
+
+
+def test_expand_command_substitutes_python_and_root(tmp_path: Path) -> None:
+    expanded = expand_command(("{python}", "{root}/adapter.py"), tmp_path)
+    assert expanded[0].endswith("python") or "python" in expanded[0]
+    assert expanded[1] == f"{tmp_path}/adapter.py"

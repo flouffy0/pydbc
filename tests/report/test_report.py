@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from tests.conftest import write_project
+
+from pydbc.report import build_report_dict, render_human, render_json, render_sarif
+from pydbc.verify import VerifyOptions, run_verify
+
+SOURCE = "from pydbc import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+
+
+def test_json_report_shape_is_deterministic_and_has_all_status_counts(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SOURCE)
+    result = run_verify(VerifyOptions(root=root, fresh=True, all=True))
+    first = render_json(result, view="all")
+    second = render_json(result, view="all")
+    assert first == second
+    payload = json.loads(first)
+    assert payload["schema"] == "pydbc.report.v1"
+    assert set(payload["summary"]["counts"]) == {
+        "proved",
+        "bounded_proved",
+        "runtime_only",
+        "trusted",
+        "uncontracted",
+        "failed",
+        "unknown",
+        "unsupported",
+        "error",
+    }
+    assert payload["summary"]["total"] == 1
+    assert build_report_dict(result, view="unsatisfied")["obligations"] == []
+
+
+def test_human_and_sarif_rendering_include_failures(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SOURCE, options={"status_map": {"app.double": "failed"}})
+    result = run_verify(VerifyOptions(root=root, fresh=True, all=True))
+    human = render_human(result, view="unsatisfied")
+    assert "FAIL" in human
+    assert "app.double:contract" in human
+    assert "failed" in human
+    sarif = json.loads(render_sarif(result, view="unsatisfied"))
+    assert sarif["version"] == "2.1.0"
+    assert sarif["runs"][0]["results"][0]["level"] == "error"
+    assert sarif["runs"][0]["results"][0]["properties"]["obligation_id"] == "app.double:contract"
+
+
+def test_report_output_file_leaves_stdout_empty(tmp_path: Path) -> None:
+    from tests.conftest import run_cli
+
+    root = write_project(tmp_path, SOURCE)
+    output = tmp_path / "report.json"
+    code, out, _ = run_cli("verify", str(root), "--fresh", "--format", "json", "--all", "--output", str(output))
+    assert code == 0
+    assert out == ""
+    assert json.loads(output.read_text(encoding="utf-8"))["passed"] is True

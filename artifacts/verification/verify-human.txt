@@ -1,0 +1,6 @@
+pydbc verify (PASS)
+require=proved view=all total=2
+counts: proved=2 bounded_proved=0 runtime_only=0 trusted=0 uncontracted=0 failed=0 unknown=0 unsupported=0 error=0
+obligations:
+  proved          app.double:contract provenance=cache
+  proved          app.square:contract provenance=cache

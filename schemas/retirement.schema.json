@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pydbc.invalid/schemas/retirement.schema.json",
+  "title": "pydbc.retirement.v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "test_nodeid",
+    "obligation_ids",
+    "proof_evidence",
+    "vacuity_evidence",
+    "mutation_evidence",
+    "owner",
+    "approved"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pydbc.retirement.v1"
+    },
+    "test_nodeid": {
+      "type": "string"
+    },
+    "obligation_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "proof_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "vacuity_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "mutation_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "owner": {
+      "type": "string"
+    },
+    "approved": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

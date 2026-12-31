@@ -1,0 +1,8 @@
+[tool.pydbc]
+backend = "mock"
+cache_dir = ".pydbc/cache"
+preflight = false
+paths = ["."]
+
+[tool.pydbc.backends.mock]
+command = ["{python}", "../../adapters/mock/pydbc_adapter_mock.py"]

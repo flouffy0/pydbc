@@ -85,12 +85,19 @@ def test_manifest_validation_rejects_unsafe_paths_and_unknown_statuses() -> None
 
 def test_classify_accepts_unknown_and_rejects_forbidden_proved() -> None:
     corpus = runner.load_corpus(CORPUS_ROOT)
-    positive = next(case for case in corpus.cases if case.id == "positive_division")
-    assert runner.classify(positive, "touchstone", "unsupported") == "ok"
-    assert runner.classify(positive, "touchstone", "proved") == "mismatch"
-    assert runner.classify(positive, "nagini", "proved") == "mismatch"
-    assert runner.classify(positive, "crosshair", "proved") == "mismatch"
-    assert runner.classify(positive, "esbmc", "proved") == "mismatch"
+    division = next(case for case in corpus.cases if case.id == "positive_division")
+    assert runner.classify(division, "touchstone", "proved") == "ok"
+    assert runner.classify(division, "nagini", "proved") == "ok"
+    assert runner.classify(division, "touchstone", "unsupported") == "mismatch"
+    assert runner.classify(division, "crosshair", "proved") == "mismatch"
+    assert runner.classify(division, "esbmc", "proved") == "mismatch"
+    string_case = next(case for case in corpus.cases if case.id == "positive_string")
+    assert runner.classify(string_case, "touchstone", "proved") == "mismatch"
+    assert runner.classify(string_case, "nagini", "proved") == "mismatch"
+    negative_divisor = next(case for case in corpus.cases if case.id == "positive_negative_divisor")
+    assert runner.classify(negative_divisor, "touchstone", "proved") == "ok"
+    assert runner.classify(negative_divisor, "nagini", "proved") == "mismatch"
+    assert runner.classify(negative_divisor, "nagini", "unsupported") == "ok"
     baseline = next(case for case in corpus.cases if case.id == "positive_double")
     assert runner.classify(baseline, "crosshair", "unknown") == "ok"
     assert runner.classify(baseline, "crosshair", "proved") == "mismatch"
@@ -205,6 +212,50 @@ def test_build_matrix_flags_forbidden_proved_and_unstable_runs() -> None:
     assert unstable["summary"]["matrix_stable"] is False
     assert unstable["summary"]["unstable_statuses"] == 1
     assert unstable["summary"]["passed"] is False
+
+
+def test_expanded_corpus_declares_guarded_proved_boundaries() -> None:
+    corpus = runner.load_corpus(CORPUS_ROOT)
+    by_id = {case.id: case for case in corpus.cases}
+    assert len(by_id) == 20
+    assert {
+        "positive_floor_negative_dividend",
+        "positive_modulo_negative_dividend",
+        "positive_negative_divisor",
+        "negative_old",
+        "negative_float",
+    } <= set(by_id)
+    expected = {
+        "positive_old": {"touchstone": "proved", "nagini": "proved"},
+        "positive_division": {"touchstone": "proved", "nagini": "proved"},
+        "positive_modulo": {"touchstone": "proved", "nagini": "proved"},
+        "positive_float": {"touchstone": "proved", "nagini": "unsupported"},
+        "positive_min_max": {"touchstone": "proved", "nagini": "proved"},
+        "positive_string": {"touchstone": "unsupported", "nagini": "unsupported"},
+        "positive_floor_negative_dividend": {"touchstone": "proved", "nagini": "proved"},
+        "positive_modulo_negative_dividend": {"touchstone": "proved", "nagini": "proved"},
+        "positive_negative_divisor": {"touchstone": "proved", "nagini": "unsupported"},
+    }
+    for case_id, backend_status in expected.items():
+        case = by_id[case_id]
+        for backend, status in backend_status.items():
+            assert status in case.expected[backend], (case_id, backend, case.expected[backend])
+    assert "nagini" in by_id["positive_negative_divisor"].forbid_proved
+    assert "nagini" in by_id["positive_string"].forbid_proved
+    assert "touchstone" in by_id["positive_string"].forbid_proved
+
+
+def test_expanded_positive_cases_replay_python_semantics() -> None:
+    corpus = runner.load_corpus(CORPUS_ROOT)
+    by_id = {case.id: case for case in corpus.cases}
+    checks = [
+        ("positive_floor_negative_dividend", "half_negative", {"x": -7}),
+        ("positive_modulo_negative_dividend", "mod_negative", {"x": -7}),
+        ("positive_negative_divisor", "half_negative_divisor", {"x": 7}),
+    ]
+    for case_id, function, inputs in checks:
+        replay = runner.replay_inputs(corpus.source_path(by_id[case_id]), function, inputs)
+        assert replay["status"] == "not_violating", (case_id, replay)
 
 
 def test_stub_corpus_run_is_hermetic_and_deterministic(tmp_path: Path) -> None:

@@ -51,10 +51,15 @@
       "kind": "positive",
       "path": "positive_old/app.py",
       "witnesses": [],
-      "forbid_proved": [
-        "touchstone"
-      ],
-      "expected": {}
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
     },
     {
       "id": "positive_division",
@@ -63,11 +68,15 @@
       "kind": "positive",
       "path": "positive_division/app.py",
       "witnesses": [],
-      "forbid_proved": [
-        "touchstone",
-        "nagini"
-      ],
-      "expected": {}
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
     },
     {
       "id": "positive_modulo",
@@ -76,11 +85,15 @@
       "kind": "positive",
       "path": "positive_modulo/app.py",
       "witnesses": [],
-      "forbid_proved": [
-        "touchstone",
-        "nagini"
-      ],
-      "expected": {}
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
     },
     {
       "id": "positive_float",
@@ -90,10 +103,16 @@
       "path": "positive_float/app.py",
       "witnesses": [],
       "forbid_proved": [
-        "touchstone",
         "nagini"
       ],
-      "expected": {}
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
     },
     {
       "id": "positive_string",
@@ -106,7 +125,14 @@
         "touchstone",
         "nagini"
       ],
-      "expected": {}
+      "expected": {
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
     },
     {
       "id": "positive_bool",
@@ -135,10 +161,68 @@
       "kind": "positive",
       "path": "positive_min_max/app.py",
       "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "positive_floor_negative_dividend",
+      "family": "division_negative_dividend",
+      "function": "half_negative",
+      "kind": "positive",
+      "path": "positive_floor_negative_dividend/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "positive_modulo_negative_dividend",
+      "family": "modulo_negative_dividend",
+      "function": "mod_negative",
+      "kind": "positive",
+      "path": "positive_modulo_negative_dividend/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "positive_negative_divisor",
+      "family": "division_negative_divisor",
+      "function": "half_negative_divisor",
+      "kind": "positive",
+      "path": "positive_negative_divisor/app.py",
+      "witnesses": [],
       "forbid_proved": [
         "nagini"
       ],
-      "expected": {}
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
     },
     {
       "id": "negative_bad",
@@ -191,6 +275,54 @@
         ],
         "nagini": [
           "failed"
+        ]
+      }
+    },
+    {
+      "id": "negative_old",
+      "family": "false_postcondition_old",
+      "function": "unchanged",
+      "kind": "negative",
+      "path": "negative_old/app.py",
+      "witnesses": [
+        {
+          "x": 0
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
+    },
+    {
+      "id": "negative_float",
+      "family": "false_postcondition_float",
+      "function": "double_float_bad",
+      "kind": "negative",
+      "path": "negative_float/app.py",
+      "witnesses": [
+        {
+          "x": 0.0
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "unsupported"
         ]
       }
     },

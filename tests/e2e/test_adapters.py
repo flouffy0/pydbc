@@ -46,6 +46,13 @@ NEGATIVE_DIVISOR_SOURCE = (
     "def half(x: int) -> int:\n"
     "    return x // -2\n"
 )
+MODULO_NEGATIVE_DIVISOR_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x == 7')\n"
+    "@ensures('result == -1')\n"
+    "def mod_neg(x: int) -> int:\n"
+    "    return x % -2\n"
+)
 ZERO_DIVISOR_SOURCE = (
     "from pydbc import ensures, requires\n\n"
     "@requires('x >= 0')\n"
@@ -93,8 +100,8 @@ CONTRACT_NEGATIVE_DIVISOR_SOURCE = (
     "from pydbc import ensures, requires\n\n"
     "@requires('x == 7')\n"
     "@ensures('result == x // -2')\n"
-    "def identity(x: int) -> int:\n"
-    "    return x\n"
+    "def half_contract(x: int) -> int:\n"
+    "    return x // -2\n"
 )
 CONTRACT_MIN_BOOL_SOURCE = (
     "from pydbc import ensures, requires\n\n"
@@ -258,13 +265,10 @@ def test_touchstone_proved_reports_complete_scope(tmp_path: Path) -> None:
     [
         pytest.param(FLOAT_SOURCE, "NAGINI-FLOAT", id="float"),
         pytest.param(STRING_SOURCE, "NAGINI-STRING", id="string"),
-        pytest.param(NEGATIVE_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="negative-divisor"),
         pytest.param(ZERO_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="zero-divisor"),
         pytest.param(VARIABLE_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="variable-divisor"),
         pytest.param(TRUE_DIVISION_SOURCE, "NAGINI-ARITHMETIC", id="true-division"),
-        pytest.param(CONTRACT_NEGATIVE_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="contract-negative-divisor"),
         pytest.param(MIN_ONE_SOURCE, "NAGINI-BUILTIN", id="single-arg-min"),
-        pytest.param(MIN_THREE_SOURCE, "NAGINI-BUILTIN", id="three-arg-max"),
         pytest.param(MIN_BOOL_SOURCE, "NAGINI-BUILTIN", id="bool-min"),
         pytest.param(CONTRACT_MIN_BOOL_SOURCE, "NAGINI-BUILTIN", id="contract-bool-min"),
     ],
@@ -289,7 +293,11 @@ def test_nagini_excludes_unsafe_proved_subset(tmp_path: Path, source: str, expec
     [
         pytest.param(DIVISION_SOURCE, id="positive-literal-floor-division"),
         pytest.param(MODULO_SOURCE, id="positive-literal-modulo"),
+        pytest.param(NEGATIVE_DIVISOR_SOURCE, id="negative-literal-floor-division"),
+        pytest.param(MODULO_NEGATIVE_DIVISOR_SOURCE, id="negative-literal-modulo"),
+        pytest.param(CONTRACT_NEGATIVE_DIVISOR_SOURCE, id="contract-negative-literal-floor-division"),
         pytest.param(MIN_MAX_SOURCE, id="two-integer-min-max"),
+        pytest.param(MIN_THREE_SOURCE, id="three-argument-max"),
     ],
 )
 def test_nagini_proves_guarded_arithmetic_and_min_max(tmp_path: Path, source: str) -> None:

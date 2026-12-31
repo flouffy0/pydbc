@@ -63,11 +63,49 @@ def test_nagini_arithmetic_gate_allows_positive_literal_floor_and_mod(tmp_path: 
     assert info.nagini_unsafe_arithmetic is False
 
 
-def test_nagini_arithmetic_gate_rejects_negative_literal_divisor(tmp_path: Path) -> None:
+def test_nagini_lowers_negative_literal_floor_division(tmp_path: Path) -> None:
     source = _source("return x // -2")
     root, obligation = _obligation(tmp_path, source)
-    _harness, info = build_harness(obligation, root, mode="nagini")
-    assert info.nagini_unsafe_arithmetic is True
+    harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is False
+    assert "-x // 2" in harness
+    assert "// -2" not in harness
+
+
+def test_nagini_lowers_negative_literal_modulo(tmp_path: Path) -> None:
+    source = _source("return x % -2")
+    root, obligation = _obligation(tmp_path, source)
+    harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is False
+    assert "x + 2 * (-x // 2)" in harness
+    assert "% -2" not in harness
+
+
+def test_nagini_lowers_augmented_negative_literal_operators(tmp_path: Path) -> None:
+    source = _source("x //= -2\n    x %= -3\n    return x")
+    root, obligation = _obligation(tmp_path, source)
+    harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is False
+    assert "x = -x // 2" in harness
+    assert "x = x + 3 * (-x // 3)" in harness
+    assert "//= -2" not in harness
+    assert "%= -3" not in harness
+
+
+def test_nagini_lowers_negative_literal_divisor_in_contracts(tmp_path: Path) -> None:
+    source = _source("return x", contracts="@ensures('result == x // -2')\n")
+    root, obligation = _obligation(tmp_path, source)
+    harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is False
+    assert "-x // 2" in harness
+    assert "// -2" not in harness
+
+
+def test_touchstone_does_not_rewrite_negative_literal_divisor(tmp_path: Path) -> None:
+    source = _source("return x // -2")
+    root, obligation = _obligation(tmp_path, source)
+    harness, _info = build_harness(obligation, root, mode="touchstone")
+    assert "x // -2" in harness
 
 
 def test_nagini_arithmetic_gate_rejects_zero_literal_divisor(tmp_path: Path) -> None:
@@ -92,7 +130,7 @@ def test_nagini_arithmetic_gate_rejects_true_division(tmp_path: Path) -> None:
 
 
 def test_nagini_arithmetic_gate_scans_contracts(tmp_path: Path) -> None:
-    source = _source("return x", contracts="@ensures('result == x // -2')\n")
+    source = _source("return x", contracts="@ensures('result == x // 0')\n")
     root, obligation = _obligation(tmp_path, source)
     _harness, info = build_harness(obligation, root, mode="nagini")
     assert info.nagini_unsafe_arithmetic is True
@@ -112,11 +150,23 @@ def test_nagini_builtin_gate_rejects_single_argument_min(tmp_path: Path) -> None
     assert info.nagini_unsafe_min_max is True
 
 
-def test_nagini_builtin_gate_rejects_three_argument_max(tmp_path: Path) -> None:
+def test_nagini_lowers_three_argument_max(tmp_path: Path) -> None:
     source = _source("return max(x, 1, 2)")
     root, obligation = _obligation(tmp_path, source)
-    _harness, info = build_harness(obligation, root, mode="nagini")
-    assert info.nagini_unsafe_min_max is True
+    harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_min_max is False
+    assert "max(max(x, 1), 2)" in harness
+
+
+def test_nagini_lowers_min_max_in_contracts(tmp_path: Path) -> None:
+    source = _source(
+        "return x",
+        contracts="@ensures('result == min(x, 1, 2)')\n",
+    )
+    root, obligation = _obligation(tmp_path, source)
+    harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_min_max is False
+    assert "min(min(x, 1), 2)" in harness
 
 
 def test_nagini_builtin_gate_rejects_boolean_argument(tmp_path: Path) -> None:

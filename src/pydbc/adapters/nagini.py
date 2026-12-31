@@ -109,8 +109,8 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
             diagnostic={
                 "code": "NAGINI-ARITHMETIC",
                 "message": (
-                    "division/modulo requires a positive integer literal divisor; "
-                    "true division and other divisors are excluded from the Nagini proved subset"
+                    "division/modulo requires a nonzero integer literal divisor; "
+                    "true division and non-literal divisors are excluded from the Nagini proved subset"
                 ),
             },
         )
@@ -135,7 +135,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
             "unsupported",
             diagnostic={
                 "code": "NAGINI-BUILTIN",
-                "message": "min/max requires exactly two integer-valued arguments in the Nagini proved subset",
+                "message": "min/max requires at least two integer-valued arguments in the Nagini proved subset",
             },
         )
     if info.has_imports:

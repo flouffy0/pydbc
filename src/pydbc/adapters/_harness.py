@@ -154,6 +154,22 @@ def _is_positive_int_literal(node: ast.expr | None) -> bool:
     return isinstance(node, ast.Constant) and type(node.value) is int and node.value > 0
 
 
+def _negative_int_literal(node: ast.expr | None) -> int | None:
+    if (
+        isinstance(node, ast.UnaryOp)
+        and isinstance(node.op, ast.USub)
+        and isinstance(node.operand, ast.Constant)
+        and type(node.operand.value) is int
+        and node.operand.value > 0
+    ):
+        return node.operand.value
+    return None
+
+
+def _is_safe_nagini_divisor(node: ast.expr | None) -> bool:
+    return _is_positive_int_literal(node) or _negative_int_literal(node) is not None
+
+
 def _uses_true_division(sources: list[ast.AST]) -> bool:
     return any(isinstance(child, ast.Div) for source in sources for child in ast.walk(source))
 
@@ -184,13 +200,16 @@ def _nagini_unsafe_arithmetic(sources: list[ast.AST]) -> bool:
             if isinstance(child, ast.BinOp):
                 if isinstance(child.op, ast.Div):
                     return True
-                if isinstance(child.op, (ast.FloorDiv, ast.Mod)) and not _is_positive_int_literal(child.right):
+                if isinstance(child.op, (ast.FloorDiv, ast.Mod)) and not _is_safe_nagini_divisor(child.right):
                     return True
             elif isinstance(child, ast.AugAssign):
                 if isinstance(child.op, ast.Div):
                     return True
-                if isinstance(child.op, (ast.FloorDiv, ast.Mod)) and not _is_positive_int_literal(child.value):
-                    return True
+                if isinstance(child.op, (ast.FloorDiv, ast.Mod)):
+                    if not _is_safe_nagini_divisor(child.value):
+                        return True
+                    if _negative_int_literal(child.value) is not None and not isinstance(child.target, ast.Name):
+                        return True
     return False
 
 
@@ -223,11 +242,110 @@ def _nagini_unsafe_min_max(sources: list[ast.AST], int_params: frozenset[str]) -
             if isinstance(child, ast.Call) and isinstance(child.func, ast.Name) and child.func.id in {"min", "max"}:
                 if child.keywords or any(isinstance(arg, ast.Starred) for arg in child.args):
                     return True
-                if len(child.args) != 2:
+                if len(child.args) < 2:
                     return True
                 if not all(_is_integer_expression(arg, int_params) for arg in child.args):
                     return True
     return False
+
+
+class _NaginiLowerer(ast.NodeTransformer):
+    """Rewrite Nagini fragments into Python-equivalent supported forms."""
+
+    def visit_Call(self, node: ast.Call) -> ast.AST:
+        visited = self.generic_visit(node)
+        if not isinstance(visited, ast.Call):
+            return visited
+        node = visited
+        if (
+            isinstance(node.func, ast.Name)
+            and node.func.id in {"min", "max"}
+            and len(node.args) > 2
+            and not node.keywords
+            and not any(isinstance(arg, ast.Starred) for arg in node.args)
+        ):
+            current = node.args[0]
+            for arg in node.args[1:]:
+                current = ast.Call(
+                    func=ast.Name(id=node.func.id, ctx=ast.Load()),
+                    args=[current, arg],
+                    keywords=[],
+                )
+            return ast.copy_location(ast.fix_missing_locations(current), node)
+        return node
+
+    def visit_BinOp(self, node: ast.BinOp) -> ast.AST:
+        visited = self.generic_visit(node)
+        if not isinstance(visited, ast.BinOp):
+            return visited
+        node = visited
+        magnitude = _negative_int_literal(node.right)
+        if magnitude is None or not isinstance(node.op, (ast.FloorDiv, ast.Mod)):
+            return node
+        if isinstance(node.op, ast.FloorDiv):
+            replacement = ast.BinOp(
+                left=ast.UnaryOp(op=ast.USub(), operand=node.left),
+                op=ast.FloorDiv(),
+                right=ast.Constant(value=magnitude),
+            )
+            return ast.copy_location(ast.fix_missing_locations(replacement), node)
+        replacement = ast.BinOp(
+            left=copy.deepcopy(node.left),
+            op=ast.Add(),
+            right=ast.BinOp(
+                left=ast.Constant(value=magnitude),
+                op=ast.Mult(),
+                right=ast.BinOp(
+                    left=ast.UnaryOp(op=ast.USub(), operand=node.left),
+                    op=ast.FloorDiv(),
+                    right=ast.Constant(value=magnitude),
+                ),
+            ),
+        )
+        return ast.copy_location(ast.fix_missing_locations(replacement), node)
+
+    def visit_AugAssign(self, node: ast.AugAssign) -> ast.AST:
+        visited = self.generic_visit(node)
+        if not isinstance(visited, ast.AugAssign):
+            return visited
+        node = visited
+        magnitude = _negative_int_literal(node.value)
+        if (
+            magnitude is None
+            or not isinstance(node.op, (ast.FloorDiv, ast.Mod))
+            or not isinstance(node.target, ast.Name)
+        ):
+            return node
+        name = node.target.id
+        if isinstance(node.op, ast.FloorDiv):
+            value: ast.expr = ast.BinOp(
+                left=ast.UnaryOp(op=ast.USub(), operand=ast.Name(id=name, ctx=ast.Load())),
+                op=ast.FloorDiv(),
+                right=ast.Constant(value=magnitude),
+            )
+        else:
+            value = ast.BinOp(
+                left=ast.Name(id=name, ctx=ast.Load()),
+                op=ast.Add(),
+                right=ast.BinOp(
+                    left=ast.Constant(value=magnitude),
+                    op=ast.Mult(),
+                    right=ast.BinOp(
+                        left=ast.UnaryOp(op=ast.USub(), operand=ast.Name(id=name, ctx=ast.Load())),
+                        op=ast.FloorDiv(),
+                        right=ast.Constant(value=magnitude),
+                    ),
+                ),
+            )
+        replacement = ast.Assign(targets=[ast.Name(id=name, ctx=ast.Store())], value=value)
+        return ast.copy_location(ast.fix_missing_locations(replacement), node)
+
+
+def _lower_nagini_expression(expression: ast.expr) -> ast.expr:
+    lowered = _NaginiLowerer().visit(copy.deepcopy(expression))
+    if not isinstance(lowered, ast.expr):
+        raise HarnessError("Nagini lowering produced a non-expression")
+    return ast.fix_missing_locations(lowered)
 
 
 def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> StructuralInfo:
@@ -387,13 +505,17 @@ def _clean_module(
             ]
             clone.decorator_list = decorators
         elif mode == "nagini":
+            lowered_clone = _NaginiLowerer().visit(clone)
+            if not isinstance(lowered_clone, ast.FunctionDef):
+                raise HarnessError("Nagini lowering produced an invalid function")
+            clone = lowered_clone
             prefix = []
             for expression in requires:
                 prefix.append(
                     ast.Expr(
                         value=ast.Call(
                             func=ast.Name(id="Requires", ctx=ast.Load()),
-                            args=[_parse_expression(expression)],
+                            args=[_lower_nagini_expression(_parse_expression(expression))],
                             keywords=[],
                         )
                     )
@@ -402,6 +524,7 @@ def _clean_module(
                 transformed = _replace_result_and_old(
                     _parse_expression(expression), result_name="Result", old_style="call", params=params
                 )
+                transformed = _lower_nagini_expression(transformed)
                 prefix.append(
                     ast.Expr(
                         value=ast.Call(func=ast.Name(id="Ensures", ctx=ast.Load()), args=[transformed], keywords=[])

@@ -68,6 +68,31 @@ VARIABLE_DIVISOR_SOURCE = (
     "def half(x: int, y: int) -> int:\n"
     "    return x // y\n"
 )
+UNGUARDED_VARIABLE_DIVISOR_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@ensures('result >= 0')\n"
+    "def half(x: int, y: int) -> int:\n"
+    "    return x // y\n"
+)
+GUARDED_VARIABLE_MODULO_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x == -7')\n"
+    "@requires('y >= 1')\n"
+    "@ensures('result >= 0')\n"
+    "@ensures('result < y')\n"
+    "def mod_variable(x: int, y: int) -> int:\n"
+    "    return x % y\n"
+)
+REBOUND_VARIABLE_DIVISOR_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x == -7')\n"
+    "@requires('y > 0')\n"
+    "@ensures('result == -7')\n"
+    "def rebound(x: int, y: int) -> int:\n"
+    "    y = -1\n"
+    "    return x // y\n"
+)
 TRUE_DIVISION_SOURCE = (
     "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
@@ -266,7 +291,8 @@ def test_touchstone_proved_reports_complete_scope(tmp_path: Path) -> None:
         pytest.param(FLOAT_SOURCE, "NAGINI-FLOAT", id="float"),
         pytest.param(STRING_SOURCE, "NAGINI-STRING", id="string"),
         pytest.param(ZERO_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="zero-divisor"),
-        pytest.param(VARIABLE_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="variable-divisor"),
+        pytest.param(UNGUARDED_VARIABLE_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="unguarded-variable-divisor"),
+        pytest.param(REBOUND_VARIABLE_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="rebound-variable-divisor"),
         pytest.param(TRUE_DIVISION_SOURCE, "NAGINI-ARITHMETIC", id="true-division"),
         pytest.param(MIN_ONE_SOURCE, "NAGINI-BUILTIN", id="single-arg-min"),
         pytest.param(MIN_BOOL_SOURCE, "NAGINI-BUILTIN", id="bool-min"),
@@ -293,6 +319,8 @@ def test_nagini_excludes_unsafe_proved_subset(tmp_path: Path, source: str, expec
     [
         pytest.param(DIVISION_SOURCE, id="positive-literal-floor-division"),
         pytest.param(MODULO_SOURCE, id="positive-literal-modulo"),
+        pytest.param(VARIABLE_DIVISOR_SOURCE, id="guarded-variable-floor-division"),
+        pytest.param(GUARDED_VARIABLE_MODULO_SOURCE, id="guarded-variable-modulo"),
         pytest.param(NEGATIVE_DIVISOR_SOURCE, id="negative-literal-floor-division"),
         pytest.param(MODULO_NEGATIVE_DIVISOR_SOURCE, id="negative-literal-modulo"),
         pytest.param(CONTRACT_NEGATIVE_DIVISOR_SOURCE, id="contract-negative-literal-floor-division"),

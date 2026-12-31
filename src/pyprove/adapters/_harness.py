@@ -156,6 +156,12 @@ def _is_positive_int_literal(node: ast.expr | None) -> bool:
     return isinstance(node, ast.Constant) and type(node.value) is int and node.value > 0
 
 
+def _int_constant(node: ast.expr | None) -> int | None:
+    if isinstance(node, ast.Constant) and type(node.value) is int:
+        return node.value
+    return None
+
+
 def _negative_int_literal(node: ast.expr | None) -> int | None:
     if (
         isinstance(node, ast.UnaryOp)
@@ -168,8 +174,77 @@ def _negative_int_literal(node: ast.expr | None) -> int | None:
     return None
 
 
-def _is_safe_nagini_divisor(node: ast.expr | None) -> bool:
-    return _is_positive_int_literal(node) or _negative_int_literal(node) is not None
+def _positive_guard_name(node: ast.expr, int_params: frozenset[str]) -> str | None:
+    if not isinstance(node, ast.Compare) or len(node.ops) != 1 or len(node.comparators) != 1:
+        return None
+    left = node.left
+    right = node.comparators[0]
+    operation = node.ops[0]
+    if isinstance(left, ast.Name) and left.id in int_params:
+        value = _int_constant(right)
+        if value is not None:
+            if isinstance(operation, ast.Gt) and value >= 0:
+                return left.id
+            if isinstance(operation, ast.GtE) and value >= 1:
+                return left.id
+    if isinstance(right, ast.Name) and right.id in int_params:
+        value = _int_constant(left)
+        if value is not None:
+            if isinstance(operation, ast.Lt) and value >= 0:
+                return right.id
+            if isinstance(operation, ast.LtE) and value >= 1:
+                return right.id
+    return None
+
+
+def _positive_guarded_params(requires: tuple[str, ...], int_params: frozenset[str]) -> frozenset[str]:
+    guarded: set[str] = set()
+    for expression in requires:
+        try:
+            parsed = _parse_expression(expression)
+        except HarnessError:
+            continue
+        name = _positive_guard_name(parsed, int_params)
+        if name is not None:
+            guarded.add(name)
+    return frozenset(guarded)
+
+
+def _rebound_names(node: ast.FunctionDef) -> frozenset[str]:
+    names: set[str] = set()
+    for child in ast.walk(node):
+        if child is node:
+            continue
+        if isinstance(child, ast.Name) and isinstance(child.ctx, (ast.Store, ast.Del)):
+            names.add(child.id)
+        elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(child.name)
+        elif isinstance(child, (ast.Import, ast.ImportFrom)):
+            for alias in child.names:
+                if alias.name != "*":
+                    names.add(alias.asname or alias.name.split(".")[0])
+        elif isinstance(child, ast.ExceptHandler) and child.name:
+            names.add(child.name)
+    return frozenset(names)
+
+
+def _nested_argument_names(node: ast.FunctionDef) -> frozenset[str]:
+    names: set[str] = set()
+    for statement in node.body:
+        for child in ast.walk(statement):
+            if isinstance(child, ast.arg):
+                names.add(child.arg)
+    return frozenset(names)
+
+
+def _is_safe_nagini_divisor(
+    node: ast.expr | None,
+    guarded_params: frozenset[str],
+    rebound_names: frozenset[str],
+) -> bool:
+    if _is_positive_int_literal(node) or _negative_int_literal(node) is not None:
+        return True
+    return isinstance(node, ast.Name) and node.id in guarded_params and node.id not in rebound_names
 
 
 def _uses_true_division(sources: list[ast.AST]) -> bool:
@@ -196,19 +271,25 @@ def _may_produce_float(node: ast.AST) -> bool:
     return False
 
 
-def _nagini_unsafe_arithmetic(sources: list[ast.AST]) -> bool:
+def _nagini_unsafe_arithmetic(
+    sources: list[ast.AST],
+    guarded_params: frozenset[str],
+    rebound_names: frozenset[str],
+) -> bool:
     for source in sources:
         for child in ast.walk(source):
             if isinstance(child, ast.BinOp):
                 if isinstance(child.op, ast.Div):
                     return True
-                if isinstance(child.op, (ast.FloorDiv, ast.Mod)) and not _is_safe_nagini_divisor(child.right):
+                if isinstance(child.op, (ast.FloorDiv, ast.Mod)) and not _is_safe_nagini_divisor(
+                    child.right, guarded_params, rebound_names
+                ):
                     return True
             elif isinstance(child, ast.AugAssign):
                 if isinstance(child.op, ast.Div):
                     return True
                 if isinstance(child.op, (ast.FloorDiv, ast.Mod)):
-                    if not _is_safe_nagini_divisor(child.value):
+                    if not _is_safe_nagini_divisor(child.value, guarded_params, rebound_names):
                         return True
                     if _negative_int_literal(child.value) is not None and not isinstance(child.target, ast.Name):
                         return True
@@ -380,6 +461,8 @@ def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: 
     int_params = frozenset(
         arg.arg for arg in node.args.args if isinstance(arg.annotation, ast.Name) and arg.annotation.id == "int"
     )
+    guarded_params = _positive_guarded_params(requires, int_params)
+    rebound_names = _rebound_names(node) | _nested_argument_names(node)
     return StructuralInfo(
         name=node.name,
         requires=requires,
@@ -392,7 +475,7 @@ def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: 
         has_string=_uses_strings(node, sources),
         has_min_max=_uses_min_max(sources),
         has_true_division=_uses_true_division(sources),
-        nagini_unsafe_arithmetic=_nagini_unsafe_arithmetic(sources),
+        nagini_unsafe_arithmetic=_nagini_unsafe_arithmetic(sources, guarded_params, rebound_names),
         nagini_unsafe_min_max=_nagini_unsafe_min_max(sources, int_params),
     )
 

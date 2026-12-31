@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pytest
 from tests.conftest import write_project
 
 from pyprove.adapters._harness import build_harness
@@ -117,6 +118,125 @@ def test_nagini_arithmetic_gate_rejects_zero_literal_divisor(tmp_path: Path) -> 
 
 def test_nagini_arithmetic_gate_rejects_variable_divisor(tmp_path: Path) -> None:
     source = _source("return x // y", params="x: int, y: int")
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+@pytest.mark.parametrize(
+    "guard",
+    [
+        "y > 0",
+        "y >= 1",
+        "0 < y",
+        "1 <= y",
+        "y > 3",
+        "y >= 4",
+        "3 < y",
+        "4 <= y",
+    ],
+)
+@pytest.mark.parametrize("expression", ["x // y", "x % y"])
+def test_nagini_arithmetic_gate_accepts_guarded_positive_variable_divisor(
+    tmp_path: Path, guard: str, expression: str
+) -> None:
+    source = _source(
+        f"return {expression}",
+        params="x: int, y: int",
+        contracts=f"@requires('{guard}')\n@ensures('result == result')\n",
+    )
+    root, obligation = _obligation(tmp_path, source)
+    harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is False
+    assert expression in harness
+
+
+@pytest.mark.parametrize(
+    "guard",
+    [
+        "y >= 0",
+        "y != 0",
+        "y > -1",
+        "y < 1",
+        "y <= 0",
+        "0 <= y",
+        "y > True",
+        "y > 0 and x >= 0",
+        "0 < y < 10",
+    ],
+)
+def test_nagini_arithmetic_gate_rejects_non_positive_or_non_integer_guard(tmp_path: Path, guard: str) -> None:
+    source = _source(
+        "return x // y",
+        params="x: int, y: int",
+        contracts=f"@requires('{guard}')\n@ensures('result == result')\n",
+    )
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+@pytest.mark.parametrize(
+    ("params", "expression"),
+    [
+        ("x: int, y: float", "x // y"),
+        ("x: int, y: bool", "x // y"),
+        ("x: int, y: int", "x // (y + 1)"),
+    ],
+)
+def test_nagini_arithmetic_gate_rejects_non_int_or_expression_divisor(
+    tmp_path: Path, params: str, expression: str
+) -> None:
+    source = _source(
+        f"return {expression}",
+        params=params,
+        contracts="@requires('y > 0')\n@ensures('result == result')\n",
+    )
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+@pytest.mark.parametrize("body", ["y = -1\n    return x // y", "y += 1\n    return x % y"])
+def test_nagini_arithmetic_gate_rejects_rebound_guarded_divisor(tmp_path: Path, body: str) -> None:
+    source = _source(
+        body,
+        params="x: int, y: int",
+        contracts="@requires('y > 0')\n@ensures('result == result')\n",
+    )
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+def test_nagini_arithmetic_gate_rejects_nested_shadowed_divisor(tmp_path: Path) -> None:
+    source = _source(
+        "def inner(y: int) -> int:\n        return x // y\n    return x",
+        params="x: int, y: int",
+        contracts="@requires('y > 0')\n@ensures('result == result')\n",
+    )
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is True
+
+
+def test_nagini_arithmetic_gate_accepts_guarded_variable_divisor_in_contracts(tmp_path: Path) -> None:
+    source = _source(
+        "return x // y",
+        params="x: int, y: int",
+        contracts="@requires('y >= 1')\n@ensures('result == x // y')\n",
+    )
+    root, obligation = _obligation(tmp_path, source)
+    _harness, info = build_harness(obligation, root, mode="nagini")
+    assert info.nagini_unsafe_arithmetic is False
+
+
+def test_nagini_arithmetic_gate_rejects_unguarded_variable_divisor_in_contracts(tmp_path: Path) -> None:
+    source = _source(
+        "return x",
+        params="x: int, y: int",
+        contracts="@requires('x >= 0')\n@ensures('result == x // y')\n",
+    )
     root, obligation = _obligation(tmp_path, source)
     _harness, info = build_harness(obligation, root, mode="nagini")
     assert info.nagini_unsafe_arithmetic is True

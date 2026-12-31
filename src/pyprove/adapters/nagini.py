@@ -109,8 +109,9 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
             diagnostic={
                 "code": "NAGINI-ARITHMETIC",
                 "message": (
-                    "division/modulo requires a nonzero integer literal divisor; "
-                    "true division and non-literal divisors are excluded from the Nagini proved subset"
+                    "division/modulo requires a nonzero integer literal divisor or an int parameter "
+                    "proven strictly positive by @requires and never rebound; true division and "
+                    "other divisors are excluded from the Nagini proved subset"
                 ),
             },
         )

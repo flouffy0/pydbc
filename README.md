@@ -32,7 +32,10 @@ uv run pytest
 ## Backends
 
 Adapters are executables that speak `pydbc-adapter/1` JSON Lines on
-stdin/stdout. Configure them in `pyproject.toml`:
+stdin/stdout. `pydbc` ships lazy reference entry points
+(`pydbc-adapter-{mock,crosshair,esbmc,touchstone,nagini}`), but no proof
+backend or solver. Configure the adapter and backend commands you choose in
+`pyproject.toml`:
 
 ```toml
 [tool.pydbc]
@@ -40,7 +43,7 @@ backend = "mock"
 cache_dir = ".pydbc/cache"
 
 [tool.pydbc.backends.mock]
-command = ["{python}", "adapters/mock/pydbc_adapter_mock.py"]
+command = ["pydbc-adapter-mock"]
 ```
 
 The mock adapter is a conformance fixture, not a real proof engine. The

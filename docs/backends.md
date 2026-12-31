@@ -1,44 +1,52 @@
 # Backends
 
-The core is backend-agnostic. Adapters are external executables declared in
-`pyproject.toml`; **the `pydbc` package has zero runtime dependencies and never
-installs or downloads a proof backend**.
+The core is backend-agnostic. Reference adapters ship as lazy entry points
+inside `pydbc` (`pydbc.adapters`), and external backend executables are
+declared in `pyproject.toml`; **the `pydbc` package has zero runtime
+dependencies and never installs, imports or downloads a proof backend or
+solver**.
 
-| Adapter | Proof strength | `proved` | Real status on the scalar fixture |
+| Adapter entry point | Proof strength | `proved` | Real status on the scalar fixture |
 | --- | --- | --- | --- |
-| mock (`adapters/mock`) | unbounded (fixture) | Test only | not a real proof engine |
-| crosshair (`adapters/crosshair`) | none | Never | `double` -> `unknown`, `bad` -> `failed` (counterexample) |
-| esbmc (`adapters/esbmc`) | bounded | Never | `double` -> `bounded_proved`, `bad` -> `failed` |
-| touchstone (`adapters/touchstone`) | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
-| nagini (`adapters/nagini`) | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
+| `pydbc-adapter-mock` | unbounded (fixture) | Test only | not a real proof engine |
+| `pydbc-adapter-crosshair` | none | Never | `double` -> `unknown`, `bad` -> `failed` (counterexample) |
+| `pydbc-adapter-esbmc` | bounded | Never | `double` -> `bounded_proved`, `bad` -> `failed` |
+| `pydbc-adapter-touchstone` | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
+| `pydbc-adapter-nagini` | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
 
 The real statuses were measured on 2026-12-31 with CrossHair 0.0.119, ESBMC
 9.0.2, Touchstone 1.62.0 and Nagini 1.3.1; see `scripts/run_real_backends.py`
-and `docs/research/backend-bakeoff.md`.
+and `docs/research/backend-bakeoff.md`. Importing `pydbc` never imports
+`pydbc.adapters`; an adapter module is loaded only when its entry point runs.
 
-## Production installation: nothing extra
+## Production installation: no backend dependency
 
-A production install of `pydbc` contains only the core and runtime. It installs
-no solver, no backend and no adapter binary. The user selects which backend(s)
-to configure and supplies their commands:
+A production install of `pydbc` contains the core, runtime and lazy adapter
+entry points. It installs no solver, no backend binary and no solver package
+(`Requires-Dist` is absent; Z3 and cvc5 are not dependencies). The user
+selects which backend(s) to configure and supplies their commands; an
+unconfigured entry point is never executed:
 
 ```toml
 [tool.pydbc]
 backend = "touchstone"
 
 [tool.pydbc.backends.touchstone]
-command = ["{python}", "/opt/pydbc/adapters/touchstone/pydbc_adapter_touchstone.py"]
+command = ["pydbc-adapter-touchstone"]
 options = { touchstone_command = ["/opt/tools/touchstone"], touchstone_timeout_ms = 30000 }
 
 [tool.pydbc.backends.esbmc]
-command = ["{python}", "/opt/pydbc/adapters/esbmc/pydbc_adapter_esbmc.py"]
+command = ["pydbc-adapter-esbmc"]
 options = { esbmc_command = ["/opt/tools/esbmc"], unwind = 4 }
 ```
 
 A backend that is not configured is never invoked, so its executable may be
 absent. If the configured backend is missing or fails to launch, verification
 exits 2 with an actionable `PYDBC-ADAPTER-001` error. Core commands
-(`manifest`, `diff`, `retirement validate`) never need a backend.
+(`manifest`, `diff`, `retirement validate`) never need a backend. Run
+`uv run python scripts/check_production_install.py` to build the wheel and
+verify in an isolated venv that only `pydbc` is installed, all five entry
+points describe, and importing `pydbc` loads no adapter module.
 
 ## Development installation: test every backend
 
@@ -65,10 +73,11 @@ by `uv build`, or by production installs.
 
 ## Adapting a backend
 
-Adapters are standalone scripts that speak `pydbc-adapter/1`; they translate
-pydbc string contracts into a temporary harness in the core-provided
-`run_dir` and invoke the external tool. The shared translation helper is
-`adapters/common/harness.py`:
+Reference adapters are lazy entry-point modules under `src/pydbc/adapters/`
+(compatibility shims remain under `adapters/`); they speak
+`pydbc-adapter/1`, translate pydbc string contracts into a temporary harness
+in the core-provided `run_dir` and invoke the external tool. The shared
+translation helper is `src/pydbc/adapters/_harness.py`:
 
 - CrossHair: translates requirements to leading `assert` statements and
   postconditions to `assert` before each return, then runs
@@ -91,4 +100,6 @@ pydbc string contracts into a temporary harness in the core-provided
 
 A backend can be added without touching the core. Implement `describe` and
 `verify` over JSON Lines, pass `tests/conformance/`, and declare honest
-capabilities and proof strength.
+capabilities and proof strength. Third-party adapters remain external
+executables; adding one never requires changing `pydbc` or registering a
+console script in this package.

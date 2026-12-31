@@ -9,6 +9,11 @@ dependencies = []
 [project.scripts]
 pydbc = "pydbc.cli:main_entry"
 pydbc-mcp = "pydbc.mcp_server:main"
+pydbc-adapter-mock = "pydbc.adapters.mock:main"
+pydbc-adapter-crosshair = "pydbc.adapters.crosshair:main"
+pydbc-adapter-esbmc = "pydbc.adapters.esbmc:main"
+pydbc-adapter-touchstone = "pydbc.adapters.touchstone:main"
+pydbc-adapter-nagini = "pydbc.adapters.nagini:main"
 
 [build-system]
 requires = ["uv_build>=0.11.17,<0.12.0"]
@@ -35,6 +40,7 @@ ignore = ["S101", "ANN401", "E501"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN", "ARG", "S"]
 "adapters/**" = ["ANN", "S"]
+"src/pydbc/adapters/**" = ["ANN", "S"]
 "benchmarks/**" = ["ANN", "S"]
 
 [tool.ruff.format]

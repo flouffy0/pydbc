@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from importlib.metadata import entry_points
+from pathlib import Path
+
+import pytest
+
+from pydbc.protocol import describe_adapter
+
+EXPECTED_ENTRY_POINTS = {
+    "pydbc-adapter-mock": "pydbc.adapters.mock:main",
+    "pydbc-adapter-crosshair": "pydbc.adapters.crosshair:main",
+    "pydbc-adapter-esbmc": "pydbc.adapters.esbmc:main",
+    "pydbc-adapter-touchstone": "pydbc.adapters.touchstone:main",
+    "pydbc-adapter-nagini": "pydbc.adapters.nagini:main",
+}
+
+
+def test_adapter_console_scripts_are_registered() -> None:
+    scripts = {item.name: item.value for item in entry_points(group="console_scripts")}
+    for name, value in EXPECTED_ENTRY_POINTS.items():
+        assert scripts.get(name) == value
+
+
+@pytest.mark.parametrize(
+    ("entry_point", "adapter_id"),
+    [
+        ("pydbc-adapter-mock", "mock"),
+        ("pydbc-adapter-crosshair", "crosshair"),
+        ("pydbc-adapter-esbmc", "esbmc"),
+        ("pydbc-adapter-touchstone", "touchstone"),
+        ("pydbc-adapter-nagini", "nagini"),
+    ],
+)
+def test_adapter_entry_points_describe_without_backends(tmp_path: Path, entry_point: str, adapter_id: str) -> None:
+    executable = shutil.which(entry_point)
+    assert executable is not None, entry_point
+    descriptor = describe_adapter((executable,), tmp_path, timeout_ms=5000)
+    assert descriptor.adapter_id == adapter_id
+
+
+def test_importing_pydbc_does_not_import_adapters() -> None:
+    code = (
+        "import json, sys\n"
+        "import pydbc\n"
+        "import pydbc.cli\n"
+        "loaded = sorted(n for n in sys.modules if n == 'pydbc.adapters' or n.startswith('pydbc.adapters.'))\n"
+        "print(json.dumps(loaded))\n"
+    )
+    completed = subprocess.run([sys.executable, "-c", code], text=True, capture_output=True, check=False)
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stdout.strip() == "[]"

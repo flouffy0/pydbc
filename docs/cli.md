@@ -46,7 +46,7 @@ approvals = ".pydbc-approvals.json"     # optional
 solver = "z3"
 
 [tool.pydbc.backends.mock]
-command = ["{python}", "adapters/mock/pydbc_adapter_mock.py"]
+command = ["pydbc-adapter-mock"]
 timeout_ms = 5000
 
 [tool.pydbc.backends.mock.options]

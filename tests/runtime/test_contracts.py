@@ -68,8 +68,17 @@ def test_runtime_import_does_not_pull_orchestrator_or_backends() -> None:
         return x
 
     probe(1)
-    forbidden = ("pydbc.cli", "pydbc.protocol", "pydbc.cache", "pydbc.verify", "pydbc.preflight", "pydbc.rules")
+    forbidden = (
+        "pydbc.cli",
+        "pydbc.protocol",
+        "pydbc.cache",
+        "pydbc.verify",
+        "pydbc.preflight",
+        "pydbc.rules",
+        "pydbc.adapters",
+    )
     assert not any(name in sys.modules for name in forbidden)
+    assert not any(name.startswith("pydbc.adapters.") for name in sys.modules)
     assert hasattr(probe, CONTRACT_ATTR)
 
 

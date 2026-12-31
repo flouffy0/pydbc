@@ -60,7 +60,9 @@ def _run_backend(base: Path, backend: str) -> tuple[dict[str, str], str]:
     root = base / backend
     root.mkdir(parents=True)
     (root / "app.py").write_text(SOURCE, encoding="utf-8")
-    adapter = ROOT / "adapters" / backend / f"pydbc_adapter_{backend}.py"
+    adapter = _find_backend(f"pydbc-adapter-{backend}")
+    if adapter is None:
+        raise RuntimeError(f"pydbc-adapter-{backend} entry point is missing; run uv sync")
     if backend == "crosshair":
         backend_command = _find_backend("crosshair")
         if backend_command is None:
@@ -92,7 +94,7 @@ def _run_backend(base: Path, backend: str) -> tuple[dict[str, str], str]:
             'paths = ["."]',
             "",
             f"[tool.pydbc.backends.{backend}]",
-            f"command = {_toml_value([sys.executable, str(adapter)])}",
+            f"command = {_toml_value([adapter])}",
             f"options = {_toml_value(options)}",
             "",
         ]

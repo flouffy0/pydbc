@@ -5,4 +5,4 @@ preflight = false
 paths = ["."]
 
 [tool.pydbc.backends.mock]
-command = ["{python}", "../../adapters/mock/pydbc_adapter_mock.py"]
+command = ["pydbc-adapter-mock"]

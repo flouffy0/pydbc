@@ -219,7 +219,7 @@ def main() -> int:
         checks.append("preflight failure returned exit 2 with diagnostics")
 
         transcript = "".join(json.dumps(entry, sort_keys=True) + "\n" for entry in session.transcript)
-        save("cli-transcript.jsonl", transcript.replace(str(base), "<project>"))
+        save("cli-transcript.jsonl", transcript.replace(str(base), "<project>").replace(str(REPO_ROOT), "<repo>"))
 
     report = (
         [

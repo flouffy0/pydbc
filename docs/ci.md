@@ -1,15 +1,14 @@
 # Continuous integration
 
-This repository contains two GitHub Actions workflow definitions under
-`.github/workflows/`. The checkout currently has no git remote and no push
-has been approved, so **the workflows have only been reviewed statically and
-locally; remote GitHub execution is unverified and has not run**.
+This repository defines GitHub Actions workflows under `.github/workflows/`.
+The branch model is described in `docs/branching.md`: pull requests target
+`dev` for integration, and dedicated `dev -> main` pull requests are
+releases.
 
 ## Hermetic CI (`.github/workflows/ci.yml`)
 
-Runs on pushes, pull requests and manual dispatch for Python 3.12 and 3.13.
-It pins uv 0.11.17, installs the Python toolchain for the matrix entry and
-runs:
+Runs on pull requests and pushes for `dev` and `main`, plus manual dispatch,
+for Python 3.12 and 3.13. It pins uv 0.11.17 and runs:
 
 ```sh
 scripts/check-gates.sh
@@ -23,10 +22,14 @@ the wheel and verifies an isolated offline venv contains only the
 `pydbc-contracts` distribution, no backend or solver distribution, and all
 five lazy adapter entry points.
 
-## Opt-in real backend job (`.github/workflows/real-backends.yml`)
+Required checks on pull requests to `dev` are the two matrix jobs:
+`hermetic gate (Python 3.12)` and `hermetic gate (Python 3.13)`.
 
-Runs only on manual `workflow_dispatch` or the weekly Monday 03:00 UTC
-schedule (never on push or pull request). It installs:
+## Real backend job (`.github/workflows/real-backends.yml`)
+
+Runs on pull requests to `main`, manual `workflow_dispatch`, and the weekly
+Monday 03:00 UTC schedule. Pull-request runs are skipped for forked heads;
+the required `source-branch` check rejects those pull requests. It installs:
 
 - uv 0.11.17 with Python 3.13;
 - OpenJDK 27 (Temurin) for Nagini;
@@ -42,6 +45,19 @@ It then runs `scripts/install-dev-backends.sh --check`,
 forbidden `proved`, unstable status across the two runs, CPython replay
 failure or wall time above 15 minutes per run.
 
+The required checks on pull requests to `main` are the hermetic Python 3.12
+and 3.13 jobs, `source-branch`, `release-metadata` and `real-backends`.
+
+## Branch policy checks (`.github/workflows/branch-policy.yml`)
+
+Runs on pull requests targeting `main` for `opened`, `reopened`,
+`synchronize` and `edited`. It exposes two required jobs:
+
+- `source-branch`: accepts only `head_ref == dev` from the same repository
+  `flouffy0/pydbc`; fork pull requests and other head branches fail.
+- `release-metadata`: checks that the `pyproject.toml` version is not
+  already tagged and that `CHANGELOG.md` has a heading for that version.
+
 ## Local verification and limitations
 
 The local equivalents are:
@@ -52,5 +68,5 @@ scripts/install-dev-backends.sh --check
 scripts/check-gates.sh --real-backends
 ```
 
-Before a remote is added and a push is approved, only these local checks and
-static YAML review are available. No claim of successful remote CI is made.
+Remote GitHub Actions execution is verified separately in the release
+verification evidence under `artifacts/github/`.

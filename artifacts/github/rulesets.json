@@ -22,13 +22,19 @@
     "allow_rebase_merge": true,
     "allow_squash_merge": false,
     "default_branch": "dev",
-    "delete_branch_on_merge": true,
+    "delete_branch_on_merge": false,
     "full_name": "flouffy0/pydbc",
     "visibility": "public"
   },
   "rulesets": [
     {
-      "bypass_actors": [],
+      "bypass_actors": [
+        {
+          "actor_id": null,
+          "actor_type": "DeployKey",
+          "bypass_mode": "always"
+        }
+      ],
       "conditions": {
         "ref_name": {
           "exclude": [],

@@ -72,7 +72,10 @@ the GitHub environment `pypi` and requests `contents: write` and
    different commit, and treats an existing matching tag as idempotent;
 4. creates the GitHub Release with the wheel and sdist assets if absent;
 5. publishes to PyPI with `pypa/gh-action-pypi-publish@release/v1` and
-   Trusted Publishing only when that version is not already on PyPI.
+   Trusted Publishing only when that version is not already on PyPI;
+6. resets `dev` to the `main` release commit after the release attempt so
+   both branches stay on the same linear history; this uses the
+   `pydbc-dev-sync` deploy-key bypass on the `dev` ruleset only.
 
 Trusted Publishing prerequisites on PyPI for project `pydbc-contracts`:
 

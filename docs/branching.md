@@ -1,12 +1,12 @@
 # Branching, review and releases
 
-The public GitHub repository is `flouffy0/pydbc`. It has two protected
+The public GitHub repository is `flouffy0/pyprove`. It has two protected
 branches:
 
 - `dev`: integration and default branch. Anyone can open a pull request
   from a fork or a feature branch.
 - `main`: release-only branch. Pull requests into `main` must come from
-  `dev` in `flouffy0/pydbc`; forks and other head branches are rejected by
+  `dev` in `flouffy0/pyprove`; forks and other head branches are rejected by
   the required `source-branch` check.
 
 ## Rules enforced on both branches
@@ -27,8 +27,8 @@ Both rulesets enforce:
 - required review threads resolved.
 
 The `main` ruleset has an empty bypass list. The `dev` ruleset grants
-bypass only to the write deploy key `pydbc-dev-sync`, whose private key is
-stored as the `PYDBC_DEV_SYNC_KEY` Actions secret, so the release workflow
+bypass only to the write deploy key `pyprove-dev-sync`, whose private key is
+stored as the `PYPROVE_DEV_SYNC_KEY` Actions secret, so the release workflow
 can reset `dev` to the rebased `main` release commit after a successful or
 failed release attempt; no human has bypass access.
 
@@ -81,7 +81,7 @@ Until then, the owner exception is explicit; no bypass actors are configured.
    merge commit is used.
 5. The push to `main` runs `.github/workflows/release.yml`, which builds
    the wheel and sdist, creates annotated tag `v<version>`, creates the
-   GitHub Release with both artifacts, publishes `pydbc-contracts` to PyPI
+   GitHub Release with both artifacts, publishes `pyprove` to PyPI
    with Trusted Publishing, and then resets `dev` to the `main` release
    commit so both branches keep linear, aligned histories.
 6. GitHub's rebase-and-merge rewrites commit SHAs; the final reset step in
@@ -89,11 +89,10 @@ Until then, the owner exception is explicit; no bypass actors are configured.
    the sync step fails, resynchronize `dev` with `main` before the next
    release pull request.
 
-The PyPI distribution name is `pydbc-contracts` because `pydbc` is occupied
-by an unrelated legacy project; the Python import package remains `pydbc`.
-Before the first release, the owner must create a pending Trusted Publisher
-on PyPI for owner `flouffy0`, repository `pydbc`, workflow `release.yml`
-and environment `pypi`.
+The PyPI distribution and the Python import package are both named
+`pyprove`. Before the first release, the owner creates a pending Trusted
+Publisher on PyPI for project `pyprove`, owner `flouffy0`, repository
+`pyprove`, workflow `release.yml` and environment `pypi`.
 
 ## Bootstrap and recovery
 

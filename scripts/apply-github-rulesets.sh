@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Apply the versioned pydbc branch rulesets to the GitHub repository.
+# Apply the versioned pyprove branch rulesets to the GitHub repository.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-repo="${REPO:-flouffy0/pydbc}"
+repo="${REPO:-flouffy0/pyprove}"
 
 command -v gh >/dev/null 2>&1 || {
   echo "gh is required" >&2
@@ -35,7 +35,7 @@ apply_ruleset() {
   fi
 }
 
-apply_ruleset pydbc-dev "$root/.github/rulesets/dev.json"
-apply_ruleset pydbc-main "$root/.github/rulesets/main.json"
+apply_ruleset pyprove-dev "$root/.github/rulesets/dev.json"
+apply_ruleset pyprove-main "$root/.github/rulesets/main.json"
 
 gh api "repos/$repo/rulesets" --jq '.[] | [.id, .name, .target, .enforcement] | @tsv'

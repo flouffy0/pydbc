@@ -23,7 +23,7 @@
     "allow_squash_merge": false,
     "default_branch": "dev",
     "delete_branch_on_merge": false,
-    "full_name": "flouffy0/pydbc",
+    "full_name": "flouffy0/pyprove",
     "visibility": "public"
   },
   "rulesets": [
@@ -45,7 +45,7 @@
       },
       "enforcement": "active",
       "id": 30988141,
-      "name": "pydbc-dev",
+      "name": "pyprove-dev",
       "rules": [
         {
           "type": "deletion"
@@ -103,7 +103,7 @@
       },
       "enforcement": "active",
       "id": 30988143,
-      "name": "pydbc-main",
+      "name": "pyprove-main",
       "rules": [
         {
           "type": "deletion"

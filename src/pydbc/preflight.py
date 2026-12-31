@@ -3,7 +3,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -125,24 +125,27 @@ def run_preflight(manifest: Manifest, config: Config) -> PreflightResult:
         with tempfile.TemporaryDirectory(prefix="pydbc-predicates-") as raw:
             generated_dir = Path(raw)
             generate_predicate_files(manifest, generated_dir)
-            results.append(
+            for result in (
                 _run_gate(
                     "ty",
                     config.ty_command,
                     config.root,
                     config.timeout_ms,
                     extra=(str(generated_dir),),
-                )
-            )
-            results.append(
+                ),
                 _run_gate(
                     "ruff",
                     config.ruff_command,
                     config.root,
                     config.timeout_ms,
                     extra=(str(generated_dir),),
+                ),
+            ):
+                sanitized = tuple(
+                    replace(diagnostic, message=diagnostic.message.replace(str(generated_dir), "<generated>"))
+                    for diagnostic in result.diagnostics
                 )
-            )
+                results.append(replace(result, diagnostics=sanitized))
     diagnostics = tuple(diagnostic for result in results for diagnostic in result.diagnostics)
     versions = {result.tool: result.version for result in results}
     version = "; ".join(f"{tool}={value}" for tool, value in sorted(versions.items()))

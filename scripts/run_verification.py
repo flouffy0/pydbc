@@ -114,14 +114,13 @@ def main() -> int:
     for old in ARTIFACTS.iterdir():
         if old.is_file():
             old.unlink()
-    log_path = ARTIFACTS / "adapter.log"
     env = os.environ.copy()
-    env.update(
-        {"PYTHONHASHSEED": "0", "TZ": "UTC", "LC_ALL": "C.UTF-8", "PYDBC_TODAY": TODAY, "PYDBC_MOCK_LOG": str(log_path)}
-    )
+    env.update({"PYTHONHASHSEED": "0", "TZ": "UTC", "LC_ALL": "C.UTF-8", "PYDBC_TODAY": TODAY})
     checks: list[str] = []
     with tempfile.TemporaryDirectory(prefix="pydbc-verification-") as raw:
         base = Path(raw)
+        log_path = base / "adapter.log"
+        env["PYDBC_MOCK_LOG"] = str(log_path)
         session = MCPSession(env)
         session.request("initialize", {"protocolVersion": "2025-03-26"})
         session.request("tools/list", {})
@@ -230,11 +229,11 @@ def main() -> int:
         )
         preflight_payload = session.call_tool("verify", {"path": str(preflight_root), "fresh": True, "format": "json"})
         assert preflight_payload["result"]["exit_code"] == 2
-        save("preflight-fail.txt", preflight_payload["result"]["stderr"])
+        save("preflight-fail.txt", preflight_payload["result"]["stderr"].replace(str(base), "<project>"))
         checks.append("preflight failure returned exit 2 with diagnostics")
 
         transcript = "".join(json.dumps(entry, sort_keys=True) + "\n" for entry in session.transcript)
-        save("mcp-transcript.jsonl", transcript)
+        save("mcp-transcript.jsonl", transcript.replace(str(base), "<project>"))
         session.close()
 
     report = (

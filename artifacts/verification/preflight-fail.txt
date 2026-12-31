@@ -15,7 +15,7 @@ help: Organize imports
 
 Found 1 error.
 [*] 1 fixable with `--fix`.; PYDBC-PREFLIGHT-TY-FAIL: error[invalid-explicit-return]: Return type does not match returned value
- --> /tmp/pydbc-predicates-bj9dffdl/app_bad.py:9:12
+ --> <generated>/app_bad.py:9:12
   |
 8 | def _pydbc_app_bad_requires_0(x: int) -> bool:
   |                                          ---- Expected `bool` because of return type

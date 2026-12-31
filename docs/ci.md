@@ -19,8 +19,9 @@ The workflow has no step that downloads ESBMC, Nagini, Java or any external
 proof binary. The gate itself runs `uv sync --locked`, ruff format/check, ty,
 pytest, the benchmark contract test, `scripts/run_verification.py`, `uv build`
 and `scripts/check_production_install.py`. The production-install check builds
-the wheel and verifies an isolated offline venv contains only `pydbc`, no
-backend or solver distribution, and all five lazy adapter entry points.
+the wheel and verifies an isolated offline venv contains only the
+`pydbc-contracts` distribution, no backend or solver distribution, and all
+five lazy adapter entry points.
 
 ## Opt-in real backend job (`.github/workflows/real-backends.yml`)
 

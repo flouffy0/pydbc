@@ -1,7 +1,8 @@
 # pydbc
 
 `pydbc` is experimental design-by-contract and static proof orchestration for
-typed Python. Contracts are written as string decorators:
+typed Python. The PyPI distribution name is `pydbc-contracts`; the Python
+import package remains `pydbc`. Contracts are written as string decorators:
 
 ```python
 from pydbc import ensures, requires

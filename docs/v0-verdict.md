@@ -166,7 +166,9 @@ a successful remote run is made.
   PyPI by an abandoned Python 2 package. The owner kept `pydbc` as the
   provisional local package/import name and deferred publication, PEP 541
   transfer and any rename to a separate owner-approved action; ADR-008 is
-  accepted as the local-provisional decision.
+  accepted as the local-provisional decision. ADR-014 (v0.5) later selects
+  the available PyPI distribution name `pydbc-contracts` while preserving
+  the `pydbc` import package; this does not change the historical v0.2 record.
 - R5, resolved owner decision: the package metadata and build artifacts stay
   at version `0.1.0`; `v0.2` remains the plan milestone label, not a release
   version. Any version bump belongs to a later release plan.

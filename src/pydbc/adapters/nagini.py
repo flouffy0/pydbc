@@ -102,13 +102,16 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
             "unknown",
             diagnostic={"code": "NAGINI-NO-POSTCONDITION", "message": "no ensures clause to prove"},
         )
-    if info.has_division:
+    if info.nagini_unsafe_arithmetic:
         return _evidence(
             obligation,
             "unsupported",
             diagnostic={
                 "code": "NAGINI-ARITHMETIC",
-                "message": "division/modulo is excluded from the Nagini proved subset",
+                "message": (
+                    "division/modulo requires a positive integer literal divisor; "
+                    "true division and other divisors are excluded from the Nagini proved subset"
+                ),
             },
         )
     if info.has_float:
@@ -126,13 +129,13 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
                 "message": "string encoding is excluded from the Nagini proved subset",
             },
         )
-    if info.has_min_max:
+    if info.nagini_unsafe_min_max:
         return _evidence(
             obligation,
             "unsupported",
             diagnostic={
                 "code": "NAGINI-BUILTIN",
-                "message": "min/max calls are excluded from the Nagini proved subset",
+                "message": "min/max requires exactly two integer-valued arguments in the Nagini proved subset",
             },
         )
     if info.has_imports:

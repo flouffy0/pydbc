@@ -31,6 +31,78 @@ DIVISION_SOURCE = (
     "def half(x: int) -> int:\n"
     "    return x // 2\n"
 )
+MODULO_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@ensures('result >= 0')\n"
+    "@ensures('result < 2')\n"
+    "def mod_two(x: int) -> int:\n"
+    "    return x % 2\n"
+)
+NEGATIVE_DIVISOR_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x == 7')\n"
+    "@ensures('result == -4')\n"
+    "def half(x: int) -> int:\n"
+    "    return x // -2\n"
+)
+ZERO_DIVISOR_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@ensures('result >= 0')\n"
+    "def zero_div(x: int) -> int:\n"
+    "    return x // 0\n"
+)
+VARIABLE_DIVISOR_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@requires('y > 0')\n"
+    "@ensures('result >= 0')\n"
+    "def half(x: int, y: int) -> int:\n"
+    "    return x // y\n"
+)
+TRUE_DIVISION_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@ensures('result >= 0.0')\n"
+    "def half(x: int) -> float:\n"
+    "    return x / 2\n"
+)
+MIN_ONE_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@ensures('result >= 0')\n"
+    "def smallest(x: int) -> int:\n"
+    "    return min(x)\n"
+)
+MIN_THREE_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@ensures('result >= 0')\n"
+    "def largest(x: int) -> int:\n"
+    "    return max(x, 1, 2)\n"
+)
+MIN_BOOL_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('flag')\n"
+    "@ensures('result == flag')\n"
+    "def pick(flag: bool) -> bool:\n"
+    "    return min(flag, True)\n"
+)
+CONTRACT_NEGATIVE_DIVISOR_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x == 7')\n"
+    "@ensures('result == x // -2')\n"
+    "def identity(x: int) -> int:\n"
+    "    return x\n"
+)
+CONTRACT_MIN_BOOL_SOURCE = (
+    "from pydbc import ensures, requires\n\n"
+    "@requires('x >= 0')\n"
+    "@ensures('result == min(x, flag)')\n"
+    "def identity(x: int, flag: bool) -> int:\n"
+    "    return x\n"
+)
 FLOAT_SOURCE = (
     "from pydbc import ensures, requires\n\n"
     "@requires('x >= 0.0')\n"
@@ -184,10 +256,17 @@ def test_touchstone_proved_reports_complete_scope(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("source", "expected_code"),
     [
-        (DIVISION_SOURCE, "NAGINI-ARITHMETIC"),
-        (FLOAT_SOURCE, "NAGINI-FLOAT"),
-        (STRING_SOURCE, "NAGINI-STRING"),
-        (MIN_MAX_SOURCE, "NAGINI-BUILTIN"),
+        pytest.param(FLOAT_SOURCE, "NAGINI-FLOAT", id="float"),
+        pytest.param(STRING_SOURCE, "NAGINI-STRING", id="string"),
+        pytest.param(NEGATIVE_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="negative-divisor"),
+        pytest.param(ZERO_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="zero-divisor"),
+        pytest.param(VARIABLE_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="variable-divisor"),
+        pytest.param(TRUE_DIVISION_SOURCE, "NAGINI-ARITHMETIC", id="true-division"),
+        pytest.param(CONTRACT_NEGATIVE_DIVISOR_SOURCE, "NAGINI-ARITHMETIC", id="contract-negative-divisor"),
+        pytest.param(MIN_ONE_SOURCE, "NAGINI-BUILTIN", id="single-arg-min"),
+        pytest.param(MIN_THREE_SOURCE, "NAGINI-BUILTIN", id="three-arg-max"),
+        pytest.param(MIN_BOOL_SOURCE, "NAGINI-BUILTIN", id="bool-min"),
+        pytest.param(CONTRACT_MIN_BOOL_SOURCE, "NAGINI-BUILTIN", id="contract-bool-min"),
     ],
 )
 def test_nagini_excludes_unsafe_proved_subset(tmp_path: Path, source: str, expected_code: str) -> None:
@@ -203,3 +282,23 @@ def test_nagini_excludes_unsafe_proved_subset(tmp_path: Path, source: str, expec
     assert evidences[0].status.value == "unsupported"
     assert evidences[0].diagnostics[0].code == expected_code
     assert not marker.exists()
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param(DIVISION_SOURCE, id="positive-literal-floor-division"),
+        pytest.param(MODULO_SOURCE, id="positive-literal-modulo"),
+        pytest.param(MIN_MAX_SOURCE, id="two-integer-min-max"),
+    ],
+)
+def test_nagini_proves_guarded_arithmetic_and_min_max(tmp_path: Path, source: str) -> None:
+    tool = tmp_path / "fake_nagini_ok.py"
+    tool.write_text("print('Verification successful')\n", encoding="utf-8")
+    _descriptor, _record, evidences, _raw = _setup(
+        tmp_path, NAGINI, {"nagini_command": ["{python}", str(tool)]}, source=source
+    )
+    assert evidences[0].status.value == "proved"
+    assert evidences[0].guarantee_scope is not None
+    assert evidences[0].guarantee_scope.is_complete()
+    assert evidences[0].guarantee_scope.floats == "none"

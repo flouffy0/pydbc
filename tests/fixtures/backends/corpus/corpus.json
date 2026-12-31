@@ -257,6 +257,40 @@
       }
     },
     {
+      "id": "positive_variable_divisor_floor",
+      "family": "division_variable_divisor",
+      "function": "floor_variable",
+      "kind": "positive",
+      "path": "positive_variable_divisor_floor/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "positive_variable_divisor_modulo",
+      "family": "modulo_variable_divisor",
+      "function": "mod_variable",
+      "kind": "positive",
+      "path": "positive_variable_divisor_modulo/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
       "id": "negative_bad",
       "family": "false_postcondition",
       "function": "bad",
@@ -394,6 +428,62 @@
       "witnesses": [
         {
           "x": 7
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
+    },
+    {
+      "id": "negative_variable_divisor_floor",
+      "family": "false_postcondition_variable_divisor",
+      "function": "floor_variable_bad",
+      "kind": "negative",
+      "path": "negative_variable_divisor_floor/app.py",
+      "witnesses": [
+        {
+          "x": -7,
+          "y": 2
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
+    },
+    {
+      "id": "negative_variable_divisor_modulo",
+      "family": "false_postcondition_variable_divisor",
+      "function": "mod_variable_bad",
+      "kind": "negative",
+      "path": "negative_variable_divisor_modulo/app.py",
+      "witnesses": [
+        {
+          "x": -7,
+          "y": 2
         }
       ],
       "forbid_proved": [],

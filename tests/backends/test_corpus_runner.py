@@ -104,6 +104,15 @@ def test_classify_accepts_unknown_and_rejects_forbidden_proved() -> None:
     min_max_arity3 = next(case for case in corpus.cases if case.id == "positive_min_max_arity3")
     assert runner.classify(min_max_arity3, "touchstone", "proved") == "ok"
     assert runner.classify(min_max_arity3, "nagini", "proved") == "ok"
+    variable_floor = next(case for case in corpus.cases if case.id == "positive_variable_divisor_floor")
+    assert runner.classify(variable_floor, "touchstone", "proved") == "ok"
+    assert runner.classify(variable_floor, "nagini", "proved") == "ok"
+    variable_floor_negative = next(case for case in corpus.cases if case.id == "negative_variable_divisor_floor")
+    assert runner.classify(variable_floor_negative, "nagini", "failed") == "ok"
+    assert runner.classify(variable_floor_negative, "nagini", "proved") == "mismatch"
+    variable_modulo = next(case for case in corpus.cases if case.id == "positive_variable_divisor_modulo")
+    assert runner.classify(variable_modulo, "touchstone", "proved") == "ok"
+    assert runner.classify(variable_modulo, "nagini", "proved") == "ok"
     baseline = next(case for case in corpus.cases if case.id == "positive_double")
     assert runner.classify(baseline, "crosshair", "unknown") == "ok"
     assert runner.classify(baseline, "crosshair", "proved") == "mismatch"
@@ -223,18 +232,22 @@ def test_build_matrix_flags_forbidden_proved_and_unstable_runs() -> None:
 def test_expanded_corpus_declares_guarded_proved_boundaries() -> None:
     corpus = runner.load_corpus(CORPUS_ROOT)
     by_id = {case.id: case for case in corpus.cases}
-    assert len(by_id) == 25
+    assert len(by_id) == 29
     assert {
         "positive_floor_negative_dividend",
         "positive_modulo_negative_dividend",
         "positive_negative_divisor",
         "positive_modulo_negative_divisor",
         "positive_min_max_arity3",
+        "positive_variable_divisor_floor",
+        "positive_variable_divisor_modulo",
         "negative_old",
         "negative_float",
         "negative_negative_divisor",
         "negative_modulo_negative_divisor",
         "negative_min_max_arity3",
+        "negative_variable_divisor_floor",
+        "negative_variable_divisor_modulo",
     } <= set(by_id)
     expected = {
         "positive_old": {"touchstone": "proved", "nagini": "proved"},
@@ -248,6 +261,8 @@ def test_expanded_corpus_declares_guarded_proved_boundaries() -> None:
         "positive_negative_divisor": {"touchstone": "proved", "nagini": "proved"},
         "positive_modulo_negative_divisor": {"touchstone": "proved", "nagini": "proved"},
         "positive_min_max_arity3": {"touchstone": "proved", "nagini": "proved"},
+        "positive_variable_divisor_floor": {"touchstone": "proved", "nagini": "proved"},
+        "positive_variable_divisor_modulo": {"touchstone": "proved", "nagini": "proved"},
     }
     for case_id, backend_status in expected.items():
         case = by_id[case_id]
@@ -261,6 +276,8 @@ def test_expanded_corpus_declares_guarded_proved_boundaries() -> None:
         "negative_negative_divisor",
         "negative_modulo_negative_divisor",
         "negative_min_max_arity3",
+        "negative_variable_divisor_floor",
+        "negative_variable_divisor_modulo",
     ):
         assert by_id[case_id].kind == "negative"
         assert by_id[case_id].witnesses
@@ -275,6 +292,8 @@ def test_expanded_positive_cases_replay_python_semantics() -> None:
         ("positive_negative_divisor", "half_negative_divisor", {"x": 7}),
         ("positive_modulo_negative_divisor", "mod_negative_divisor", {"x": 7}),
         ("positive_min_max_arity3", "clamp_three", {"x": 2, "y": 0}),
+        ("positive_variable_divisor_floor", "floor_variable", {"x": -7, "y": 2}),
+        ("positive_variable_divisor_modulo", "mod_variable", {"x": -7, "y": 2}),
     ]
     for case_id, function, inputs in checks:
         replay = runner.replay_inputs(corpus.source_path(by_id[case_id]), function, inputs)

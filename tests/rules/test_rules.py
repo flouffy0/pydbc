@@ -7,28 +7,28 @@ from pathlib import Path
 import pytest
 from tests.conftest import run_cli, write_project
 
-from pydbc.config import load_config
-from pydbc.diagnostics import Diagnostic
-from pydbc.diff import diff_manifests, parse_approvals, weakening_diagnostics
-from pydbc.errors import ConfigError
-from pydbc.extract import extract_project
-from pydbc.manifest import build_manifest
-from pydbc.policy import apply_baseline, parse_baseline
-from pydbc.retirement import parse_retirement, validate_retirement
-from pydbc.rules import effective_rules, path_matches
-from pydbc.vacuity import run_mutation_probe, spec_strength_diagnostics
-from pydbc.verify import VerifyOptions, run_verify
+from pyprove.config import load_config
+from pyprove.diagnostics import Diagnostic
+from pyprove.diff import diff_manifests, parse_approvals, weakening_diagnostics
+from pyprove.errors import ConfigError
+from pyprove.extract import extract_project
+from pyprove.manifest import build_manifest
+from pyprove.policy import apply_baseline, parse_baseline
+from pyprove.retirement import parse_retirement, validate_retirement
+from pyprove.rules import effective_rules, path_matches
+from pyprove.vacuity import run_mutation_probe, spec_strength_diagnostics
+from pyprove.verify import VerifyOptions, run_verify
 
-PROTECTED = "from pydbc import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+PROTECTED = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
 
 
 def _protected_extra() -> str:
     return (
-        "[tool.pydbc.rules]\n"
+        "[tool.pyprove.rules]\n"
         'unproved = "warn"\n\n'
-        "[[tool.pydbc.overrides]]\n"
+        "[[tool.pyprove.overrides]]\n"
         'include = ["app.py"]\n'
-        "[tool.pydbc.overrides.rules]\n"
+        "[tool.pyprove.overrides.rules]\n"
         'uncontracted = "error"\n'
         'unproved = "error"\n'
     )
@@ -51,7 +51,7 @@ def test_unproved_status_rule_emits_error_in_protected_module(tmp_path: Path) ->
     result = run_verify(VerifyOptions(root=root, fresh=True, all=True))
     assert result.passed is False
     codes = {(diagnostic.code, diagnostic.severity) for diagnostic in result.rules.diagnostics}
-    assert ("PYDBC-RULE-FAILED", "error") in codes
+    assert ("PYPROVE-RULE-FAILED", "error") in codes
 
 
 def test_uncontracted_rule_emits_error_and_zero_obligations_fails(tmp_path: Path) -> None:
@@ -59,8 +59,8 @@ def test_uncontracted_rule_emits_error_and_zero_obligations_fails(tmp_path: Path
     root = write_project(tmp_path, source, extra=_protected_extra())
     result = run_verify(VerifyOptions(root=root, fresh=True, all=True))
     codes = {diagnostic.code for diagnostic in result.rules.diagnostics}
-    assert "PYDBC-RULE-UNCONTRACTED" in codes
-    assert "PYDBC-RULE-ZERO-OBLIGATIONS" in codes
+    assert "PYPROVE-RULE-UNCONTRACTED" in codes
+    assert "PYPROVE-RULE-ZERO-OBLIGATIONS" in codes
     assert result.gate.passed is False
 
 
@@ -69,30 +69,30 @@ def test_zero_scope_override_fails_closed(tmp_path: Path) -> None:
         tmp_path,
         PROTECTED,
         extra=(
-            "[[tool.pydbc.overrides]]\n"
+            "[[tool.pyprove.overrides]]\n"
             'include = ["does_not_exist.py"]\n'
-            "[tool.pydbc.overrides.rules]\n"
+            "[tool.pyprove.overrides.rules]\n"
             'unproved = "error"\n'
         ),
     )
     result = run_verify(VerifyOptions(root=root, fresh=True, all=True))
     codes = {diagnostic.code for diagnostic in result.rules.diagnostics}
-    assert "PYDBC-RULE-ZERO-SCOPE" in codes
+    assert "PYPROVE-RULE-ZERO-SCOPE" in codes
     assert result.passed is False
 
 
 def test_override_precedence_and_exclude(tmp_path: Path) -> None:
     extra = (
-        "[tool.pydbc.rules]\n"
+        "[tool.pyprove.rules]\n"
         'unproved = "ignore"\n\n'
-        "[[tool.pydbc.overrides]]\n"
+        "[[tool.pyprove.overrides]]\n"
         'include = ["app.py"]\n'
-        "[tool.pydbc.overrides.rules]\n"
+        "[tool.pyprove.overrides.rules]\n"
         'unproved = "warn"\n\n'
-        "[[tool.pydbc.overrides]]\n"
+        "[[tool.pyprove.overrides]]\n"
         'include = ["app.py"]\n'
         'exclude = ["other.py"]\n'
-        "[tool.pydbc.overrides.rules]\n"
+        "[tool.pyprove.overrides.rules]\n"
         'unproved = "error"\n'
     )
     root = write_project(tmp_path, PROTECTED, extra=extra)
@@ -105,16 +105,16 @@ def test_override_precedence_and_exclude(tmp_path: Path) -> None:
 
 def test_rules_can_disable_a_specific_status(tmp_path: Path) -> None:
     extra = (
-        "[[tool.pydbc.overrides]]\n"
+        "[[tool.pyprove.overrides]]\n"
         'include = ["app.py"]\n'
-        "[tool.pydbc.overrides.rules]\n"
+        "[tool.pyprove.overrides.rules]\n"
         'unproved = "error"\n'
         'failed = "warn"\n'
     )
     root = write_project(tmp_path, PROTECTED, options={"status_map": {"app.double": "failed"}}, extra=extra)
     result = run_verify(VerifyOptions(root=root, fresh=True, all=True))
     failed_diagnostics = [
-        diagnostic for diagnostic in result.rules.diagnostics if diagnostic.code == "PYDBC-RULE-FAILED"
+        diagnostic for diagnostic in result.rules.diagnostics if diagnostic.code == "PYPROVE-RULE-FAILED"
     ]
     assert failed_diagnostics
     assert failed_diagnostics[0].severity == "warn"
@@ -122,10 +122,10 @@ def test_rules_can_disable_a_specific_status(tmp_path: Path) -> None:
 
 def test_baseline_suppresses_active_entries_and_rejects_expired(tmp_path: Path) -> None:
     raw = {
-        "schema": "pydbc.baseline.v1",
+        "schema": "pyprove.baseline.v1",
         "entries": [
             {
-                "code": "PYDBC-RULE-UNPROVED",
+                "code": "PYPROVE-RULE-UNPROVED",
                 "path": "app.py",
                 "owner": "alice",
                 "expires": "2027-01-31",
@@ -134,15 +134,15 @@ def test_baseline_suppresses_active_entries_and_rejects_expired(tmp_path: Path) 
         ],
     }
     entries = parse_baseline(raw)
-    diagnostic = Diagnostic(code="PYDBC-RULE-UNPROVED", message="not proved", path="app.py", line=1)
+    diagnostic = Diagnostic(code="PYPROVE-RULE-UNPROVED", message="not proved", path="app.py", line=1)
     remaining, suppressed = apply_baseline([diagnostic], entries, date(2026, 12, 31))
     assert remaining == []
     assert suppressed == [diagnostic]
     remaining, suppressed = apply_baseline([diagnostic], entries, date(2027, 2, 1))
     assert suppressed == []
-    assert [item.code for item in remaining] == ["PYDBC-BASELINE-EXPIRED", "PYDBC-RULE-UNPROVED"]
+    assert [item.code for item in remaining] == ["PYPROVE-BASELINE-EXPIRED", "PYPROVE-RULE-UNPROVED"]
     with pytest.raises(ConfigError):
-        parse_baseline({"schema": "pydbc.baseline.v1", "entries": [{"code": "x", "path": "app.py"}]})
+        parse_baseline({"schema": "pyprove.baseline.v1", "entries": [{"code": "x", "path": "app.py"}]})
 
 
 def test_baseline_file_integration_uses_fixed_today(tmp_path: Path) -> None:
@@ -150,10 +150,10 @@ def test_baseline_file_integration_uses_fixed_today(tmp_path: Path) -> None:
         tmp_path, PROTECTED, options={"status_map": {"app.double": "failed"}}, extra=_protected_extra()
     )
     baseline = {
-        "schema": "pydbc.baseline.v1",
+        "schema": "pyprove.baseline.v1",
         "entries": [
             {
-                "code": "PYDBC-RULE-FAILED",
+                "code": "PYPROVE-RULE-FAILED",
                 "path": "app.py",
                 "owner": "alice",
                 "expires": "2099-01-01",
@@ -169,7 +169,7 @@ def test_baseline_file_integration_uses_fixed_today(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     result = run_verify(VerifyOptions(root=root, fresh=True, all=True, today=date(2026, 12, 31)))
-    assert not any(diagnostic.code == "PYDBC-RULE-FAILED" for diagnostic in result.rules.diagnostics)
+    assert not any(diagnostic.code == "PYPROVE-RULE-FAILED" for diagnostic in result.rules.diagnostics)
     assert result.baseline_suppressed
     assert result.gate.passed is False
 
@@ -180,7 +180,7 @@ def test_diff_detects_weakening_strengthening_and_approval(tmp_path: Path) -> No
     old_root.mkdir()
     new_root.mkdir()
     old_root.joinpath("app.py").write_text(
-        "from pydbc import ensures, requires\n\n"
+        "from pyprove import ensures, requires\n\n"
         "@requires('x >= 0')\n"
         "@ensures('result >= x')\n"
         "def f(x: int) -> int:\n"
@@ -188,7 +188,7 @@ def test_diff_detects_weakening_strengthening_and_approval(tmp_path: Path) -> No
         encoding="utf-8",
     )
     new_root.joinpath("app.py").write_text(
-        "from pydbc import ensures, requires\n\n@ensures('result >= x')\ndef f(x: int) -> int:\n    return x\n",
+        "from pyprove import ensures, requires\n\n@ensures('result >= x')\ndef f(x: int) -> int:\n    return x\n",
         encoding="utf-8",
     )
     old_functions = build_manifest(extract_project(old_root)).functions
@@ -196,11 +196,11 @@ def test_diff_detects_weakening_strengthening_and_approval(tmp_path: Path) -> No
     changes = diff_manifests(old_functions, new_functions)
     assert any(change.kind == "requires_removed" and change.weakening for change in changes)
     diagnostics = weakening_diagnostics(changes, set())
-    assert any(diagnostic.code == "PYDBC-CONTRACT-WEAKENED" for diagnostic in diagnostics)
+    assert any(diagnostic.code == "PYPROVE-CONTRACT-WEAKENED" for diagnostic in diagnostics)
     assert weakening_diagnostics(changes, {"app.f"}) == ()
     approvals = parse_approvals(
         {
-            "schema": "pydbc.approvals.v1",
+            "schema": "pyprove.approvals.v1",
             "approvals": [{"function_id": "app.f", "owner": "alice", "reason": "reviewed"}],
         }
     )
@@ -209,7 +209,7 @@ def test_diff_detects_weakening_strengthening_and_approval(tmp_path: Path) -> No
 
 def test_vacuity_rejects_false_requires_trivial_ensures_and_contradiction(tmp_path: Path) -> None:
     source = (
-        "from pydbc import ensures, requires\n\n"
+        "from pyprove import ensures, requires\n\n"
         "@requires('False')\n"
         "def false_pre(x: int) -> int:\n"
         "    return x\n\n"
@@ -223,7 +223,11 @@ def test_vacuity_rejects_false_requires_trivial_ensures_and_contradiction(tmp_pa
     root = write_project(tmp_path, source)
     manifest = build_manifest(extract_project(root))
     codes = {diagnostic.code for diagnostic in spec_strength_diagnostics(manifest)}
-    assert {"PYDBC-VACUITY-FALSE-REQUIRES", "PYDBC-VACUITY-TRIVIAL-ENSURES", "PYDBC-VACUITY-CONTRADICTION"} <= codes
+    assert {
+        "PYPROVE-VACUITY-FALSE-REQUIRES",
+        "PYPROVE-VACUITY-TRIVIAL-ENSURES",
+        "PYPROVE-VACUITY-CONTRADICTION",
+    } <= codes
 
 
 def test_mutation_probe_reports_caught_and_uncaught_mutants() -> None:
@@ -234,7 +238,7 @@ def test_mutation_probe_reports_caught_and_uncaught_mutants() -> None:
 
 def test_retirement_record_requires_all_evidence_and_approval(tmp_path: Path) -> None:
     valid = {
-        "schema": "pydbc.retirement.v1",
+        "schema": "pyprove.retirement.v1",
         "test_nodeid": "tests/test_app.py::test_double",
         "obligation_ids": ["app.double:contract"],
         "proof_evidence": ["report.json"],
@@ -250,8 +254,8 @@ def test_retirement_record_requires_all_evidence_and_approval(tmp_path: Path) ->
     invalid["proof_evidence"] = []
     diagnostics = validate_retirement(parse_retirement(invalid))
     assert {diagnostic.code for diagnostic in diagnostics} >= {
-        "PYDBC-RETIREMENT-UNAPPROVED",
-        "PYDBC-RETIREMENT-MISSING-PROOF",
+        "PYPROVE-RETIREMENT-UNAPPROVED",
+        "PYPROVE-RETIREMENT-MISSING-PROOF",
     }
     record_path = tmp_path / "retirement.json"
     record_path.write_text(json.dumps(valid), encoding="utf-8")

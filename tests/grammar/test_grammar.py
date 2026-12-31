@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from pydbc.grammar import ContractSyntaxError, parse_expression
+from pyprove.grammar import ContractSyntaxError, parse_expression
 
 
 @pytest.mark.parametrize(
@@ -23,19 +23,19 @@ def test_portable_expressions_are_canonicalized(source: str, canonical: str) -> 
 def test_result_and_old_are_context_sensitive() -> None:
     with pytest.raises(ContractSyntaxError) as direct_result:
         parse_expression("result >= x", params=("x",), allow_result=False)
-    assert direct_result.value.code == "PYDBC-CONTRACT-RESULT"
+    assert direct_result.value.code == "PYPROVE-CONTRACT-RESULT"
     parsed = parse_expression("result >= old(x)", params=("x",), allow_result=True, allow_old=True)
     assert parsed.uses_result is True
     assert parsed.uses_old is True
     with pytest.raises(ContractSyntaxError) as early_old:
         parse_expression("old(x) >= 0", params=("x",), allow_old=False)
-    assert early_old.value.code == "PYDBC-CONTRACT-OLD"
+    assert early_old.value.code == "PYPROVE-CONTRACT-OLD"
 
 
 def test_unknown_name_is_rejected() -> None:
     with pytest.raises(ContractSyntaxError) as exc:
         parse_expression("x + missing > 0", params=("x",))
-    assert exc.value.code == "PYDBC-CONTRACT-UNKNOWN-NAME"
+    assert exc.value.code == "PYPROVE-CONTRACT-UNKNOWN-NAME"
 
 
 @pytest.mark.parametrize("source", ["x.method()", "x[0]", "lambda y: y", "[x for x in y]", "__import__('os')"])
@@ -47,4 +47,4 @@ def test_unsupported_expressions_fail_closed(source: str) -> None:
 def test_invalid_syntax_fails_closed() -> None:
     with pytest.raises(ContractSyntaxError) as exc:
         parse_expression("x >= ", params=("x",))
-    assert exc.value.code == "PYDBC-CONTRACT-SYNTAX"
+    assert exc.value.code == "PYPROVE-CONTRACT-SYNTAX"

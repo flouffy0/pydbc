@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from pydbc.protocol import describe_adapter
+from pyprove.protocol import describe_adapter
 
 EXPECTED_ENTRY_POINTS = {
-    "pydbc-adapter-mock": "pydbc.adapters.mock:main",
-    "pydbc-adapter-crosshair": "pydbc.adapters.crosshair:main",
-    "pydbc-adapter-esbmc": "pydbc.adapters.esbmc:main",
-    "pydbc-adapter-touchstone": "pydbc.adapters.touchstone:main",
-    "pydbc-adapter-nagini": "pydbc.adapters.nagini:main",
+    "pyprove-adapter-mock": "pyprove.adapters.mock:main",
+    "pyprove-adapter-crosshair": "pyprove.adapters.crosshair:main",
+    "pyprove-adapter-esbmc": "pyprove.adapters.esbmc:main",
+    "pyprove-adapter-touchstone": "pyprove.adapters.touchstone:main",
+    "pyprove-adapter-nagini": "pyprove.adapters.nagini:main",
 }
 
 
@@ -28,11 +28,11 @@ def test_adapter_console_scripts_are_registered() -> None:
 @pytest.mark.parametrize(
     ("entry_point", "adapter_id"),
     [
-        ("pydbc-adapter-mock", "mock"),
-        ("pydbc-adapter-crosshair", "crosshair"),
-        ("pydbc-adapter-esbmc", "esbmc"),
-        ("pydbc-adapter-touchstone", "touchstone"),
-        ("pydbc-adapter-nagini", "nagini"),
+        ("pyprove-adapter-mock", "mock"),
+        ("pyprove-adapter-crosshair", "crosshair"),
+        ("pyprove-adapter-esbmc", "esbmc"),
+        ("pyprove-adapter-touchstone", "touchstone"),
+        ("pyprove-adapter-nagini", "nagini"),
     ],
 )
 def test_adapter_entry_points_describe_without_backends(tmp_path: Path, entry_point: str, adapter_id: str) -> None:
@@ -42,12 +42,12 @@ def test_adapter_entry_points_describe_without_backends(tmp_path: Path, entry_po
     assert descriptor.adapter_id == adapter_id
 
 
-def test_importing_pydbc_does_not_import_adapters() -> None:
+def test_importing_pyprove_does_not_import_adapters() -> None:
     code = (
         "import json, sys\n"
-        "import pydbc\n"
-        "import pydbc.cli\n"
-        "loaded = sorted(n for n in sys.modules if n == 'pydbc.adapters' or n.startswith('pydbc.adapters.'))\n"
+        "import pyprove\n"
+        "import pyprove.cli\n"
+        "loaded = sorted(n for n in sys.modules if n == 'pyprove.adapters' or n.startswith('pyprove.adapters.'))\n"
         "print(json.dumps(loaded))\n"
     )
     completed = subprocess.run([sys.executable, "-c", code], text=True, capture_output=True, check=False)

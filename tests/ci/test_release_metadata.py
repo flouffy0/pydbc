@@ -12,7 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 def _load_script() -> ModuleType:
     path = REPO_ROOT / "scripts" / "check_release_metadata.py"
-    spec = importlib.util.spec_from_file_location("pydbc_check_release_metadata", path)
+    spec = importlib.util.spec_from_file_location("pyprove_check_release_metadata", path)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -25,9 +25,7 @@ check = _load_script()
 
 
 def _project(tmp_path: Path, *, version: str = "0.1.0", changelog: str = "## 0.1.0 - 2026-12-31\n") -> Path:
-    (tmp_path / "pyproject.toml").write_text(
-        f'[project]\nname = "pydbc-contracts"\nversion = "{version}"\n', encoding="utf-8"
-    )
+    (tmp_path / "pyproject.toml").write_text(f'[project]\nname = "pyprove"\nversion = "{version}"\n', encoding="utf-8")
     (tmp_path / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
     return tmp_path
 

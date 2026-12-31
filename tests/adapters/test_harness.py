@@ -5,9 +5,9 @@ from typing import Any
 
 from tests.conftest import write_project
 
-from pydbc.adapters._harness import build_harness
-from pydbc.extract import extract_project
-from pydbc.manifest import build_manifest
+from pyprove.adapters._harness import build_harness
+from pyprove.extract import extract_project
+from pyprove.manifest import build_manifest
 
 
 def _obligation(tmp_path: Path, source: str) -> tuple[Path, dict[str, Any]]:
@@ -23,7 +23,7 @@ def _source(
     params: str = "x: int",
     returns: str = "int",
 ) -> str:
-    return f"from pydbc import ensures, requires\n\n{contracts}def target({params}) -> {returns}:\n    {body}\n"
+    return f"from pyprove import ensures, requires\n\n{contracts}def target({params}) -> {returns}:\n    {body}\n"
 
 
 def test_touchstone_harness_keeps_old_contract_before_function(tmp_path: Path) -> None:

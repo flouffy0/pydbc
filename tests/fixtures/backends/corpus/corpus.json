@@ -1,5 +1,5 @@
 {
-  "schema": "pydbc.backend-corpus.v1",
+  "schema": "pyprove.backend-corpus.v1",
   "cases": [
     {
       "id": "positive_double",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Development-only installer and version check for real proof backends.
-# Production installs of pydbc never download or require any proof backend.
+# Production installs of pyprove never download or require any proof backend.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -178,5 +178,5 @@ if ! check_pinned; then
   exit 1
 fi
 echo "Z3 note: z3-solver is installed only transitively in the dev group and"
-echo "inside Nagini's isolated uv tool environment; it is never a pydbc dependency."
+echo "inside Nagini's isolated uv tool environment; it is never a pyprove dependency."
 echo "Run the real backend smoke test with: uv run python scripts/run_real_backends.py"

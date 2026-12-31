@@ -9,12 +9,12 @@
   1.62.0 and Nagini 1.3.1 (isolated `uv tool` with its own Z3).
 - Command: `uv run python scripts/run_backend_corpus.py --real`.
 - Corpus: 25 cases in `tests/fixtures/backends/corpus/corpus.json`
-  (`pydbc.backend-corpus.v1`), 4 backends, 2 runs per case = 200
+  (`pyprove.backend-corpus.v1`), 4 backends, 2 runs per case = 200
   observations.
 - Runner options: fixed per-backend commands, options and timeouts recorded
   in `artifacts/backend-corpus/timings.json`; each fixture is copied into an
   isolated temporary project and verified fresh through the direct
-  `python -m pydbc verify` CLI command (ADR-011; no MCP wrapper).
+  `python -m pyprove verify` CLI command (ADR-011; no MCP wrapper).
 - Proved-scope changes are evidence-gated by ADR-010 (v0.3) and ADR-012
   (v0.4) and recorded in `docs/v0-3-coverage.md` and
   `docs/v0-4-coverage.md`.
@@ -36,7 +36,7 @@ Artifacts:
 ## Observed status matrix
 
 Every row was identical across both runs. Status values are the verdicts
-reported by `pydbc` for the fixture obligation.
+reported by `pyprove` for the fixture obligation.
 
 | Case | Kind | CrossHair | ESBMC | Touchstone | Nagini |
 | --- | --- | --- | --- | --- | --- |
@@ -115,7 +115,7 @@ never to `proved`.
 - CrossHair: 16 `unknown` positives with `CROSSHAIR-NO-COUNTEREXAMPLE`
   (a clean falsifier run is not a proof), 7 `failed` negatives with
   `CROSSHAIR-COUNTEREXAMPLE` and replayable assignments, and 2 core
-  `PYDBC-UNSUPPORTED` loop/import cases. Never `proved`.
+  `PYPROVE-UNSUPPORTED` loop/import cases. Never `proved`.
 - ESBMC: 15 `bounded_proved` positives with `bounds={unwind: 2,
   integer_ir: true}`, 7 `failed` negatives with
   `ESBMC-COUNTEREXAMPLE` (its output does not provide a parameter

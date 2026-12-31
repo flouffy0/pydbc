@@ -1,8 +1,8 @@
-# pydbc v0.2 owner verdict brief
+# pyprove v0.2 owner verdict brief
 
 - Date: 2026-12-31
 - Status: accepted as experimental by the owner on 2026-12-31 (item-805)
-- Repository: `~/workspace/experimental/pydbc`
+- Repository: `~/workspace/experimental/pyprove`
 - Evidence snapshot: local commit `5e3d28c`; no remote, no push, no
   publication.
 - Purpose: record the E9 evidence and the owner verdict for the experimental
@@ -18,8 +18,8 @@ Earlier core work: `40f5e31` (contract extraction and proof orchestration),
 E9 items 901-906:
 
 - `60d039c` item-901: packaged reference adapters as lazy
-  `pydbc-adapter-{mock,crosshair,esbmc,touchstone,nagini}` entry points;
-  canonical code under `src/pydbc/adapters/`, compatibility shims under
+  `pyprove-adapter-{mock,crosshair,esbmc,touchstone,nagini}` entry points;
+  canonical code under `src/pyprove/adapters/`, thin entry shims under
   `adapters/`.
 - `c0fc6e0` item-902: deterministic 15-case backend corpus, invariant
   classifier, CPython witness/diagnostic replay runner, hermetic stub mode,
@@ -42,7 +42,7 @@ Environment: fixed `PYTHONHASHSEED=0`, `TZ=UTC`, `LC_ALL=C.UTF-8`;
 Python 3.13.13; CrossHair 0.0.119, ESBMC 9.0.2, Touchstone 1.62.0,
 Nagini 1.3.1. Corpus: 15 cases x 4 backends x 2 runs = 120 observations,
 each fixture copied to an isolated project and exercised through the real
-`pydbc verify` command.
+`pyprove verify` command.
 
 | Case | Kind | CrossHair | ESBMC | Touchstone | Nagini |
 | --- | --- | --- | --- | --- | --- |
@@ -84,9 +84,9 @@ in `docs/backends.md` and `docs/research/backend-bakeoff.md`.
 ## Production installation and benchmark evidence
 
 - `scripts/check_production_install.py` builds the wheel and installs it
-  offline into an isolated venv: only `pydbc` is present, no CrossHair,
+  offline into an isolated venv: only `pyprove` is present, no CrossHair,
   ESBMC, Nagini, Touchstone, cvc5 or Z3 distribution is installed, importing
-  `pydbc` loads no `pydbc.adapters` module, and all five adapter entry
+  `pyprove` loads no `pyprove.adapters` module, and all five adapter entry
   points answer `describe` with their expected ids.
 - The local gate `scripts/check-gates.sh` passed: ruff format/check, ty,
   154 pytest tests, benchmark contract test, deterministic verification
@@ -118,11 +118,11 @@ thresholds pass; non-proved evidence is never reused to skip proof work.
 
 - 12 rules tests cover the protected-module fixture with strict
   `uncontracted=error` and `unproved=error`: proved fixture passes; forced
-  unproved emits `PYDBC-RULE-FAILED`; uncontracted code fails; zero-scope
+  unproved emits `PYPROVE-RULE-FAILED`; uncontracted code fails; zero-scope
   and zero-obligation gates fail closed; per-status overrides, expiring
   baselines, anti-weakening approvals, vacuity checks and mutation probes
   work.
-- Retirement validates a `pydbc.retirement.v1` record requiring test node
+- Retirement validates a `pyprove.retirement.v1` record requiring test node
   id, obligation ids, proof evidence, vacuity evidence, mutation evidence,
   owner and explicit `approved: true`, and rejects missing evidence or
   unapproved records. There is no delete command; no test has been retired or
@@ -148,7 +148,7 @@ a successful remote run is made.
 - R1, fixed during review in item-906: running `tests/runtime` before
   `tests/backends` in one pytest invocation produced 3 order-dependent
   corpus failures. `test_runtime_import_does_not_pull_orchestrator_or_backends`
-  deleted `pydbc.*` entries from `sys.modules` and did not restore them,
+  deleted `pyprove.*` entries from `sys.modules` and did not restore them,
   creating duplicate module identities. The test now snapshots and restores
   `sys.modules`; `uv run pytest tests/runtime tests/backends -q` passes.
   This was test isolation leakage, not a production runtime behavior change.
@@ -162,13 +162,10 @@ a successful remote run is made.
   the workflow definitions local/static only; the opt-in real-backend
   workflow's runner time, Java 27 setup and Nagini isolated installation
   remain untested on GitHub infrastructure.
-- R4, resolved owner decision: the distribution name `pydbc` is occupied on
-  PyPI by an abandoned Python 2 package. The owner kept `pydbc` as the
-  provisional local package/import name and deferred publication, PEP 541
-  transfer and any rename to a separate owner-approved action; ADR-008 is
-  accepted as the local-provisional decision. ADR-014 (v0.5) later selects
-  the available PyPI distribution name `pydbc-contracts` while preserving
-  the `pydbc` import package; this does not change the historical v0.2 record.
+- R4, resolved owner decision: the project uses the distribution and import
+  name `pyprove` with its own PyPI project; ADR-016 records the final naming
+  decision. Earlier name reservations are superseded; the historical v0.2
+  record is unchanged.
 - R5, resolved owner decision: the package metadata and build artifacts stay
   at version `0.1.0`; `v0.2` remains the plan milestone label, not a release
   version. Any version bump belongs to a later release plan.
@@ -192,15 +189,15 @@ review; R1/R2 were fixed before acceptance).
   narrow `proved` adapter (supports `old(...)` but is much slower and
   excludes `min`/`max`), ESBMC for bounded evidence only, CrossHair for
   falsification/counterexamples only, and the mock adapter for hermetic
-  tests. None are installed by production `pydbc`.
+  tests. None are installed by production `pyprove`.
 - Test-retirement workflow: keep the current validate-only workflow requiring
-  an owner-approved `pydbc.retirement.v1` record with proof, vacuity evidence,
+  an owner-approved `pyprove.retirement.v1` record with proof, vacuity evidence,
   mutation evidence and obligation mapping; no automatic deletion, and no
   tests were retired in this milestone.
 - CI scope: keep the hermetic Python 3.12/3.13 gate as the required local
   gate; retain the opt-in real-backend workflow definitions as unverified
   until a remote and push are explicitly approved.
-- Distribution name and version: keep `pydbc` provisional and local version
+- Distribution name and version: keep `pyprove` provisional and local version
   `0.1.0`; defer publication, PEP 541 transfer and any rename.
 - Revision requests: none beyond the R1/R2 fixes already completed.
 

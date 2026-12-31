@@ -34,7 +34,7 @@ tokens are protocol errors, never inferred from exit codes.
 
 ## Strict gate
 
-`pydbc verify` defaults to the strict `proved` gate. Zero selected
+`pyprove verify` defaults to the strict `proved` gate. Zero selected
 obligations fails the gate. The gate evaluates the full selected set even when
 the report uses the default `unsatisfied` view. Human and JSON output show
 only non-`proved` obligations by default; `--all` shows every obligation.

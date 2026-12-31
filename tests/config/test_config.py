@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from tests.conftest import write_project
 
-from pydbc.config import load_config
-from pydbc.errors import ConfigError
+from pyprove.config import load_config
+from pyprove.errors import ConfigError
 
 SOURCE = "def f(x: int) -> int:\n    return x\n"
 
@@ -15,7 +15,7 @@ def test_defaults_and_pyproject_values(tmp_path: Path) -> None:
     root = write_project(tmp_path, SOURCE, options={"mode": "a"})
     config = load_config(root, env={})
     assert config.backend == "mock"
-    assert config.cache_dir == (root / ".pydbc/cache").resolve()
+    assert config.cache_dir == (root / ".pyprove/cache").resolve()
     assert config.timeout_ms == 300_000
     assert config.paths == (".",)
     assert config.preflight is False
@@ -23,9 +23,9 @@ def test_defaults_and_pyproject_values(tmp_path: Path) -> None:
 
 
 def test_precedence_cli_over_env_over_pyproject(tmp_path: Path) -> None:
-    extra = '[tool.pydbc.backends.other]\ncommand = ["python", "-c", "pass"]\ntimeout_ms = 1000\n'
+    extra = '[tool.pyprove.backends.other]\ncommand = ["python", "-c", "pass"]\ntimeout_ms = 1000\n'
     root = write_project(tmp_path, SOURCE, options={"mode": "file"}, extra=extra)
-    environment = {"PYDBC_BACKEND": "mock", "PYDBC_CACHE_DIR": "env-cache", "PYDBC_TIMEOUT_MS": "2000"}
+    environment = {"PYPROVE_BACKEND": "mock", "PYPROVE_CACHE_DIR": "env-cache", "PYPROVE_TIMEOUT_MS": "2000"}
     config = load_config(
         root,
         env=environment,
@@ -47,19 +47,19 @@ def test_unknown_backend_and_missing_backend_are_config_errors(tmp_path: Path) -
     config = load_config(root, env={})
     with pytest.raises(ConfigError) as exc:
         config.backend_config("missing")
-    assert exc.value.code == "PYDBC-CONFIG-003"
-    (root / "pyproject.toml").write_text("[tool.pydbc]\n", encoding="utf-8")
+    assert exc.value.code == "PYPROVE-CONFIG-003"
+    (root / "pyproject.toml").write_text("[tool.pyprove]\n", encoding="utf-8")
     bare = load_config(root, env={})
     with pytest.raises(ConfigError) as missing:
         bare.backend_config()
-    assert missing.value.code == "PYDBC-CONFIG-002"
+    assert missing.value.code == "PYPROVE-CONFIG-002"
 
 
 def test_bad_rules_and_commands_fail_closed(tmp_path: Path) -> None:
-    (tmp_path / "pyproject.toml").write_text("[tool.pydbc]\nrules = { unproved = 'loud' }\n", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text("[tool.pyprove]\nrules = { unproved = 'loud' }\n", encoding="utf-8")
     with pytest.raises(ConfigError):
         load_config(tmp_path)
-    (tmp_path / "pyproject.toml").write_text("[tool.pydbc.backends.x]\ncommand = []\n", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text("[tool.pyprove.backends.x]\ncommand = []\n", encoding="utf-8")
     with pytest.raises(ConfigError):
         load_config(tmp_path)
 
@@ -69,7 +69,7 @@ def test_backend_options_merge_over_top_level(tmp_path: Path) -> None:
         tmp_path,
         SOURCE,
         options={"mode": "top", "other": 1},
-        extra='[tool.pydbc.backends.mock.options]\nmode = "backend"\n',
+        extra='[tool.pyprove.backends.mock.options]\nmode = "backend"\n',
     )
     config = load_config(root, env={})
     assert config.effective_options() == {"mode": "backend", "other": 1}

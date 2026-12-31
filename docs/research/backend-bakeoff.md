@@ -48,12 +48,14 @@ All four real adapters passed on 2026-12-31.
   for `old`, exact floor/modulo and IEEE-754 floats plus the modeled subset
   (https://github.com/CharlesCNorton/touchstone).
 - Nagini 1.3.1 had a documented soundness bug for `//`/`%` with negative
-  divisors (https://github.com/marcoeilers/nagini/issues/327). The adapter
-  therefore allows `//`/`%` only with a positive integer literal divisor,
-  allows `old(...)` and two-argument integer `min`/`max`, and excludes
-  true division, floats, strings and all other divisors or `min`/`max`
-  shapes. It requires structural termination and a closed environment, and
-  reports `proved` only for that narrow subset.
+  divisors (https://github.com/marcoeilers/nagini/issues/327). Per ADR-012,
+  the adapter keeps positive integer literal divisors and lowers negative
+  integer literal divisors to exact positive-divisor expressions, lowers
+  multi-argument integer `min`/`max` to nested binary calls, allows
+  `old(...)`, and excludes true division, floats, strings, zero/non-literal
+  divisors and one-argument/non-integer `min`/`max`. It requires structural
+  termination and a closed environment, and reports `proved` only for that
+  narrow subset.
 - PyVeriBench notes that bounded executors can mis-model Python semantics and
   treats counterexample-freedom as weaker than verified
   (https://neurips.cc/virtual/2026/171472).
@@ -71,6 +73,19 @@ mismatches, 0 forbidden `proved` results, 0 replay failures and stable
 observations; details and timings are in
 `docs/research/backend-corpus-matrix.md` and `docs/v0-3-coverage.md`.
 Remaining exclusions stay fail-closed until a later evidence-backed change.
+
+## Nagini lowering evidence (v0.4, ADR-012)
+
+Direct Nagini checks on 2026-12-31 showed a translation failure for
+three-argument `min`/`max`, while nested binary forms proved true contracts
+and refuted false ones in about 10-12 s. For positive `k`, integer Python
+semantics give `a // (-k) == (-a) // k` and
+`a % (-k) == a + k * ((-a) // k)`; rewritten probes proved true contracts
+and refuted false ones, whereas float and true-division probes still failed
+and remain excluded. The fresh 25-case x 4-backend x 2-run matrix
+(200 observations through the direct CLI) recorded 0 mismatches, 0 forbidden
+`proved`, 0 replay failures and stable observations; details are in
+`docs/research/backend-corpus-matrix.md` and `docs/v0-4-coverage.md`.
 
 ## Decision
 

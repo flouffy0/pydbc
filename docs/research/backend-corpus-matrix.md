@@ -8,16 +8,16 @@
 - Pinned development backends: CrossHair 0.0.119, ESBMC 9.0.2, Touchstone
   1.62.0 and Nagini 1.3.1 (isolated `uv tool` with its own Z3).
 - Command: `uv run python scripts/run_backend_corpus.py --real`.
-- Corpus: 20 cases in `tests/fixtures/backends/corpus/corpus.json`
-  (`pydbc.backend-corpus.v1`), 4 backends, 2 runs per case = 160
+- Corpus: 25 cases in `tests/fixtures/backends/corpus/corpus.json`
+  (`pydbc.backend-corpus.v1`), 4 backends, 2 runs per case = 200
   observations.
 - Runner options: fixed per-backend commands, options and timeouts recorded
   in `artifacts/backend-corpus/timings.json`; each fixture is copied into an
   isolated temporary project and verified fresh through the direct
-  `python -m pydbc verify` CLI command (ADR-011; the optional MCP wrapper was
-  removed).
-- Proved-scope changes are evidence-gated by ADR-010 and recorded in
-  `docs/v0-3-coverage.md`.
+  `python -m pydbc verify` CLI command (ADR-011; no MCP wrapper).
+- Proved-scope changes are evidence-gated by ADR-010 (v0.3) and ADR-012
+  (v0.4) and recorded in `docs/v0-3-coverage.md` and
+  `docs/v0-4-coverage.md`.
 
 Artifacts:
 
@@ -51,13 +51,18 @@ reported by `pydbc` for the fixture obligation.
 | `positive_bool` | positive | `unknown` | `bounded_proved` | `proved` | `proved` |
 | `positive_abs` | positive | `unknown` | `bounded_proved` | `proved` | `proved` |
 | `positive_min_max` | positive | `unknown` | `bounded_proved` | `proved` | `proved` |
+| `positive_min_max_arity3` | positive | `unknown` | `bounded_proved` | `proved` | `proved` |
 | `positive_floor_negative_dividend` | positive | `unknown` | `bounded_proved` | `proved` | `proved` |
 | `positive_modulo_negative_dividend` | positive | `unknown` | `bounded_proved` | `proved` | `proved` |
-| `positive_negative_divisor` | positive | `unknown` | `bounded_proved` | `proved` | `unsupported` |
+| `positive_negative_divisor` | positive | `unknown` | `bounded_proved` | `proved` | `proved` |
+| `positive_modulo_negative_divisor` | positive | `unknown` | `bounded_proved` | `proved` | `proved` |
 | `negative_bad` | negative | `failed` | `failed` | `failed` | `failed` |
 | `negative_under` | negative | `failed` | `failed` | `failed` | `failed` |
 | `negative_old` | negative | `failed` | `failed` | `failed` | `failed` |
 | `negative_float` | negative | `failed` | `failed` | `failed` | `unsupported` |
+| `negative_negative_divisor` | negative | `failed` | `failed` | `failed` | `failed` |
+| `negative_modulo_negative_divisor` | negative | `failed` | `failed` | `failed` | `failed` |
+| `negative_min_max_arity3` | negative | `failed` | `failed` | `failed` | `failed` |
 | `out_of_subset_loop` | out_of_subset | `unsupported` | `unsupported` | `unsupported` | `unsupported` |
 | `out_of_subset_import` | out_of_subset | `unsupported` | `unsupported` | `unsupported` | `unsupported` |
 
@@ -69,31 +74,35 @@ From `artifacts/backend-corpus/matrix.json`:
 - Forbidden `proved` results: 0. CrossHair and ESBMC never returned
   `proved`; negative and out-of-subset cases never returned `proved` or
   `bounded_proved`.
-- Touchstone returned `proved` on 13 of 14 positive cases (all except the
-  deliberately excluded string case) and Nagini on 11 of 14; every proved
-  result carried complete declared guarantee scope.
-- Manifest CPython witnesses checked: 4 (`negative_bad` with `x=0`,
-  `negative_under` with `x=1`, `negative_old` with `x=0` and
-  `negative_float` with `x=0.0`); invalid replays: 0.
+- Touchstone returned `proved` on 15 of 16 positive cases (all except the
+  deliberately excluded string case) and Nagini on 14 of 16 (all except
+  float and string); every proved result carried complete declared guarantee
+  scope.
+- Manifest CPython witnesses checked: 7 (`negative_bad` x=0,
+  `negative_under` x=1, `negative_old` x=0, `negative_float` x=0.0,
+  `negative_negative_divisor` x=7, `negative_modulo_negative_divisor` x=7
+  and `negative_min_max_arity3` x=0,y=0); invalid replays: 0.
 - Diagnostic counterexamples parsed and replayed in CPython: CrossHair
-  supplied complete assignments for all 4 negative cases and Touchstone for
-  3; all 7 replays were valid counterexamples; invalid diagnostic replays: 0.
+  supplied complete assignments for all 7 negative cases and Touchstone for
+  6; all 13 replays were valid counterexamples; invalid diagnostic replays:
+  0.
 - Unstable statuses across the two runs: 0; unstable deterministic
   observations: 0; `matrix_stable: true`.
 
 ## Observed timings (host-dependent)
 
-The two complete corpus runs took 313.50 s and 293.07 s wall time (606.57 s
-total), each below the 900 s (15 minute) per-run threshold. Values below are
-sums/maxima over the 40 observations per backend across both runs; raw data
-is in `timings.json` and must not be compared as portable performance:
+The two complete corpus runs took 464.37 s and 590.35 s wall time
+(1054.72 s total), each below the 900 s (15 minute) per-run threshold.
+Values below are sums/maxima over the 50 observations per backend across both
+runs; raw data is in `timings.json` and must not be compared as portable
+performance:
 
 | Backend | Observations | Sum (s) | Max case (s) |
 | --- | --- | --- | --- |
-| CrossHair | 40 | 20.34 | 1.24 |
-| ESBMC | 40 | 138.25 | 4.20 |
-| Touchstone | 40 | 14.53 | 0.49 |
-| Nagini | 40 | 433.38 | 29.64 |
+| CrossHair | 50 | 26.61 | 0.75 |
+| ESBMC | 50 | 226.49 | 7.21 |
+| Touchstone | 50 | 23.02 | 0.70 |
+| Nagini | 50 | 778.46 | 24.46 |
 
 ESBMC pays process startup and SMT encoding per invocation; Nagini pays
 Java/Silicon startup per invoked case (excluded cases return immediately
@@ -103,46 +112,33 @@ never to `proved`.
 
 ## Triage notes
 
-- CrossHair: 14 `unknown` positives with `CROSSHAIR-NO-COUNTEREXAMPLE`
-  (a clean falsifier run is not a proof), 4 `failed` negatives with
+- CrossHair: 16 `unknown` positives with `CROSSHAIR-NO-COUNTEREXAMPLE`
+  (a clean falsifier run is not a proof), 7 `failed` negatives with
   `CROSSHAIR-COUNTEREXAMPLE` and replayable assignments, and 2 core
   `PYDBC-UNSUPPORTED` loop/import cases. Never `proved`.
-- ESBMC: 13 `bounded_proved` positives with `bounds={unwind: 2,
-  integer_ir: true}`, 4 `failed` negatives with
+- ESBMC: 15 `bounded_proved` positives with `bounds={unwind: 2,
+  integer_ir: true}`, 7 `failed` negatives with
   `ESBMC-COUNTEREXAMPLE` (its output does not provide a parameter
   assignment to replay, so only the manifest witness replay applies), and 3
-  `unsupported` cases (positive string plus loop/import). `positive_string`
-  is rejected by ESBMC with `--enforce-contract` because the contract clause
-  uses `strcmp`, which cannot be named outside the function body; the
-  adapter maps this to `ESBMC-UNSUPPORTED`. Never `proved`.
-- Touchstone: 13 `proved` positives (baseline, branches, multi-clause,
-  `old(...)`, division, modulo, IEEE-754 float, boolean, `abs`,
-  `min`/`max`, floor with negative dividend, modulo with negative dividend
-  and negative divisor). `positive_string` is deliberately excluded with
-  `TOUCHSTONE-STRING`. All 4 negatives are `failed` with
-  `TOUCHSTONE-REFUTED` (3 complete assignments replayed in CPython); the
-  negative float refutation did not expose a complete assignment. Loop/import
-  are core `unsupported`.
-- Nagini: 11 `proved` positives (baseline, branches, multi-clause,
-  `old(...)`, positive-divisor division and modulo, boolean, `abs`,
-  two-integer `min`/`max`, floor with negative dividend and modulo with
-  negative dividend). Explicit `unsupported` diagnostics:
-  `positive_float` (`NAGINI-FLOAT`), `positive_string`
-  (`NAGINI-STRING`), `positive_negative_divisor`
-  (`NAGINI-ARITHMETIC`) and `negative_float` (`NAGINI-FLOAT`); loop/import
-  are core `unsupported`. Three negatives are `failed` with
-  `NAGINI-FAILED` (no complete counterexample assignment; manifest witnesses
-  still replay in CPython).
-- Follow-up triage (v0.3, ADR-010): Touchstone 1.62.0 documents a Rocq-proved
-  core for `old(...)`, exact floor/modulo and IEEE-754 floats, confirmed by
-  positive and negative probes; its string alphabet is limited to
-  U+0000..U+2FFFF, so strings stay excluded. Nagini 1.3.1 issue 327 confirms
-  the negative-divisor soundness bug (a false postcondition was proved in a
-  probe), so the adapter allows `//`/`%` only with a positive integer
-  literal divisor and two-argument integer `min`/`max`; false divisor and
-  float contracts are rejected or unsupported. No mismatch or forbidden
-  `proved` remains in the recorded matrix; re-enabling any remaining excluded
-  construct requires a new evidence-backed change.
+  `unsupported` cases (positive string plus loop/import). Never `proved`.
+- Touchstone: 15 `proved` positives (all positive cases except
+  `positive_string`, which returns `TOUCHSTONE-STRING`); 7 negatives are
+  `failed` with `TOUCHSTONE-REFUTED` (6 complete assignments replayed in
+  CPython; the negative float refutation exposed no complete assignment);
+  loop/import are core `unsupported`.
+- Nagini: 14 `proved` positives (all except `positive_float` with
+  `NAGINI-FLOAT` and `positive_string` with `NAGINI-STRING`); 6 negatives
+  are `failed` with `NAGINI-FAILED`, `negative_float` is `unsupported`
+  with `NAGINI-FLOAT`, and loop/import are core `unsupported`.
+- Nagini lowering (v0.4, ADR-012): `positive_min_max_arity3` and
+  `positive_negative_divisor` / `positive_modulo_negative_divisor` prove
+  under Nagini because the harness rewrites multi-argument integer min/max
+  to nested binary calls and negative integer literal divisors to exact
+  positive-divisor expressions; the matching `negative_min_max_arity3`,
+  `negative_negative_divisor` and `negative_modulo_negative_divisor` cases
+  are failed, not proved. Direct probes had shown Nagini rejecting
+  three-argument min/max and unsound with divisor -2; floats and true
+  division still failed probes and remain excluded.
 
 ## Limitations
 

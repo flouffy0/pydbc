@@ -82,12 +82,13 @@ by `uv build`, or by production installs.
 
 ## Backend validation corpus
 
-`tests/fixtures/backends/corpus/` contains a deterministic 20-case corpus
+`tests/fixtures/backends/corpus/` contains a deterministic 25-case corpus
 described by `corpus.json` (`pydbc.backend-corpus.v1`). Cases cover
 multi-return branches, multiple clauses, `old(...)`, integer division and
-modulo (including negative dividends and negative divisors), IEEE-754 floats,
-strings, booleans, pure builtins (`abs`, `min`, `max`), false postconditions
-for arithmetic and float contracts, a loop and an import.
+modulo (including negative dividends and negative divisors), three-argument
+`min`/`max`, IEEE-754 floats, strings, booleans, pure builtins (`abs`,
+`min`, `max`), false postconditions for arithmetic, builtins and float
+contracts, a loop and an import.
 Each case records its kind, backend-specific `forbid_proved` constraints,
 optional expected statuses and CPython witness inputs for negative cases.
 
@@ -100,17 +101,16 @@ command directly. Classification is invariant-based:
   `bounded_proved`;
 - CrossHair and ESBMC can never pass with `proved`;
 - Touchstone and Nagini cannot pass with `proved` when a case forbids it
-  (for example strings for both adapters, or `positive_negative_divisor` for
-  Nagini);
+  (for example strings for both adapters, or floats for Nagini);
 - a positive supported case must not report `failed`;
 - diagnostic counterexamples are parsed when the backend supplies complete
   parameter assignments and replayed against CPython source functions;
 - manifest witnesses for negative cases are always replayed in CPython and
   must satisfy the precondition and violate at least one postcondition.
 
-The pinned real matrix now covers 20 cases x 4 backends x 2 runs = 160
-observations; see `docs/v0-3-coverage.md` and ADR-010 for the evidence-gated
-scope decision.
+The pinned real matrix now covers 25 cases x 4 backends x 2 runs = 200
+observations; see `docs/v0-3-coverage.md` (ADR-010) and
+`docs/v0-4-coverage.md` (ADR-012) for the evidence-gated scope decisions.
 
 Run the hermetic stub pipeline without any real backend installed:
 
@@ -162,12 +162,15 @@ translation helper is `src/pydbc/adapters/_harness.py`:
   environment scope incomplete and return `unknown`.
 - Nagini: emits `Requires`/`Ensures`/`Result`/`Old` and runs
   `nagini --verifier silicon <harness>`. `old(...)` maps to `Old(...)`.
-  The accepted subset allows `//`/`%` only with a positive integer literal
-  divisor and `min`/`max` only for exactly two statically integer-valued
-  arguments. True division, floats, strings, negative/zero/non-literal
-  divisors and other `min`/`max` shapes return explicit `unsupported`
-  diagnostics before tool invocation, because of known Python-semantics gaps
-  (negative-divisor issue 327) and solver stalls; imports or non-structural
+  Per ADR-012, the harness lowers `min`/`max` with two or more statically
+  integer-valued arguments into nested binary calls, and lowers `//`/`%` by
+  a negative integer literal `-k` into `(-a) // k` and
+  `a + k * ((-a) // k)` (including simple-name augmented assignments) in
+  bodies and contracts. Positive integer literal divisors remain accepted;
+  true division, floats, strings, zero/non-literal divisors, one-argument or
+  non-integer `min`/`max` remain explicit `unsupported` diagnostics before
+  tool invocation, because of known Python-semantics gaps (negative-divisor
+  issue 327) and solver/translation limits; imports or non-structural
   termination return `unknown`.
 
 A backend can be added without touching the core. Implement `describe` and

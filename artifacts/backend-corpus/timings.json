@@ -74,7 +74,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.465016
+      "seconds": 0.444712
     },
     {
       "backend": "crosshair",
@@ -86,7 +86,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.447886
+      "seconds": 0.447042
     },
     {
       "backend": "crosshair",
@@ -98,7 +98,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.423949
+      "seconds": 0.430779
     },
     {
       "backend": "crosshair",
@@ -110,7 +110,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.435827
+      "seconds": 0.447426
     },
     {
       "backend": "crosshair",
@@ -122,7 +122,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.4409
+      "seconds": 0.417678
     },
     {
       "backend": "crosshair",
@@ -134,7 +134,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.467323
+      "seconds": 0.442093
     },
     {
       "backend": "crosshair",
@@ -146,7 +146,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.526828
+      "seconds": 0.479808
     },
     {
       "backend": "crosshair",
@@ -158,7 +158,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.479851
+      "seconds": 0.452165
     },
     {
       "backend": "crosshair",
@@ -170,7 +170,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.47576
+      "seconds": 0.439132
     },
     {
       "backend": "crosshair",
@@ -182,7 +182,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.99383
+      "seconds": 0.454476
     },
     {
       "backend": "crosshair",
@@ -194,7 +194,19 @@
         }
       ],
       "run": 0,
-      "seconds": 1.236338
+      "seconds": 0.45244
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.439597
     },
     {
       "backend": "crosshair",
@@ -206,7 +218,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.916437
+      "seconds": 0.43369
     },
     {
       "backend": "crosshair",
@@ -218,7 +230,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.907009
+      "seconds": 0.415634
     },
     {
       "backend": "crosshair",
@@ -230,7 +242,19 @@
         }
       ],
       "run": 0,
-      "seconds": 0.725647
+      "seconds": 0.425606
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.434513
     },
     {
       "backend": "crosshair",
@@ -242,7 +266,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.530387
+      "seconds": 0.44286
     },
     {
       "backend": "crosshair",
@@ -254,7 +278,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.485474
+      "seconds": 0.441056
     },
     {
       "backend": "crosshair",
@@ -266,7 +290,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.512682
+      "seconds": 0.460219
     },
     {
       "backend": "crosshair",
@@ -278,7 +302,43 @@
         }
       ],
       "run": 0,
-      "seconds": 0.580573
+      "seconds": 0.499051
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:4: error: AssertionError:  when calling half_negative_divisor_bad(7)"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.444969
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:4: error: AssertionError:  when calling mod_negative_divisor_bad(7)"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.45509
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:5: error: AssertionError:  when calling clamp_three_bad(0, 0)"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.461896
     },
     {
       "backend": "crosshair",
@@ -290,7 +350,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.158717
+      "seconds": 0.13632
     },
     {
       "backend": "crosshair",
@@ -302,56 +362,56 @@
         }
       ],
       "run": 0,
-      "seconds": 0.15121
+      "seconds": 0.133011
     },
     {
       "backend": "esbmc",
       "case_id": "positive_double",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.946165
+      "seconds": 3.646124
     },
     {
       "backend": "esbmc",
       "case_id": "positive_branches",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.79735
+      "seconds": 3.664135
     },
     {
       "backend": "esbmc",
       "case_id": "positive_multi_clause",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.555984
+      "seconds": 3.54058
     },
     {
       "backend": "esbmc",
       "case_id": "positive_old",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.622129
+      "seconds": 3.516226
     },
     {
       "backend": "esbmc",
       "case_id": "positive_division",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.591064
+      "seconds": 3.651654
     },
     {
       "backend": "esbmc",
       "case_id": "positive_modulo",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.629091
+      "seconds": 3.652139
     },
     {
       "backend": "esbmc",
       "case_id": "positive_float",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.630771
+      "seconds": 3.752637
     },
     {
       "backend": "esbmc",
@@ -359,53 +419,67 @@
       "diagnostics": [
         {
           "code": "ESBMC-UNSUPPORTED",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.402s\nERROR: --enforce-contract: cannot use 'append_b': a contract clause calls 'c:@F@strcmp', whose result the clause cannot name outside the function body"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.291s\nERROR: --enforce-contract: cannot use 'append_b': a contract clause calls 'c:@F@strcmp', whose result the clause cannot name outside the function body"
         }
       ],
       "run": 0,
-      "seconds": 3.720946
+      "seconds": 3.607706
     },
     {
       "backend": "esbmc",
       "case_id": "positive_bool",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.805658
+      "seconds": 3.496994
     },
     {
       "backend": "esbmc",
       "case_id": "positive_abs",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.779556
+      "seconds": 3.697629
     },
     {
       "backend": "esbmc",
       "case_id": "positive_min_max",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.735641
+      "seconds": 4.753348
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_min_max_arity3",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 5.245155
     },
     {
       "backend": "esbmc",
       "case_id": "positive_floor_negative_dividend",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.743995
+      "seconds": 4.688458
     },
     {
       "backend": "esbmc",
       "case_id": "positive_modulo_negative_dividend",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.691148
+      "seconds": 3.759278
     },
     {
       "backend": "esbmc",
       "case_id": "positive_negative_divisor",
       "diagnostics": [],
       "run": 0,
-      "seconds": 3.460678
+      "seconds": 4.087943
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_modulo_negative_divisor",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 5.284783
     },
     {
       "backend": "esbmc",
@@ -413,11 +487,11 @@
       "diagnostics": [
         {
           "code": "ESBMC-COUNTEREXAMPLE",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.156s\nEnforced contract for function bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.032s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.018s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 4.076s\nEnforced contract for function bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.033s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.001s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.017s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
         }
       ],
       "run": 0,
-      "seconds": 3.486535
+      "seconds": 4.498441
     },
     {
       "backend": "esbmc",
@@ -425,11 +499,11 @@
       "diagnostics": [
         {
           "code": "ESBMC-COUNTEREXAMPLE",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.130s\nEnforced contract for function under\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.041s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value >= 2 * x\n\nBMC program time: 0.016s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 4.207s\nEnforced contract for function under\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.036s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value >= 2 * x\n\nBMC program time: 0.017s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
         }
       ],
       "run": 0,
-      "seconds": 3.47324
+      "seconds": 4.557128
     },
     {
       "backend": "esbmc",
@@ -437,11 +511,11 @@
       "diagnostics": [
         {
           "code": "ESBMC-COUNTEREXAMPLE",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.383s\nEnforced contract for function unchanged\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.036s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.019s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.404s\nEnforced contract for function unchanged\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.033s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.018s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
         }
       ],
       "run": 0,
-      "seconds": 3.721656
+      "seconds": 3.744392
     },
     {
       "backend": "esbmc",
@@ -449,11 +523,47 @@
       "diagnostics": [
         {
           "code": "ESBMC-COUNTEREXAMPLE",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.230s\nEnforced contract for function double_float_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.033s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.002s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.009s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.029s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.011s \u2022 Avg: 0.011s/property\n\nVERIFICATION FAILED"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.336s\nEnforced contract for function double_float_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.037s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.001s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.002s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.008s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.028s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.010s \u2022 Avg: 0.010s/property\n\nVERIFICATION FAILED"
         }
       ],
       "run": 0,
-      "seconds": 3.582123
+      "seconds": 3.688534
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.230s\nEnforced contract for function half_negative_divisor_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.037s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 151 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (3 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.000s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value == -3\n\nBMC program time: 0.018s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.000s \u2022 Avg: 0.000s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 0,
+      "seconds": 3.588815
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.290s\nEnforced contract for function mod_negative_divisor_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.039s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.001s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.001s (removed 151 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (3 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value == 1\n\nBMC program time: 0.016s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 0,
+      "seconds": 3.624071
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.336s\nEnforced contract for function clamp_three_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.034s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (156 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (9 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.001s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 4 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > 0\n\nBMC program time: 0.016s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.002s \u2022 Avg: 0.002s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 0,
+      "seconds": 3.662008
     },
     {
       "backend": "esbmc",
@@ -465,7 +575,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.132901
+      "seconds": 0.138008
     },
     {
       "backend": "esbmc",
@@ -477,56 +587,56 @@
         }
       ],
       "run": 0,
-      "seconds": 0.130425
+      "seconds": 0.143378
     },
     {
       "backend": "touchstone",
       "case_id": "positive_double",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.356634
+      "seconds": 0.372681
     },
     {
       "backend": "touchstone",
       "case_id": "positive_branches",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.368947
+      "seconds": 0.369451
     },
     {
       "backend": "touchstone",
       "case_id": "positive_multi_clause",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.371645
+      "seconds": 0.370446
     },
     {
       "backend": "touchstone",
       "case_id": "positive_old",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.375588
+      "seconds": 0.370566
     },
     {
       "backend": "touchstone",
       "case_id": "positive_division",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.364146
+      "seconds": 0.374779
     },
     {
       "backend": "touchstone",
       "case_id": "positive_modulo",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.371623
+      "seconds": 0.378135
     },
     {
       "backend": "touchstone",
       "case_id": "positive_float",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.465922
+      "seconds": 0.432552
     },
     {
       "backend": "touchstone",
@@ -538,49 +648,63 @@
         }
       ],
       "run": 0,
-      "seconds": 0.192251
+      "seconds": 0.190247
     },
     {
       "backend": "touchstone",
       "case_id": "positive_bool",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.358191
+      "seconds": 0.380372
     },
     {
       "backend": "touchstone",
       "case_id": "positive_abs",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.378134
+      "seconds": 0.375559
     },
     {
       "backend": "touchstone",
       "case_id": "positive_min_max",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.359973
+      "seconds": 0.373429
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_min_max_arity3",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 0.386592
     },
     {
       "backend": "touchstone",
       "case_id": "positive_floor_negative_dividend",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.356002
+      "seconds": 0.364575
     },
     {
       "backend": "touchstone",
       "case_id": "positive_modulo_negative_dividend",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.383902
+      "seconds": 0.370925
     },
     {
       "backend": "touchstone",
       "case_id": "positive_negative_divisor",
       "diagnostics": [],
       "run": 0,
-      "seconds": 0.381738
+      "seconds": 0.365836
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_modulo_negative_divisor",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 0.364324
     },
     {
       "backend": "touchstone",
@@ -592,7 +716,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.389746
+      "seconds": 0.415075
     },
     {
       "backend": "touchstone",
@@ -604,7 +728,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.382731
+      "seconds": 0.386163
     },
     {
       "backend": "touchstone",
@@ -616,7 +740,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.39703
+      "seconds": 0.4124
     },
     {
       "backend": "touchstone",
@@ -628,7 +752,43 @@
         }
       ],
       "run": 0,
-      "seconds": 0.451426
+      "seconds": 0.421797
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=7"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.407093
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=7"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.396022
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=0, y=0"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.431162
     },
     {
       "backend": "touchstone",
@@ -640,7 +800,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.130328
+      "seconds": 0.133397
     },
     {
       "backend": "touchstone",
@@ -652,49 +812,49 @@
         }
       ],
       "run": 0,
-      "seconds": 0.144841
+      "seconds": 0.137306
     },
     {
       "backend": "nagini",
       "case_id": "positive_double",
       "diagnostics": [],
       "run": 0,
-      "seconds": 13.854382
+      "seconds": 13.898841
     },
     {
       "backend": "nagini",
       "case_id": "positive_branches",
       "diagnostics": [],
       "run": 0,
-      "seconds": 15.755777
+      "seconds": 13.755627
     },
     {
       "backend": "nagini",
       "case_id": "positive_multi_clause",
       "diagnostics": [],
       "run": 0,
-      "seconds": 14.383281
+      "seconds": 13.600836
     },
     {
       "backend": "nagini",
       "case_id": "positive_old",
       "diagnostics": [],
       "run": 0,
-      "seconds": 15.177999
+      "seconds": 13.977242
     },
     {
       "backend": "nagini",
       "case_id": "positive_division",
       "diagnostics": [],
       "run": 0,
-      "seconds": 14.993217
+      "seconds": 14.936715
     },
     {
       "backend": "nagini",
       "case_id": "positive_modulo",
       "diagnostics": [],
       "run": 0,
-      "seconds": 14.738773
+      "seconds": 14.710935
     },
     {
       "backend": "nagini",
@@ -706,7 +866,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.214742
+      "seconds": 0.203835
     },
     {
       "backend": "nagini",
@@ -718,54 +878,63 @@
         }
       ],
       "run": 0,
-      "seconds": 0.223319
+      "seconds": 0.195176
     },
     {
       "backend": "nagini",
       "case_id": "positive_bool",
       "diagnostics": [],
       "run": 0,
-      "seconds": 15.493766
+      "seconds": 14.415752
     },
     {
       "backend": "nagini",
       "case_id": "positive_abs",
       "diagnostics": [],
       "run": 0,
-      "seconds": 16.198834
+      "seconds": 16.40469
     },
     {
       "backend": "nagini",
       "case_id": "positive_min_max",
       "diagnostics": [],
       "run": 0,
-      "seconds": 15.860899
+      "seconds": 18.524879
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_min_max_arity3",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 18.322444
     },
     {
       "backend": "nagini",
       "case_id": "positive_floor_negative_dividend",
       "diagnostics": [],
       "run": 0,
-      "seconds": 29.638556
+      "seconds": 18.427872
     },
     {
       "backend": "nagini",
       "case_id": "positive_modulo_negative_dividend",
       "diagnostics": [],
       "run": 0,
-      "seconds": 15.945936
+      "seconds": 18.103269
     },
     {
       "backend": "nagini",
       "case_id": "positive_negative_divisor",
-      "diagnostics": [
-        {
-          "code": "NAGINI-ARITHMETIC",
-          "message": "division/modulo requires a positive integer literal divisor; true division and other divisors are excluded from the Nagini proved subset"
-        }
-      ],
+      "diagnostics": [],
       "run": 0,
-      "seconds": 0.233562
+      "seconds": 18.090688
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_modulo_negative_divisor",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 23.903721
     },
     {
       "backend": "nagini",
@@ -773,11 +942,11 @@
       "diagnostics": [
         {
           "code": "NAGINI-FAILED",
-          "message": "Verification failed\nErrors:\nPostcondition of bad might not hold. Assertion Result() > x might not hold. (harness.py@5.12--5.24)\nVerification took 13.99 seconds."
+          "message": "Verification failed\nErrors:\nPostcondition of bad might not hold. Assertion Result() > x might not hold. (harness.py@5.12--5.24)\nVerification took 18.71 seconds."
         }
       ],
       "run": 0,
-      "seconds": 15.243579
+      "seconds": 20.370089
     },
     {
       "backend": "nagini",
@@ -785,11 +954,11 @@
       "diagnostics": [
         {
           "code": "NAGINI-FAILED",
-          "message": "Verification failed\nErrors:\nPostcondition of under might not hold. Assertion Result() >= 2 * x might not hold. (harness.py@5.12--5.29)\nVerification took 13.82 seconds."
+          "message": "Verification failed\nErrors:\nPostcondition of under might not hold. Assertion Result() >= 2 * x might not hold. (harness.py@5.12--5.29)\nVerification took 19.76 seconds."
         }
       ],
       "run": 0,
-      "seconds": 15.016007
+      "seconds": 21.472616
     },
     {
       "backend": "nagini",
@@ -797,11 +966,11 @@
       "diagnostics": [
         {
           "code": "NAGINI-FAILED",
-          "message": "Verification failed\nErrors:\nPostcondition of unchanged might not hold. Assertion Result() > Old(x) might not hold. (harness.py@5.12--5.29)\nVerification took 14.20 seconds."
+          "message": "Verification failed\nErrors:\nPostcondition of unchanged might not hold. Assertion Result() > Old(x) might not hold. (harness.py@5.12--5.29)\nVerification took 19.07 seconds."
         }
       ],
       "run": 0,
-      "seconds": 15.416253
+      "seconds": 20.748542
     },
     {
       "backend": "nagini",
@@ -813,7 +982,43 @@
         }
       ],
       "run": 0,
-      "seconds": 0.192786
+      "seconds": 0.309219
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of half_negative_divisor_bad might not hold. Assertion Result() == -3 might not hold. (harness.py@5.12--5.26)\nVerification took 18.81 seconds."
+        }
+      ],
+      "run": 0,
+      "seconds": 20.414781
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of mod_negative_divisor_bad might not hold. Assertion Result() == 1 might not hold. (harness.py@5.12--5.25)\nVerification took 16.07 seconds."
+        }
+      ],
+      "run": 0,
+      "seconds": 17.561468
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of clamp_three_bad might not hold. Assertion Result() > 0 might not hold. (harness.py@6.12--6.24)\nVerification took 18.59 seconds."
+        }
+      ],
+      "run": 0,
+      "seconds": 20.332145
     },
     {
       "backend": "nagini",
@@ -825,7 +1030,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.155316
+      "seconds": 0.207328
     },
     {
       "backend": "nagini",
@@ -837,7 +1042,7 @@
         }
       ],
       "run": 0,
-      "seconds": 0.145319
+      "seconds": 0.214979
     },
     {
       "backend": "crosshair",
@@ -849,7 +1054,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.437459
+      "seconds": 0.679377
     },
     {
       "backend": "crosshair",
@@ -861,7 +1066,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.458793
+      "seconds": 0.678115
     },
     {
       "backend": "crosshair",
@@ -873,7 +1078,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.473679
+      "seconds": 0.662143
     },
     {
       "backend": "crosshair",
@@ -885,7 +1090,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.471118
+      "seconds": 0.699266
     },
     {
       "backend": "crosshair",
@@ -897,7 +1102,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.464371
+      "seconds": 0.656867
     },
     {
       "backend": "crosshair",
@@ -909,7 +1114,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.442946
+      "seconds": 0.686423
     },
     {
       "backend": "crosshair",
@@ -921,7 +1126,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.540927
+      "seconds": 0.748912
     },
     {
       "backend": "crosshair",
@@ -933,7 +1138,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.52792
+      "seconds": 0.683567
     },
     {
       "backend": "crosshair",
@@ -945,7 +1150,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.50591
+      "seconds": 0.647669
     },
     {
       "backend": "crosshair",
@@ -957,7 +1162,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.557372
+      "seconds": 0.654672
     },
     {
       "backend": "crosshair",
@@ -969,7 +1174,19 @@
         }
       ],
       "run": 1,
-      "seconds": 0.456364
+      "seconds": 0.6398
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.708003
     },
     {
       "backend": "crosshair",
@@ -981,7 +1198,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.434629
+      "seconds": 0.65451
     },
     {
       "backend": "crosshair",
@@ -993,7 +1210,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.505583
+      "seconds": 0.638293
     },
     {
       "backend": "crosshair",
@@ -1005,7 +1222,19 @@
         }
       ],
       "run": 1,
-      "seconds": 0.51219
+      "seconds": 0.658245
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.6666
     },
     {
       "backend": "crosshair",
@@ -1017,7 +1246,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.448163
+      "seconds": 0.68247
     },
     {
       "backend": "crosshair",
@@ -1029,7 +1258,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.451119
+      "seconds": 0.672101
     },
     {
       "backend": "crosshair",
@@ -1041,7 +1270,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.471669
+      "seconds": 0.679275
     },
     {
       "backend": "crosshair",
@@ -1053,7 +1282,43 @@
         }
       ],
       "run": 1,
-      "seconds": 0.50973
+      "seconds": 0.720334
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:4: error: AssertionError:  when calling half_negative_divisor_bad(7)"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.684523
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:4: error: AssertionError:  when calling mod_negative_divisor_bad(7)"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.698069
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:5: error: AssertionError:  when calling clamp_three_bad(0, 0)"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.738328
     },
     {
       "backend": "crosshair",
@@ -1065,7 +1330,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.161431
+      "seconds": 0.22683
     },
     {
       "backend": "crosshair",
@@ -1077,56 +1342,56 @@
         }
       ],
       "run": 1,
-      "seconds": 0.148675
+      "seconds": 0.216895
     },
     {
       "backend": "esbmc",
       "case_id": "positive_double",
       "diagnostics": [],
       "run": 1,
-      "seconds": 4.200626
+      "seconds": 6.142459
     },
     {
       "backend": "esbmc",
       "case_id": "positive_branches",
       "diagnostics": [],
       "run": 1,
-      "seconds": 4.021446
+      "seconds": 6.237317
     },
     {
       "backend": "esbmc",
       "case_id": "positive_multi_clause",
       "diagnostics": [],
       "run": 1,
-      "seconds": 4.105675
+      "seconds": 6.137444
     },
     {
       "backend": "esbmc",
       "case_id": "positive_old",
       "diagnostics": [],
       "run": 1,
-      "seconds": 3.929835
+      "seconds": 6.095589
     },
     {
       "backend": "esbmc",
       "case_id": "positive_division",
       "diagnostics": [],
       "run": 1,
-      "seconds": 4.149193
+      "seconds": 6.217894
     },
     {
       "backend": "esbmc",
       "case_id": "positive_modulo",
       "diagnostics": [],
       "run": 1,
-      "seconds": 4.104628
+      "seconds": 7.080203
     },
     {
       "backend": "esbmc",
       "case_id": "positive_float",
       "diagnostics": [],
       "run": 1,
-      "seconds": 3.90445
+      "seconds": 7.211085
     },
     {
       "backend": "esbmc",
@@ -1134,53 +1399,67 @@
       "diagnostics": [
         {
           "code": "ESBMC-UNSUPPORTED",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.705s\nERROR: --enforce-contract: cannot use 'append_b': a contract clause calls 'c:@F@strcmp', whose result the clause cannot name outside the function body"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 5.441s\nERROR: --enforce-contract: cannot use 'append_b': a contract clause calls 'c:@F@strcmp', whose result the clause cannot name outside the function body"
         }
       ],
       "run": 1,
-      "seconds": 4.036266
+      "seconds": 6.019125
     },
     {
       "backend": "esbmc",
       "case_id": "positive_bool",
       "diagnostics": [],
       "run": 1,
-      "seconds": 3.977341
+      "seconds": 6.357438
     },
     {
       "backend": "esbmc",
       "case_id": "positive_abs",
       "diagnostics": [],
       "run": 1,
-      "seconds": 3.96227
+      "seconds": 5.855319
     },
     {
       "backend": "esbmc",
       "case_id": "positive_min_max",
       "diagnostics": [],
       "run": 1,
-      "seconds": 3.92042
+      "seconds": 5.646618
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_min_max_arity3",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 5.288846
     },
     {
       "backend": "esbmc",
       "case_id": "positive_floor_negative_dividend",
       "diagnostics": [],
       "run": 1,
-      "seconds": 3.84864
+      "seconds": 5.482979
     },
     {
       "backend": "esbmc",
       "case_id": "positive_modulo_negative_dividend",
       "diagnostics": [],
       "run": 1,
-      "seconds": 4.026168
+      "seconds": 5.303569
     },
     {
       "backend": "esbmc",
       "case_id": "positive_negative_divisor",
       "diagnostics": [],
       "run": 1,
-      "seconds": 3.815538
+      "seconds": 4.717619
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_modulo_negative_divisor",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 4.505295
     },
     {
       "backend": "esbmc",
@@ -1188,11 +1467,11 @@
       "diagnostics": [
         {
           "code": "ESBMC-COUNTEREXAMPLE",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.399s\nEnforced contract for function bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.037s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.001s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.016s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 4.723s\nEnforced contract for function bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.048s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.004s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.034s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.004s \u2022 Avg: 0.004s/property\n\nVERIFICATION FAILED"
         }
       ],
       "run": 1,
-      "seconds": 3.764251
+      "seconds": 5.200443
     },
     {
       "backend": "esbmc",
@@ -1200,11 +1479,11 @@
       "diagnostics": [
         {
           "code": "ESBMC-COUNTEREXAMPLE",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.558s\nEnforced contract for function under\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.044s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.001s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.000s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value >= 2 * x\n\nBMC program time: 0.017s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 4.226s\nEnforced contract for function under\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.045s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.003s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value >= 2 * x\n\nBMC program time: 0.029s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
         }
       ],
       "run": 1,
-      "seconds": 3.94678
+      "seconds": 4.69625
     },
     {
       "backend": "esbmc",
@@ -1212,11 +1491,11 @@
       "diagnostics": [
         {
           "code": "ESBMC-COUNTEREXAMPLE",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.626s\nEnforced contract for function unchanged\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.041s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.001s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.019s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 4.240s\nEnforced contract for function unchanged\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.046s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.003s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.002s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.032s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.002s \u2022 Avg: 0.002s/property\n\nVERIFICATION FAILED"
         }
       ],
       "run": 1,
-      "seconds": 3.99691
+      "seconds": 4.65924
     },
     {
       "backend": "esbmc",
@@ -1224,11 +1503,47 @@
       "diagnostics": [
         {
           "code": "ESBMC-COUNTEREXAMPLE",
-          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.592s\nEnforced contract for function double_float_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.039s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.002s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.015s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.035s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.017s \u2022 Avg: 0.017s/property\n\nVERIFICATION FAILED"
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 6.080s\nEnforced contract for function double_float_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.054s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.002s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.018s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.056s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.020s \u2022 Avg: 0.020s/property\n\nVERIFICATION FAILED"
         }
       ],
       "run": 1,
-      "seconds": 3.996565
+      "seconds": 6.578631
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 5.839s\nEnforced contract for function half_negative_divisor_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.050s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.003s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 151 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (3 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value == -3\n\nBMC program time: 0.035s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 1,
+      "seconds": 6.373199
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 5.586s\nEnforced contract for function mod_negative_divisor_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.052s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.003s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.001s (removed 151 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (3 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value == 1\n\nBMC program time: 0.039s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 1,
+      "seconds": 6.116607
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 5.921s\nEnforced contract for function clamp_three_bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.052s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.004s (156 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (9 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.002s\n\n[Counterexample]\n\n\nState 4 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > 0\n\nBMC program time: 0.039s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.002s \u2022 Avg: 0.002s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 1,
+      "seconds": 6.461181
     },
     {
       "backend": "esbmc",
@@ -1240,7 +1555,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.168379
+      "seconds": 0.207171
     },
     {
       "backend": "esbmc",
@@ -1252,56 +1567,56 @@
         }
       ],
       "run": 1,
-      "seconds": 0.135522
+      "seconds": 0.205959
     },
     {
       "backend": "touchstone",
       "case_id": "positive_double",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.403588
+      "seconds": 0.575059
     },
     {
       "backend": "touchstone",
       "case_id": "positive_branches",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.389198
+      "seconds": 0.57034
     },
     {
       "backend": "touchstone",
       "case_id": "positive_multi_clause",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.394912
+      "seconds": 0.578102
     },
     {
       "backend": "touchstone",
       "case_id": "positive_old",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.405839
+      "seconds": 0.553852
     },
     {
       "backend": "touchstone",
       "case_id": "positive_division",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.397363
+      "seconds": 0.583044
     },
     {
       "backend": "touchstone",
       "case_id": "positive_modulo",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.401047
+      "seconds": 0.57958
     },
     {
       "backend": "touchstone",
       "case_id": "positive_float",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.472068
+      "seconds": 0.698728
     },
     {
       "backend": "touchstone",
@@ -1313,49 +1628,63 @@
         }
       ],
       "run": 1,
-      "seconds": 0.202791
+      "seconds": 0.288181
     },
     {
       "backend": "touchstone",
       "case_id": "positive_bool",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.388513
+      "seconds": 0.548261
     },
     {
       "backend": "touchstone",
       "case_id": "positive_abs",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.407816
+      "seconds": 0.560075
     },
     {
       "backend": "touchstone",
       "case_id": "positive_min_max",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.404308
+      "seconds": 0.579162
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_min_max_arity3",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 0.594299
     },
     {
       "backend": "touchstone",
       "case_id": "positive_floor_negative_dividend",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.387932
+      "seconds": 0.618805
     },
     {
       "backend": "touchstone",
       "case_id": "positive_modulo_negative_dividend",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.420795
+      "seconds": 0.576552
     },
     {
       "backend": "touchstone",
       "case_id": "positive_negative_divisor",
       "diagnostics": [],
       "run": 1,
-      "seconds": 0.390421
+      "seconds": 0.619023
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_modulo_negative_divisor",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 0.622108
     },
     {
       "backend": "touchstone",
@@ -1367,7 +1696,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.429845
+      "seconds": 0.590931
     },
     {
       "backend": "touchstone",
@@ -1379,7 +1708,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.419152
+      "seconds": 0.615362
     },
     {
       "backend": "touchstone",
@@ -1391,7 +1720,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.42422
+      "seconds": 0.629573
     },
     {
       "backend": "touchstone",
@@ -1403,7 +1732,43 @@
         }
       ],
       "run": 1,
-      "seconds": 0.488284
+      "seconds": 0.691418
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=7"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.616745
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=7"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.681282
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=0, y=0"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.660604
     },
     {
       "backend": "touchstone",
@@ -1415,7 +1780,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.146479
+      "seconds": 0.21182
     },
     {
       "backend": "touchstone",
@@ -1427,49 +1792,49 @@
         }
       ],
       "run": 1,
-      "seconds": 0.173555
+      "seconds": 0.198717
     },
     {
       "backend": "nagini",
       "case_id": "positive_double",
       "diagnostics": [],
       "run": 1,
-      "seconds": 14.97559
+      "seconds": 19.79141
     },
     {
       "backend": "nagini",
       "case_id": "positive_branches",
       "diagnostics": [],
       "run": 1,
-      "seconds": 15.233112
+      "seconds": 20.040801
     },
     {
       "backend": "nagini",
       "case_id": "positive_multi_clause",
       "diagnostics": [],
       "run": 1,
-      "seconds": 15.211959
+      "seconds": 20.074456
     },
     {
       "backend": "nagini",
       "case_id": "positive_old",
       "diagnostics": [],
       "run": 1,
-      "seconds": 15.148042
+      "seconds": 20.427776
     },
     {
       "backend": "nagini",
       "case_id": "positive_division",
       "diagnostics": [],
       "run": 1,
-      "seconds": 15.817266
+      "seconds": 20.438268
     },
     {
       "backend": "nagini",
       "case_id": "positive_modulo",
       "diagnostics": [],
       "run": 1,
-      "seconds": 14.523829
+      "seconds": 20.451261
     },
     {
       "backend": "nagini",
@@ -1481,7 +1846,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.209016
+      "seconds": 0.270543
     },
     {
       "backend": "nagini",
@@ -1493,54 +1858,63 @@
         }
       ],
       "run": 1,
-      "seconds": 0.188931
+      "seconds": 0.269239
     },
     {
       "backend": "nagini",
       "case_id": "positive_bool",
       "diagnostics": [],
       "run": 1,
-      "seconds": 15.131759
+      "seconds": 19.963111
     },
     {
       "backend": "nagini",
       "case_id": "positive_abs",
       "diagnostics": [],
       "run": 1,
-      "seconds": 13.6149
+      "seconds": 21.395763
     },
     {
       "backend": "nagini",
       "case_id": "positive_min_max",
       "diagnostics": [],
       "run": 1,
-      "seconds": 14.128565
+      "seconds": 23.98785
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_min_max_arity3",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 24.455539
     },
     {
       "backend": "nagini",
       "case_id": "positive_floor_negative_dividend",
       "diagnostics": [],
       "run": 1,
-      "seconds": 13.815581
+      "seconds": 23.448971
     },
     {
       "backend": "nagini",
       "case_id": "positive_modulo_negative_dividend",
       "diagnostics": [],
       "run": 1,
-      "seconds": 13.898714
+      "seconds": 23.373755
     },
     {
       "backend": "nagini",
       "case_id": "positive_negative_divisor",
-      "diagnostics": [
-        {
-          "code": "NAGINI-ARITHMETIC",
-          "message": "division/modulo requires a positive integer literal divisor; true division and other divisors are excluded from the Nagini proved subset"
-        }
-      ],
+      "diagnostics": [],
       "run": 1,
-      "seconds": 0.177944
+      "seconds": 22.579116
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_modulo_negative_divisor",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 22.476624
     },
     {
       "backend": "nagini",
@@ -1548,11 +1922,11 @@
       "diagnostics": [
         {
           "code": "NAGINI-FAILED",
-          "message": "Verification failed\nErrors:\nPostcondition of bad might not hold. Assertion Result() > x might not hold. (harness.py@5.12--5.24)\nVerification took 12.71 seconds."
+          "message": "Verification failed\nErrors:\nPostcondition of bad might not hold. Assertion Result() > x might not hold. (harness.py@5.12--5.24)\nVerification took 18.81 seconds."
         }
       ],
       "run": 1,
-      "seconds": 13.86513
+      "seconds": 20.73739
     },
     {
       "backend": "nagini",
@@ -1560,11 +1934,11 @@
       "diagnostics": [
         {
           "code": "NAGINI-FAILED",
-          "message": "Verification failed\nErrors:\nPostcondition of under might not hold. Assertion Result() >= 2 * x might not hold. (harness.py@5.12--5.29)\nVerification took 12.65 seconds."
+          "message": "Verification failed\nErrors:\nPostcondition of under might not hold. Assertion Result() >= 2 * x might not hold. (harness.py@5.12--5.29)\nVerification took 18.35 seconds."
         }
       ],
       "run": 1,
-      "seconds": 13.768222
+      "seconds": 20.025753
     },
     {
       "backend": "nagini",
@@ -1572,11 +1946,11 @@
       "diagnostics": [
         {
           "code": "NAGINI-FAILED",
-          "message": "Verification failed\nErrors:\nPostcondition of unchanged might not hold. Assertion Result() > Old(x) might not hold. (harness.py@5.12--5.29)\nVerification took 13.15 seconds."
+          "message": "Verification failed\nErrors:\nPostcondition of unchanged might not hold. Assertion Result() > Old(x) might not hold. (harness.py@5.12--5.29)\nVerification took 18.49 seconds."
         }
       ],
       "run": 1,
-      "seconds": 14.29349
+      "seconds": 20.186404
     },
     {
       "backend": "nagini",
@@ -1588,7 +1962,43 @@
         }
       ],
       "run": 1,
-      "seconds": 0.204218
+      "seconds": 0.298084
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of half_negative_divisor_bad might not hold. Assertion Result() == -3 might not hold. (harness.py@5.12--5.26)\nVerification took 18.46 seconds."
+        }
+      ],
+      "run": 1,
+      "seconds": 20.054918
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_modulo_negative_divisor",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of mod_negative_divisor_bad might not hold. Assertion Result() == 1 might not hold. (harness.py@5.12--5.25)\nVerification took 18.08 seconds."
+        }
+      ],
+      "run": 1,
+      "seconds": 19.696545
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_min_max_arity3",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of clamp_three_bad might not hold. Assertion Result() > 0 might not hold. (harness.py@6.12--6.24)\nVerification took 18.66 seconds."
+        }
+      ],
+      "run": 1,
+      "seconds": 20.504584
     },
     {
       "backend": "nagini",
@@ -1600,7 +2010,7 @@
         }
       ],
       "run": 1,
-      "seconds": 0.145214
+      "seconds": 0.203044
     },
     {
       "backend": "nagini",
@@ -1612,15 +2022,15 @@
         }
       ],
       "run": 1,
-      "seconds": 0.142482
+      "seconds": 0.202886
     }
   ],
   "run_elapsed_seconds": [
-    313.49969,
-    293.070153
+    464.369258,
+    590.354004
   ],
   "schema": "pydbc.backend-corpus.timings.v1",
-  "total_elapsed_seconds": 606.569859,
+  "total_elapsed_seconds": 1054.723285,
   "versions": {
     "crosshair": "0.0.119",
     "esbmc": "9.0.2",

@@ -6,7 +6,7 @@
     "nagini"
   ],
   "corpus": {
-    "case_count": 20,
+    "case_count": 25,
     "case_ids": [
       "positive_double",
       "positive_branches",
@@ -19,13 +19,18 @@
       "positive_bool",
       "positive_abs",
       "positive_min_max",
+      "positive_min_max_arity3",
       "positive_floor_negative_dividend",
       "positive_modulo_negative_dividend",
       "positive_negative_divisor",
+      "positive_modulo_negative_divisor",
       "negative_bad",
       "negative_under",
       "negative_old",
       "negative_float",
+      "negative_negative_divisor",
+      "negative_modulo_negative_divisor",
+      "negative_min_max_arity3",
       "out_of_subset_loop",
       "out_of_subset_import"
     ],
@@ -676,6 +681,63 @@
         "unsupported"
       ],
       "backend": "crosshair",
+      "case_id": "positive_min_max_arity3",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [],
+      "family": "builtins_arity3",
+      "function": "clamp_three",
+      "kind": "positive",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-NO-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "unknown",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-NO-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "unknown",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unknown",
+      "statuses": [
+        "unknown",
+        "unknown"
+      ],
+      "witness_replays": []
+    },
+    {
+      "allowed": [
+        "bounded_proved",
+        "error",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "crosshair",
       "case_id": "positive_floor_negative_dividend",
       "classification": "ok",
       "classifications": [
@@ -799,6 +861,63 @@
       "expected": [],
       "family": "division_negative_divisor",
       "function": "half_negative_divisor",
+      "kind": "positive",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-NO-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "unknown",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-NO-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "unknown",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unknown",
+      "statuses": [
+        "unknown",
+        "unknown"
+      ],
+      "witness_replays": []
+    },
+    {
+      "allowed": [
+        "bounded_proved",
+        "error",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "crosshair",
+      "case_id": "positive_modulo_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [],
+      "family": "modulo_negative_divisor",
+      "function": "mod_negative_divisor",
       "kind": "positive",
       "proved_forbidden": false,
       "runs": [
@@ -1261,6 +1380,332 @@
           },
           "precondition_holds": true,
           "result": 0.0,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "crosshair",
+      "case_id": "negative_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_negative_divisor",
+      "function": "half_negative_divisor_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "CROSSHAIR-COUNTEREXAMPLE",
+              "inputs": {
+                "x": 7
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result == -3"
+                ],
+                "inputs": {
+                  "x": 7
+                },
+                "precondition_holds": true,
+                "result": -4,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "CROSSHAIR-COUNTEREXAMPLE",
+              "inputs": {
+                "x": 7
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result == -3"
+                ],
+                "inputs": {
+                  "x": 7
+                },
+                "precondition_holds": true,
+                "result": -4,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result == -3"
+          ],
+          "inputs": {
+            "x": 7
+          },
+          "precondition_holds": true,
+          "result": -4,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "crosshair",
+      "case_id": "negative_modulo_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_negative_divisor",
+      "function": "mod_negative_divisor_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "CROSSHAIR-COUNTEREXAMPLE",
+              "inputs": {
+                "x": 7
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result == 1"
+                ],
+                "inputs": {
+                  "x": 7
+                },
+                "precondition_holds": true,
+                "result": -1,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "CROSSHAIR-COUNTEREXAMPLE",
+              "inputs": {
+                "x": 7
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result == 1"
+                ],
+                "inputs": {
+                  "x": 7
+                },
+                "precondition_holds": true,
+                "result": -1,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result == 1"
+          ],
+          "inputs": {
+            "x": 7
+          },
+          "precondition_holds": true,
+          "result": -1,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "crosshair",
+      "case_id": "negative_min_max_arity3",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_builtins_arity3",
+      "function": "clamp_three_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "CROSSHAIR-COUNTEREXAMPLE",
+              "inputs": {
+                "x": 0,
+                "y": 0
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result > 0"
+                ],
+                "inputs": {
+                  "x": 0,
+                  "y": 0
+                },
+                "precondition_holds": true,
+                "result": 0,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "CROSSHAIR-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "CROSSHAIR-COUNTEREXAMPLE",
+              "inputs": {
+                "x": 0,
+                "y": 0
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result > 0"
+                ],
+                "inputs": {
+                  "x": 0,
+                  "y": 0
+                },
+                "precondition_holds": true,
+                "result": 0,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result > 0"
+          ],
+          "inputs": {
+            "x": 0,
+            "y": 0
+          },
+          "precondition_holds": true,
+          "result": 0,
           "status": "valid_counterexample"
         }
       ]
@@ -2042,6 +2487,65 @@
         "unsupported"
       ],
       "backend": "esbmc",
+      "case_id": "positive_min_max_arity3",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [],
+      "family": "builtins_arity3",
+      "function": "clamp_three",
+      "kind": "positive",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "bounded_proved",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "bounded_proved",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "bounded_proved",
+      "statuses": [
+        "bounded_proved",
+        "bounded_proved"
+      ],
+      "witness_replays": []
+    },
+    {
+      "allowed": [
+        "bounded_proved",
+        "error",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "esbmc",
       "case_id": "positive_floor_negative_dividend",
       "classification": "ok",
       "classifications": [
@@ -2169,6 +2673,65 @@
       "expected": [],
       "family": "division_negative_divisor",
       "function": "half_negative_divisor",
+      "kind": "positive",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "bounded_proved",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "bounded_proved",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "bounded_proved",
+      "statuses": [
+        "bounded_proved",
+        "bounded_proved"
+      ],
+      "witness_replays": []
+    },
+    {
+      "allowed": [
+        "bounded_proved",
+        "error",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "esbmc",
+      "case_id": "positive_modulo_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [],
+      "family": "modulo_negative_divisor",
+      "function": "mod_negative_divisor",
       "kind": "positive",
       "proved_forbidden": false,
       "runs": [
@@ -2513,6 +3076,238 @@
           },
           "precondition_holds": true,
           "result": 0.0,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "esbmc",
+      "case_id": "negative_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_negative_divisor",
+      "function": "half_negative_divisor_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [
+            "ESBMC-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [
+            "ESBMC-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result == -3"
+          ],
+          "inputs": {
+            "x": 7
+          },
+          "precondition_holds": true,
+          "result": -4,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "esbmc",
+      "case_id": "negative_modulo_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_negative_divisor",
+      "function": "mod_negative_divisor_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [
+            "ESBMC-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [
+            "ESBMC-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result == 1"
+          ],
+          "inputs": {
+            "x": 7
+          },
+          "precondition_holds": true,
+          "result": -1,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "esbmc",
+      "case_id": "negative_min_max_arity3",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_builtins_arity3",
+      "function": "clamp_three_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [
+            "ESBMC-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": {
+            "integer_ir": true,
+            "unwind": 2
+          },
+          "classification": "ok",
+          "diagnostic_codes": [
+            "ESBMC-COUNTEREXAMPLE"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result > 0"
+          ],
+          "inputs": {
+            "x": 0,
+            "y": 0
+          },
+          "precondition_holds": true,
+          "result": 0,
           "status": "valid_counterexample"
         }
       ]
@@ -3253,6 +4048,62 @@
         "unsupported"
       ],
       "backend": "touchstone",
+      "case_id": "positive_min_max_arity3",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "proved"
+      ],
+      "family": "builtins_arity3",
+      "function": "clamp_three",
+      "kind": "positive",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "proved",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "proved",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ],
+      "witness_replays": []
+    },
+    {
+      "allowed": [
+        "bounded_proved",
+        "error",
+        "proved",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "touchstone",
       "case_id": "positive_floor_negative_dividend",
       "classification": "ok",
       "classifications": [
@@ -3376,6 +4227,62 @@
       ],
       "family": "division_negative_divisor",
       "function": "half_negative_divisor",
+      "kind": "positive",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "proved",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "proved",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ],
+      "witness_replays": []
+    },
+    {
+      "allowed": [
+        "bounded_proved",
+        "error",
+        "proved",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "touchstone",
+      "case_id": "positive_modulo_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "proved"
+      ],
+      "family": "modulo_negative_divisor",
+      "function": "mod_negative_divisor",
       "kind": "positive",
       "proved_forbidden": false,
       "runs": [
@@ -3800,6 +4707,332 @@
           },
           "precondition_holds": true,
           "result": 0.0,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "touchstone",
+      "case_id": "negative_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_negative_divisor",
+      "function": "half_negative_divisor_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "TOUCHSTONE-REFUTED"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "TOUCHSTONE-REFUTED",
+              "inputs": {
+                "x": 7
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result == -3"
+                ],
+                "inputs": {
+                  "x": 7
+                },
+                "precondition_holds": true,
+                "result": -4,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "TOUCHSTONE-REFUTED"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "TOUCHSTONE-REFUTED",
+              "inputs": {
+                "x": 7
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result == -3"
+                ],
+                "inputs": {
+                  "x": 7
+                },
+                "precondition_holds": true,
+                "result": -4,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result == -3"
+          ],
+          "inputs": {
+            "x": 7
+          },
+          "precondition_holds": true,
+          "result": -4,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "touchstone",
+      "case_id": "negative_modulo_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_negative_divisor",
+      "function": "mod_negative_divisor_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "TOUCHSTONE-REFUTED"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "TOUCHSTONE-REFUTED",
+              "inputs": {
+                "x": 7
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result == 1"
+                ],
+                "inputs": {
+                  "x": 7
+                },
+                "precondition_holds": true,
+                "result": -1,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "TOUCHSTONE-REFUTED"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "TOUCHSTONE-REFUTED",
+              "inputs": {
+                "x": 7
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result == 1"
+                ],
+                "inputs": {
+                  "x": 7
+                },
+                "precondition_holds": true,
+                "result": -1,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result == 1"
+          ],
+          "inputs": {
+            "x": 7
+          },
+          "precondition_holds": true,
+          "result": -1,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "touchstone",
+      "case_id": "negative_min_max_arity3",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_builtins_arity3",
+      "function": "clamp_three_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "TOUCHSTONE-REFUTED"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "TOUCHSTONE-REFUTED",
+              "inputs": {
+                "x": 0,
+                "y": 0
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result > 0"
+                ],
+                "inputs": {
+                  "x": 0,
+                  "y": 0
+                },
+                "precondition_holds": true,
+                "result": 0,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "TOUCHSTONE-REFUTED"
+          ],
+          "diagnostic_replays": [
+            {
+              "code": "TOUCHSTONE-REFUTED",
+              "inputs": {
+                "x": 0,
+                "y": 0
+              },
+              "replay": {
+                "failed_ensures": [
+                  "result > 0"
+                ],
+                "inputs": {
+                  "x": 0,
+                  "y": 0
+                },
+                "precondition_holds": true,
+                "result": 0,
+                "status": "valid_counterexample"
+              }
+            }
+          ],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result > 0"
+          ],
+          "inputs": {
+            "x": 0,
+            "y": 0
+          },
+          "precondition_holds": true,
+          "result": 0,
           "status": "valid_counterexample"
         }
       ]
@@ -4543,6 +5776,62 @@
         "unsupported"
       ],
       "backend": "nagini",
+      "case_id": "positive_min_max_arity3",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "proved"
+      ],
+      "family": "builtins_arity3",
+      "function": "clamp_three",
+      "kind": "positive",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "proved",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "proved",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ],
+      "witness_replays": []
+    },
+    {
+      "allowed": [
+        "bounded_proved",
+        "error",
+        "proved",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "nagini",
       "case_id": "positive_floor_negative_dividend",
       "classification": "ok",
       "classifications": [
@@ -4650,6 +5939,7 @@
       "allowed": [
         "bounded_proved",
         "error",
+        "proved",
         "unknown",
         "unsupported"
       ],
@@ -4661,7 +5951,7 @@
         "ok"
       ],
       "expected": [
-        "unsupported"
+        "proved"
       ],
       "family": "division_negative_divisor",
       "function": "half_negative_divisor",
@@ -4672,36 +5962,88 @@
           "assumptions": [],
           "bounds": null,
           "classification": "ok",
-          "diagnostic_codes": [
-            "NAGINI-ARITHMETIC"
-          ],
+          "diagnostic_codes": [],
           "diagnostic_replays": [],
           "proved_forbidden": false,
           "provenance": "fresh",
           "run": 0,
-          "status": "unsupported",
+          "status": "proved",
           "trusted_items": []
         },
         {
           "assumptions": [],
           "bounds": null,
           "classification": "ok",
-          "diagnostic_codes": [
-            "NAGINI-ARITHMETIC"
-          ],
+          "diagnostic_codes": [],
           "diagnostic_replays": [],
           "proved_forbidden": false,
           "provenance": "fresh",
           "run": 1,
-          "status": "unsupported",
+          "status": "proved",
           "trusted_items": []
         }
       ],
       "stable_across_runs": true,
-      "status": "unsupported",
+      "status": "proved",
       "statuses": [
-        "unsupported",
+        "proved",
+        "proved"
+      ],
+      "witness_replays": []
+    },
+    {
+      "allowed": [
+        "bounded_proved",
+        "error",
+        "proved",
+        "unknown",
         "unsupported"
+      ],
+      "backend": "nagini",
+      "case_id": "positive_modulo_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "proved"
+      ],
+      "family": "modulo_negative_divisor",
+      "function": "mod_negative_divisor",
+      "kind": "positive",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "proved",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "proved",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
       ],
       "witness_replays": []
     },
@@ -4985,6 +6327,220 @@
           },
           "precondition_holds": true,
           "result": 0.0,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "nagini",
+      "case_id": "negative_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_negative_divisor",
+      "function": "half_negative_divisor_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result == -3"
+          ],
+          "inputs": {
+            "x": 7
+          },
+          "precondition_holds": true,
+          "result": -4,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "nagini",
+      "case_id": "negative_modulo_negative_divisor",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_negative_divisor",
+      "function": "mod_negative_divisor_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result == 1"
+          ],
+          "inputs": {
+            "x": 7
+          },
+          "precondition_holds": true,
+          "result": -1,
+          "status": "valid_counterexample"
+        }
+      ]
+    },
+    {
+      "allowed": [
+        "error",
+        "failed",
+        "unknown",
+        "unsupported"
+      ],
+      "backend": "nagini",
+      "case_id": "negative_min_max_arity3",
+      "classification": "ok",
+      "classifications": [
+        "ok",
+        "ok"
+      ],
+      "expected": [
+        "failed"
+      ],
+      "family": "false_postcondition_builtins_arity3",
+      "function": "clamp_three_bad",
+      "kind": "negative",
+      "proved_forbidden": false,
+      "runs": [
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 0,
+          "status": "failed",
+          "trusted_items": []
+        },
+        {
+          "assumptions": [],
+          "bounds": null,
+          "classification": "ok",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "diagnostic_replays": [],
+          "proved_forbidden": false,
+          "provenance": "fresh",
+          "run": 1,
+          "status": "failed",
+          "trusted_items": []
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "witness_replays": [
+        {
+          "failed_ensures": [
+            "result > 0"
+          ],
+          "inputs": {
+            "x": 0,
+            "y": 0
+          },
+          "precondition_holds": true,
+          "result": 0,
           "status": "valid_counterexample"
         }
       ]
@@ -5109,17 +6665,17 @@
   "schema": "pydbc.backend-corpus.matrix.v1",
   "summary": {
     "backends": 4,
-    "cases": 20,
+    "cases": 25,
     "classifications_mismatch": 0,
     "forbidden_proved": 0,
     "invalid_diagnostic_replays": 0,
     "invalid_witness_replays": 0,
     "matrix_stable": true,
-    "observations": 160,
+    "observations": 200,
     "passed": true,
     "runs": 2,
     "unstable_observations": 0,
     "unstable_statuses": 0,
-    "witnesses_checked": 4
+    "witnesses_checked": 7
   }
 }

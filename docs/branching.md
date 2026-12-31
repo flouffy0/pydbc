@@ -18,13 +18,19 @@ Rulesets are versioned in `.github/rulesets/dev.json` and
 scripts/apply-github-rulesets.sh
 ```
 
-Both rulesets have an empty bypass list and enforce:
+Both rulesets enforce:
 
 - pull requests required; no direct pushes;
 - rebase-only merges and linear history; squash and merge commits are disabled;
 - deletion and force pushes blocked;
 - required status checks evaluated against the latest base branch;
 - required review threads resolved.
+
+The `main` ruleset has an empty bypass list. The `dev` ruleset grants
+bypass only to the write deploy key `pydbc-dev-sync`, whose private key is
+stored as the `PYDBC_DEV_SYNC_KEY` Actions secret, so the release workflow
+can reset `dev` to the rebased `main` release commit after a successful or
+failed release attempt; no human has bypass access.
 
 Required checks:
 
@@ -74,9 +80,14 @@ Until then, the owner exception is explicit; no bypass actors are configured.
 4. Merge the release pull request with **Rebase and merge**. No squash or
    merge commit is used.
 5. The push to `main` runs `.github/workflows/release.yml`, which builds
-   the wheel and sdist, creates annotated tag `v<version>`, publishes
-   `pydbc-contracts` to PyPI with Trusted Publishing, and creates the GitHub
-   Release with both artifacts.
+   the wheel and sdist, creates annotated tag `v<version>`, creates the
+   GitHub Release with both artifacts, publishes `pydbc-contracts` to PyPI
+   with Trusted Publishing, and then resets `dev` to the `main` release
+   commit so both branches keep linear, aligned histories.
+6. GitHub's rebase-and-merge rewrites commit SHAs; the final reset step in
+   `release.yml` is what restores `dev` to the rebased `main` history. If
+   the sync step fails, resynchronize `dev` with `main` before the next
+   release pull request.
 
 The PyPI distribution name is `pydbc-contracts` because `pydbc` is occupied
 by an unrelated legacy project; the Python import package remains `pydbc`.

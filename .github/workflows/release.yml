@@ -110,3 +110,13 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist/
+      - name: Sync dev to release commit
+        if: always() && github.ref == 'refs/heads/main'
+        env:
+          PYDBC_DEV_SYNC_KEY: ${{ secrets.PYDBC_DEV_SYNC_KEY }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$PYDBC_DEV_SYNC_KEY" > "$HOME/.ssh/pydbc_dev_sync"
+          chmod 600 "$HOME/.ssh/pydbc_dev_sync"
+          ssh-keyscan github.com >> "$HOME/.ssh/known_hosts"
+          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/pydbc_dev_sync -o IdentitiesOnly=yes"             git push --force git@github.com:flouffy0/pydbc.git "HEAD:refs/heads/dev"

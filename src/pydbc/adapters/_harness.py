@@ -38,6 +38,8 @@ class StructuralInfo:
     has_imports: bool
     structurally_total: bool
     has_division: bool = False
+    has_string: bool = False
+    has_min_max: bool = False
 
 
 def _contract_name(node: ast.expr) -> str | None:
@@ -112,6 +114,41 @@ def _replace_result_and_old(node: ast.expr, *, result_name: str, old_style: str,
     return ast.fix_missing_locations(rewritten)
 
 
+def _uses_strings(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> bool:
+    annotations = [*(arg.annotation for arg in node.args.args), node.returns]
+    if any(
+        isinstance(annotation, ast.Name) and annotation.id == "str"
+        for annotation in annotations
+        if annotation is not None
+    ):
+        return True
+    sources: list[ast.AST] = list(node.body)
+    for expression in (*requires, *ensures):
+        try:
+            sources.append(_parse_expression(expression))
+        except HarnessError:
+            continue
+    for source in sources:
+        for child in ast.walk(source):
+            if isinstance(child, ast.Constant) and isinstance(child.value, str):
+                return True
+    return False
+
+
+def _uses_min_max(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> bool:
+    sources: list[ast.AST] = list(node.body)
+    for expression in (*requires, *ensures):
+        try:
+            sources.append(_parse_expression(expression))
+        except HarnessError:
+            continue
+    for source in sources:
+        for child in ast.walk(source):
+            if isinstance(child, ast.Call) and isinstance(child.func, ast.Name) and child.func.id in {"min", "max"}:
+                return True
+    return False
+
+
 def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> StructuralInfo:
     has_float = any(
         isinstance(annotation, ast.Name) and annotation.id == "float"
@@ -142,6 +179,8 @@ def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: 
         has_imports=False,
         structurally_total=not loops and not recursive and not unknown_call,
         has_division=has_division,
+        has_string=_uses_strings(node, requires, ensures),
+        has_min_max=_uses_min_max(node, requires, ensures),
     )
 
 
@@ -297,6 +336,8 @@ def _clean_module(
         has_imports=has_imports,
         structurally_total=info.structurally_total,
         has_division=info.has_division,
+        has_string=info.has_string,
+        has_min_max=info.has_min_max,
     )
 
 

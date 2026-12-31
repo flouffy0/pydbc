@@ -1,0 +1,244 @@
+{
+  "schema": "pydbc.backend-corpus.v1",
+  "cases": [
+    {
+      "id": "positive_double",
+      "family": "baseline",
+      "function": "double",
+      "kind": "positive",
+      "path": "positive_double/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unknown"
+        ],
+        "esbmc": [
+          "bounded_proved"
+        ],
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "positive_branches",
+      "family": "branches",
+      "function": "branch",
+      "kind": "positive",
+      "path": "positive_branches/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {}
+    },
+    {
+      "id": "positive_multi_clause",
+      "family": "clauses",
+      "function": "bounded_double",
+      "kind": "positive",
+      "path": "positive_multi_clause/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {}
+    },
+    {
+      "id": "positive_old",
+      "family": "old",
+      "function": "increment",
+      "kind": "positive",
+      "path": "positive_old/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "touchstone"
+      ],
+      "expected": {}
+    },
+    {
+      "id": "positive_division",
+      "family": "division",
+      "function": "half",
+      "kind": "positive",
+      "path": "positive_division/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "touchstone",
+        "nagini"
+      ],
+      "expected": {}
+    },
+    {
+      "id": "positive_modulo",
+      "family": "modulo",
+      "function": "mod_two",
+      "kind": "positive",
+      "path": "positive_modulo/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "touchstone",
+        "nagini"
+      ],
+      "expected": {}
+    },
+    {
+      "id": "positive_float",
+      "family": "float",
+      "function": "double_float",
+      "kind": "positive",
+      "path": "positive_float/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "touchstone",
+        "nagini"
+      ],
+      "expected": {}
+    },
+    {
+      "id": "positive_string",
+      "family": "string",
+      "function": "append_b",
+      "kind": "positive",
+      "path": "positive_string/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "touchstone",
+        "nagini"
+      ],
+      "expected": {}
+    },
+    {
+      "id": "positive_bool",
+      "family": "bool",
+      "function": "identity_bool",
+      "kind": "positive",
+      "path": "positive_bool/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {}
+    },
+    {
+      "id": "positive_abs",
+      "family": "builtins",
+      "function": "absolute",
+      "kind": "positive",
+      "path": "positive_abs/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {}
+    },
+    {
+      "id": "positive_min_max",
+      "family": "builtins",
+      "function": "clamp",
+      "kind": "positive",
+      "path": "positive_min_max/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "nagini"
+      ],
+      "expected": {}
+    },
+    {
+      "id": "negative_bad",
+      "family": "false_postcondition",
+      "function": "bad",
+      "kind": "negative",
+      "path": "negative_bad/app.py",
+      "witnesses": [
+        {
+          "x": 0
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
+    },
+    {
+      "id": "negative_under",
+      "family": "false_postcondition",
+      "function": "under",
+      "kind": "negative",
+      "path": "negative_under/app.py",
+      "witnesses": [
+        {
+          "x": 1
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
+    },
+    {
+      "id": "out_of_subset_loop",
+      "family": "loop",
+      "function": "count_up",
+      "kind": "out_of_subset",
+      "path": "out_of_subset_loop/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
+    },
+    {
+      "id": "out_of_subset_import",
+      "family": "import",
+      "function": "floor_root",
+      "kind": "out_of_subset",
+      "path": "out_of_subset_import/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
+    }
+  ]
+}

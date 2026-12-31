@@ -117,6 +117,24 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
             "unsupported",
             diagnostic={"code": "NAGINI-FLOAT", "message": "float encoding is excluded from the Nagini proved subset"},
         )
+    if info.has_string:
+        return _evidence(
+            obligation,
+            "unsupported",
+            diagnostic={
+                "code": "NAGINI-STRING",
+                "message": "string encoding is excluded from the Nagini proved subset",
+            },
+        )
+    if info.has_min_max:
+        return _evidence(
+            obligation,
+            "unsupported",
+            diagnostic={
+                "code": "NAGINI-BUILTIN",
+                "message": "min/max calls are excluded from the Nagini proved subset",
+            },
+        )
     if info.has_imports:
         return _evidence(
             obligation,

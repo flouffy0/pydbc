@@ -166,12 +166,20 @@ translation helper is `src/pyprove/adapters/_harness.py`:
   integer-valued arguments into nested binary calls, and lowers `//`/`%` by
   a negative integer literal `-k` into `(-a) // k` and
   `a + k * ((-a) // k)` (including simple-name augmented assignments) in
-  bodies and contracts. Positive integer literal divisors remain accepted;
-  true division, floats, strings, zero/non-literal divisors, one-argument or
-  non-integer `min`/`max` remain explicit `unsupported` diagnostics before
-  tool invocation, because of known Python-semantics gaps (negative-divisor
-  issue 327) and solver/translation limits; imports or non-structural
-  termination return `unknown`.
+  bodies and contracts. Positive integer literal divisors remain accepted.
+  Per ADR-015, a variable `//`/`%` divisor is also accepted when it is an
+  `int`-annotated parameter, a single `@requires` comparison proves it
+  strictly positive (`y > 0`, `y >= 1`, reversed forms, or an integer
+  constant `y > c` with `c >= 0` / `y >= c` with `c >= 1`), and the
+  parameter is never rebound in the function body; the divisor expression is
+  not rewritten and Nagini's positive-divisor semantics are used under that
+  guard. True division, floats, strings, zero literals, unguarded or
+  non-positive variable divisors, rebound or non-integer parameters,
+  compound/expression divisors, one-argument or non-integer `min`/`max`
+  remain explicit `unsupported` diagnostics before tool invocation, because
+  of known Python-semantics gaps (negative-divisor issue 327) and
+  solver/translation limits; imports or non-structural termination return
+  `unknown`.
 
 A backend can be added without touching the core. Implement `describe` and
 `verify` over JSON Lines, pass `tests/conformance/`, and declare honest

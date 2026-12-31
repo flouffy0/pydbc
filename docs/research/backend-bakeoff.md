@@ -53,9 +53,12 @@ All four real adapters passed on 2026-12-31.
   integer literal divisors to exact positive-divisor expressions, lowers
   multi-argument integer `min`/`max` to nested binary calls, allows
   `old(...)`, and excludes true division, floats, strings, zero/non-literal
-  divisors and one-argument/non-integer `min`/`max`. It requires structural
-  termination and a closed environment, and reports `proved` only for that
-  narrow subset.
+  divisors and one-argument/non-integer `min`/`max`. Per ADR-015, it also
+  accepts a variable `//`/`%` divisor only when it is an `int` parameter
+  proven strictly positive by a single `@requires` comparison and never
+  rebound in the body; unguarded, non-positive, rebound, non-integer and
+  expression divisors stay excluded. It requires structural termination and a
+  closed environment, and reports `proved` only for that narrow subset.
 - PyVeriBench notes that bounded executors can mis-model Python semantics and
   treats counterexample-freedom as weaker than verified
   (https://neurips.cc/virtual/2026/171472).
@@ -86,6 +89,19 @@ and remain excluded. The fresh 25-case x 4-backend x 2-run matrix
 (200 observations through the direct CLI) recorded 0 mismatches, 0 forbidden
 `proved`, 0 replay failures and stable observations; details are in
 `docs/research/backend-corpus-matrix.md` and `docs/v0-4-coverage.md`.
+
+## Guarded variable divisor evidence (v0.6, ADR-015)
+
+Direct Nagini and Touchstone probes on 2026-12-31 showed that with
+`@requires` establishing `y > 0` or `y >= 1`, Nagini proves Python floor
+division and modulo identities for negative dividends (for example
+`x == -7` with `result * y <= x < (result + 1) * y` for `//` and
+`0 <= result < y` for `%`) and refutes false postconditions, while
+unconstrained variable division still does not verify. The adapter therefore
+accepts only syntactically guarded, non-rebound `int` parameter divisors and
+keeps all other variable divisor shapes fail-closed; the fresh 29-case real
+matrix details are in `docs/research/backend-corpus-matrix.md` and
+`docs/v0-6-coverage.md`.
 
 ## Decision
 

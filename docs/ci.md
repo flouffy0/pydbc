@@ -3,7 +3,8 @@
 This repository defines GitHub Actions workflows under `.github/workflows/`.
 The branch model is described in `docs/branching.md`: pull requests target
 `dev` for integration, and dedicated `dev -> main` pull requests are
-releases.
+releases. Rulesets live in `.github/rulesets/` and are applied with
+`scripts/apply-github-rulesets.sh`.
 
 ## Hermetic CI (`.github/workflows/ci.yml`)
 

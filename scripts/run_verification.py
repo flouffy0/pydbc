@@ -267,7 +267,7 @@ def main() -> int:
             "- mcp-transcript.jsonl",
             "- report.md",
             "",
-            "The MCP wrapper exercised the real CLI over stdio. Real proof backends were not installed; see docs/research/backend-bakeoff.md for the proved-backend fallback.",
+            "The MCP wrapper exercised the real CLI over stdio. This hermetic run uses the mock adapter for deterministic artifacts; pinned real backend evidence is in docs/research/backend-corpus-matrix.md.",
             "",
         ]
     )

@@ -58,28 +58,34 @@ def test_requires_rejects_non_string_and_empty_expressions() -> None:
 
 
 def test_runtime_import_does_not_pull_orchestrator_or_backends() -> None:
-    for name in list(sys.modules):
-        if name == "pydbc" or name.startswith("pydbc."):
+    saved = {name: module for name, module in sys.modules.items() if name == "pydbc" or name.startswith("pydbc.")}
+    try:
+        for name in list(saved):
             del sys.modules[name]
-    import pydbc
+        import pydbc
 
-    @pydbc.requires("x >= 0")
-    def probe(x: int) -> int:
-        return x
+        @pydbc.requires("x >= 0")
+        def probe(x: int) -> int:
+            return x
 
-    probe(1)
-    forbidden = (
-        "pydbc.cli",
-        "pydbc.protocol",
-        "pydbc.cache",
-        "pydbc.verify",
-        "pydbc.preflight",
-        "pydbc.rules",
-        "pydbc.adapters",
-    )
-    assert not any(name in sys.modules for name in forbidden)
-    assert not any(name.startswith("pydbc.adapters.") for name in sys.modules)
-    assert hasattr(probe, CONTRACT_ATTR)
+        probe(1)
+        forbidden = (
+            "pydbc.cli",
+            "pydbc.protocol",
+            "pydbc.cache",
+            "pydbc.verify",
+            "pydbc.preflight",
+            "pydbc.rules",
+            "pydbc.adapters",
+        )
+        assert not any(name in sys.modules for name in forbidden)
+        assert not any(name.startswith("pydbc.adapters.") for name in sys.modules)
+        assert hasattr(probe, CONTRACT_ATTR)
+    finally:
+        for name in list(sys.modules):
+            if name == "pydbc" or name.startswith("pydbc."):
+                del sys.modules[name]
+        sys.modules.update(saved)
 
 
 def test_decorator_works_under_python_optimized_mode(tmp_path: Path) -> None:

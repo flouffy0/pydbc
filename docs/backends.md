@@ -82,11 +82,12 @@ by `uv build`, or by production installs.
 
 ## Backend validation corpus
 
-`tests/fixtures/backends/corpus/` contains a deterministic corpus described by
-`corpus.json` (`pydbc.backend-corpus.v1`). Cases cover multi-return branches,
-multiple clauses, `old(...)`, integer division and modulo, floats, strings,
-booleans, pure builtins (`abs`, `min`, `max`), false postconditions, a loop
-and an import.
+`tests/fixtures/backends/corpus/` contains a deterministic 20-case corpus
+described by `corpus.json` (`pydbc.backend-corpus.v1`). Cases cover
+multi-return branches, multiple clauses, `old(...)`, integer division and
+modulo (including negative dividends and negative divisors), IEEE-754 floats,
+strings, booleans, pure builtins (`abs`, `min`, `max`), false postconditions
+for arithmetic and float contracts, a loop and an import.
 Each case records its kind, backend-specific `forbid_proved` constraints,
 optional expected statuses and CPython witness inputs for negative cases.
 
@@ -99,12 +100,17 @@ command directly. Classification is invariant-based:
   `bounded_proved`;
 - CrossHair and ESBMC can never pass with `proved`;
 - Touchstone and Nagini cannot pass with `proved` when a case forbids it
-  (for example `old(...)`, division/modulo or floats);
+  (for example strings for both adapters, or `positive_negative_divisor` for
+  Nagini);
 - a positive supported case must not report `failed`;
 - diagnostic counterexamples are parsed when the backend supplies complete
   parameter assignments and replayed against CPython source functions;
 - manifest witnesses for negative cases are always replayed in CPython and
   must satisfy the precondition and violate at least one postcondition.
+
+The pinned real matrix now covers 20 cases x 4 backends x 2 runs = 160
+observations; see `docs/v0-3-coverage.md` and ADR-010 for the evidence-gated
+scope decision.
 
 Run the hermetic stub pipeline without any real backend installed:
 
@@ -147,15 +153,22 @@ translation helper is `src/pydbc/adapters/_harness.py`:
   `proved`. Use `esbmc_ir = false` for 64-bit bitvector semantics.
 - Touchstone: emits `@require("...")`/`@ensure("...")` and runs
   `touchstone verify <harness> --func NAME --json --timeout MS`. It reports
-  `proved` only for loop-free, non-recursive, closed integer/boolean scalar
-  functions with an ensures clause and no `old(...)`; division/modulo, floats
-  and strings are excluded from the `proved` subset and return `unsupported`,
-  while imports leave the environment scope incomplete and return `unknown`.
+  `proved` only for loop-free, non-recursive, closed integer/boolean/float
+  scalar functions with an ensures clause. Per ADR-010 and the pinned 1.62.0
+  trust base, `old(...)`, exact floor division/modulo, true division and
+  IEEE-754 floats are enabled for this fragment; float proofs declare
+  `floats: ieee754`. Strings remain `unsupported` (`TOUCHSTONE-STRING`)
+  because Tool models strings only on U+0000..U+2FFFF, and imports leave the
+  environment scope incomplete and return `unknown`.
 - Nagini: emits `Requires`/`Ensures`/`Result`/`Old` and runs
   `nagini --verifier silicon <harness>`. `old(...)` maps to `Old(...)`.
-  The accepted subset excludes division/modulo, floats, strings and
-  `min`/`max` calls to avoid known Python-semantics gaps and solver stalls;
-  imports or non-structural termination return `unknown`.
+  The accepted subset allows `//`/`%` only with a positive integer literal
+  divisor and `min`/`max` only for exactly two statically integer-valued
+  arguments. True division, floats, strings, negative/zero/non-literal
+  divisors and other `min`/`max` shapes return explicit `unsupported`
+  diagnostics before tool invocation, because of known Python-semantics gaps
+  (negative-divisor issue 327) and solver stalls; imports or non-structural
+  termination return `unknown`.
 
 A backend can be added without touching the core. Implement `describe` and
 `verify` over JSON Lines, pass `tests/conformance/`, and declare honest

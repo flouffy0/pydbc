@@ -10,4 +10,5 @@
   and retirement-record validation.
 - Mock, CrossHair (falsification) and ESBMC (bounded) adapters; proved backend
   bake-off fallback.
-- Deterministic CLI verification artifacts.
+- Evidence-gated proved coverage expansion: Touchstone `old(...)`, floor/true division, modulo and IEEE-754 floats; Nagini positive-literal floor/modulo and two-argument integer `min`/`max`; 20-case backend corpus.
+- Deterministic CLI verification artifacts; the optional MCP wrapper was removed.

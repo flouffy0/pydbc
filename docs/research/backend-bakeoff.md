@@ -39,19 +39,38 @@ All four real adapters passed on 2026-12-31.
   integer mode.
 - Touchstone reports partial correctness; the adapter adds a structural
   loop-free/non-recursive/no-unknown-call termination check, requires a closed
-  environment (no remaining imports), and excludes `old(...)`,
-  division/modulo, floats and strings from the proved subset. It reports
-  `proved` only when all scope fields are complete. Its trust tier is the
-  machine-checked Rocq core plus modeled subset
+  environment (no remaining imports), and per ADR-010 enables `old(param)`,
+  exact floor division/modulo, true division and IEEE-754 floats inside the
+  documented scalar fragment. Float proofs declare `floats: ieee754`.
+  Strings remain excluded because the pinned 1.62.0 trust base models only
+  the SMT-LIB alphabet U+0000..U+2FFFF. It reports `proved` only when all
+  scope fields are complete. Its trust tier is the machine-checked Rocq core
+  for `old`, exact floor/modulo and IEEE-754 floats plus the modeled subset
   (https://github.com/CharlesCNorton/touchstone).
 - Nagini 1.3.1 had a documented soundness bug for `//`/`%` with negative
   divisors (https://github.com/marcoeilers/nagini/issues/327). The adapter
-  excludes division/modulo, floats, strings and `min`/`max` calls, requires
-  structural termination and a closed environment, and reports `proved` only
-  for that narrow subset.
+  therefore allows `//`/`%` only with a positive integer literal divisor,
+  allows `old(...)` and two-argument integer `min`/`max`, and excludes
+  true division, floats, strings and all other divisors or `min`/`max`
+  shapes. It requires structural termination and a closed environment, and
+  reports `proved` only for that narrow subset.
 - PyVeriBench notes that bounded executors can mis-model Python semantics and
   treats counterexample-freedom as weaker than verified
   (https://neurips.cc/virtual/2026/171472).
+
+## Adapter expansion evidence (v0.3, ADR-010)
+
+The v0.3 plan revalidated the narrow scopes with positive and negative probes
+against the pinned tools and a fresh 20-case x 4-backend x 2-run matrix
+(160 observations through the direct `pydbc verify` CLI). Touchstone proved
+`old(...)`, floor/modulo and float fixtures and refuted their false
+postconditions; Nagini proved positive-literal floor/modulo and two-argument
+integer `min`/`max`, refuted false contracts, and returned `unsupported`
+for negative divisors and other excluded shapes. The corpus recorded 0
+mismatches, 0 forbidden `proved` results, 0 replay failures and stable
+observations; details and timings are in
+`docs/research/backend-corpus-matrix.md` and `docs/v0-3-coverage.md`.
+Remaining exclusions stay fail-closed until a later evidence-backed change.
 
 ## Decision
 

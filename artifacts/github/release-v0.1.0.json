@@ -39,21 +39,26 @@
   },
   "pypi": {
     "distribution": "pydbc-contracts",
-    "failure": "Trusted publishing exchange failure: invalid-publisher; no corresponding publisher configured on PyPI",
-    "http_status": 404,
-    "required_pending_publisher": {
-      "environment": "pypi",
-      "owner": "flouffy0",
-      "project": "pydbc-contracts",
-      "repository": "pydbc",
-      "workflow": "release.yml"
-    },
-    "status": "blocked_pending_trusted_publisher",
+    "files": [
+      {
+        "filename": "pydbc_contracts-0.1.0-py3-none-any.whl",
+        "sha256": "1e8f27f91872175efd35488db3f3d15b4650723d17c1865fdd5ee4cf8c455d9b"
+      },
+      {
+        "filename": "pydbc_contracts-0.1.0.tar.gz",
+        "sha256": "c2061d8eead9781724a1974d1f317390514c4abeebe660ec3f17979f068e86f3"
+      }
+    ],
+    "http_status": 200,
+    "requires_dist": null,
+    "status": "published",
+    "summary": "Design-by-contract extraction and proof orchestration for typed Python",
     "version": "0.1.0"
   },
   "release_workflow_run": {
-    "conclusion": "failure",
+    "conclusion": "success",
     "id": 53009703686,
+    "job_id": 164148905823,
     "url": "https://github.com/flouffy0/pydbc/actions/runs/53009703686"
   },
   "repository": "flouffy0/pydbc",

@@ -37,7 +37,7 @@
     "targetCommitish": "dev",
     "url": "https://github.com/flouffy0/pyprove/releases/tag/v0.1.0"
   },
-  "legacy_pydbc_contracts_http_status": 404,
+  "removed_legacy_distribution_http_status": 404,
   "pypi": {
     "distribution": "pyprove",
     "files": [

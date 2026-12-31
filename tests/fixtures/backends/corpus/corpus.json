@@ -172,6 +172,23 @@
       }
     },
     {
+      "id": "positive_min_max_arity3",
+      "family": "builtins_arity3",
+      "function": "clamp_three",
+      "kind": "positive",
+      "path": "positive_min_max_arity3/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
       "id": "positive_floor_negative_dividend",
       "family": "division_negative_dividend",
       "function": "half_negative",
@@ -212,15 +229,30 @@
       "kind": "positive",
       "path": "positive_negative_divisor/app.py",
       "witnesses": [],
-      "forbid_proved": [
-        "nagini"
-      ],
+      "forbid_proved": [],
       "expected": {
         "touchstone": [
           "proved"
         ],
         "nagini": [
-          "unsupported"
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "positive_modulo_negative_divisor",
+      "family": "modulo_negative_divisor",
+      "function": "mod_negative_divisor",
+      "kind": "positive",
+      "path": "positive_modulo_negative_divisor/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
         ]
       }
     },
@@ -323,6 +355,88 @@
         ],
         "nagini": [
           "unsupported"
+        ]
+      }
+    },
+    {
+      "id": "negative_negative_divisor",
+      "family": "false_postcondition_negative_divisor",
+      "function": "half_negative_divisor_bad",
+      "kind": "negative",
+      "path": "negative_negative_divisor/app.py",
+      "witnesses": [
+        {
+          "x": 7
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
+    },
+    {
+      "id": "negative_modulo_negative_divisor",
+      "family": "false_postcondition_negative_divisor",
+      "function": "mod_negative_divisor_bad",
+      "kind": "negative",
+      "path": "negative_modulo_negative_divisor/app.py",
+      "witnesses": [
+        {
+          "x": 7
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
+    },
+    {
+      "id": "negative_min_max_arity3",
+      "family": "false_postcondition_builtins_arity3",
+      "function": "clamp_three_bad",
+      "kind": "negative",
+      "path": "negative_min_max_arity3/app.py",
+      "witnesses": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
         ]
       }
     },

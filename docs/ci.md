@@ -20,7 +20,7 @@ proof binary. The gate itself runs `uv sync --locked`, ruff format/check, ty,
 pytest, the benchmark contract test, `scripts/run_verification.py`, `uv build`
 and `scripts/check_production_install.py`. The production-install check builds
 the wheel and verifies an isolated offline venv contains only the
-`pydbc-contracts` distribution, no backend or solver distribution, and all
+`pyprove` distribution, no backend or solver distribution, and all
 five lazy adapter entry points.
 
 Required checks on pull requests to `dev` are the two matrix jobs:
@@ -55,7 +55,7 @@ Runs on pull requests targeting `main` for `opened`, `reopened`,
 `synchronize` and `edited`. It exposes two required jobs:
 
 - `source-branch`: accepts only `head_ref == dev` from the same repository
-  `flouffy0/pydbc`; fork pull requests and other head branches fail.
+  `flouffy0/pyprove`; fork pull requests and other head branches fail.
 - `release-metadata`: checks that the `pyproject.toml` version is not
   already tagged and that `CHANGELOG.md` has a heading for that version.
 
@@ -67,7 +67,7 @@ the GitHub environment `pypi` and requests `contents: write` and
 `id-token: write` only for the release job. It:
 
 1. reads `project.version` from `pyproject.toml`;
-2. builds the `pydbc-contracts` wheel and sdist with `uv build`;
+2. builds the `pyprove` wheel and sdist with `uv build`;
 3. creates annotated tag `v<version>` if absent, fails if it points to a
    different commit, and treats an existing matching tag as idempotent;
 4. creates the GitHub Release with the wheel and sdist assets if absent;
@@ -75,12 +75,12 @@ the GitHub environment `pypi` and requests `contents: write` and
    Trusted Publishing only when that version is not already on PyPI;
 6. resets `dev` to the `main` release commit after the release attempt so
    both branches stay on the same linear history; this uses the
-   `pydbc-dev-sync` deploy-key bypass on the `dev` ruleset only.
+   `pyprove-dev-sync` deploy-key bypass on the `dev` ruleset only.
 
-Trusted Publishing prerequisites on PyPI for project `pydbc-contracts`:
+Trusted Publishing prerequisites on PyPI for project `pyprove`:
 
 - owner: `flouffy0`;
-- repository: `pydbc`;
+- repository: `pyprove`;
 - workflow filename: `release.yml`;
 - environment: `pypi`.
 

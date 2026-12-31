@@ -11,6 +11,7 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
         "README.md",
         "AGENTS.md",
         "CHANGELOG.md",
+        "SECURITY.md",
         "docs/contracts.md",
         "docs/statuses.md",
         "docs/cli.md",

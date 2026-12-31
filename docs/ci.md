@@ -87,6 +87,14 @@ Trusted Publishing prerequisites on PyPI for project `pydbc-contracts`:
 No PyPI token or password secret is stored in the repository. The GitHub
 `pypi` environment is restricted to the `main` branch and release tags.
 
+## Supply-chain hardening
+
+GitHub Actions are pinned to full commit SHAs with version comments.
+`.github/dependabot.yml` monitors `uv` dependencies and GitHub Actions weekly
+against `dev`. Vulnerability alerts, Dependabot security updates, secret
+scanning, secret scanning push protection and private vulnerability reporting
+are enabled on the public repository.
+
 ## Local verification and limitations
 
 The local equivalents are:

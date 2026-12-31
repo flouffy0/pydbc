@@ -17,8 +17,8 @@ under ADR-011; the CLI is the sole verification interface.
 
 ## Real evidence (20 cases x 4 backends x 2 runs)
 
-Command: `PYDBC_TODAY=2026-12-31 uv run python scripts/run_backend_corpus.py --real`,
-executed through the direct `python -m pydbc verify` CLI (no MCP).
+Command: `PYPROVE_TODAY=2026-12-31 uv run python scripts/run_backend_corpus.py --real`,
+executed through the direct `python -m pyprove verify` CLI (no MCP).
 
 - Corpus: 20 cases, 160 observations, 0 status mismatches, 0 forbidden
   `proved`, 0 invalid witness replays, 0 invalid diagnostic replays, 0

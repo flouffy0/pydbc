@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from pydbc.status import Evidence, GuaranteeScope, Status, downgrade_status, evaluate_gate, parse_status
+from pyprove.status import Evidence, GuaranteeScope, Status, downgrade_status, evaluate_gate, parse_status
 
 SCOPE = GuaranteeScope(
     termination="proved",

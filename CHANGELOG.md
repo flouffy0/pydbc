@@ -2,9 +2,9 @@
 
 ## 0.1.0 - 2026-12-31
 
-- Initial experimental pydbc package: zero-dependency string contract
+- Initial experimental pyprove package: zero-dependency string contract
   decorators, AST-only manifest extraction, typed predicate preflight,
-  `pydbc-adapter/1` protocol, honest statuses and strict gate.
+  `pyprove-adapter/1` protocol, honest statuses and strict gate.
 - Conservative per-obligation cache with modular opt-in and benchmark harness.
 - Project rules, expiring baselines, contract anti-weakening, vacuity checks
   and retirement-record validation.
@@ -12,5 +12,5 @@
   bake-off fallback.
 - Evidence-gated proved coverage expansion: Touchstone `old(...)`, floor/true division, modulo and IEEE-754 floats; Nagini positive-literal floor/modulo and two-argument integer `min`/`max`; 20-case backend corpus.
 - Nagini source-to-source lowering for multi-argument integer min/max and negative integer literal floor/modulo divisors (ADR-012); backend corpus expanded to 25 cases.
-- Distribution metadata renamed to `pydbc-contracts` while the Python import package remains `pydbc`; deterministic CLI verification artifacts and the optional MCP wrapper removal remain in place.
+- Deterministic CLI verification artifacts under `artifacts/verification/` and SARIF output.
 - Security hardening: grammar-validated safe AST runtime contract evaluator replacing eval/function-globals access; GitHub Actions pinned to commit SHAs; Dependabot monitoring, vulnerability alerts, secret scanning push protection and private vulnerability reporting enabled.

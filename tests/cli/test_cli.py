@@ -7,7 +7,7 @@ from pathlib import Path
 from tests.conftest import run_cli, write_project
 
 SIMPLE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= x')\n"
     "def double(x: int) -> int:\n"
@@ -26,7 +26,7 @@ def test_manifest_cli_is_deterministic_json(tmp_path: Path) -> None:
     assert first_out == second_out
     assert first_err == ""
     payload = json.loads(first_out)
-    assert payload["schema"] == "pydbc.manifest.v1"
+    assert payload["schema"] == "pyprove.manifest.v1"
     assert payload["functions"][0]["id"] == "app.double"
 
 
@@ -34,7 +34,7 @@ def test_verify_cli_fresh_and_warm_cache_with_zero_adapter_spawns(tmp_path: Path
     root = write_project(tmp_path, SIMPLE)
     log = tmp_path / "adapter.log"
     fresh_code, fresh_out, fresh_err = run_cli(
-        "verify", str(root), "--fresh", "--format", "json", "--all", env={"PYDBC_MOCK_LOG": str(log)}
+        "verify", str(root), "--fresh", "--format", "json", "--all", env={"PYPROVE_MOCK_LOG": str(log)}
     )
     assert fresh_code == 0, fresh_err
     assert fresh_err == ""
@@ -45,7 +45,9 @@ def test_verify_cli_fresh_and_warm_cache_with_zero_adapter_spawns(tmp_path: Path
     lines_after_fresh = log.read_text(encoding="utf-8").splitlines()
     assert any('"method": "verify"' in line for line in lines_after_fresh)
 
-    warm_code, warm_out, _ = run_cli("verify", str(root), "--format", "json", "--all", env={"PYDBC_MOCK_LOG": str(log)})
+    warm_code, warm_out, _ = run_cli(
+        "verify", str(root), "--format", "json", "--all", env={"PYPROVE_MOCK_LOG": str(log)}
+    )
     assert warm_code == 0
     warm = json.loads(warm_out)
     assert warm["obligations"][0]["provenance"] == "cache"
@@ -77,7 +79,7 @@ def test_verify_failed_status_fails_gate_and_metadata_is_preserved(tmp_path: Pat
 
 def test_verify_bounded_and_trusted_never_pass_strict_gate(tmp_path: Path) -> None:
     source = (
-        "from pydbc import requires\n\n"
+        "from pyprove import requires\n\n"
         "@requires('x >= 0')\n"
         "def bounded(x: int) -> int:\n"
         "    return x\n\n"
@@ -126,7 +128,7 @@ def test_protocol_fault_becomes_error_evidence_and_exit_one(tmp_path: Path) -> N
     assert code == 1
     payload = json.loads(out)
     assert payload["obligations"][0]["status"] == "error"
-    assert payload["obligations"][0]["diagnostics"][0]["code"] == "PYDBC-PROTOCOL-ERROR"
+    assert payload["obligations"][0]["diagnostics"][0]["code"] == "PYPROVE-PROTOCOL-ERROR"
 
 
 def test_bad_status_token_becomes_error_evidence(tmp_path: Path) -> None:
@@ -147,7 +149,7 @@ def test_unknown_backend_is_exit_two(tmp_path: Path) -> None:
 
 
 def test_preflight_failure_is_exit_two(tmp_path: Path) -> None:
-    source = "from pydbc import requires\n\n@requires('abs(x)')\ndef bad(x: int) -> int:\n    return x\n"
+    source = "from pyprove import requires\n\n@requires('abs(x)')\ndef bad(x: int) -> int:\n    return x\n"
     root = write_project(
         tmp_path,
         source,
@@ -158,7 +160,7 @@ def test_preflight_failure_is_exit_two(tmp_path: Path) -> None:
     code, out, err = run_cli("verify", str(root), "--fresh", "--format", "json")
     assert code == 2
     assert out == ""
-    assert "PYDBC-PREFLIGHT" in err or "preflight" in err
+    assert "PYPROVE-PREFLIGHT" in err or "preflight" in err
 
 
 def test_verify_sarif_output_is_valid_and_clean(tmp_path: Path) -> None:
@@ -169,4 +171,4 @@ def test_verify_sarif_output_is_valid_and_clean(tmp_path: Path) -> None:
     payload = json.loads(out)
     assert payload["version"] == "2.1.0"
     assert payload["runs"][0]["results"]
-    assert payload["runs"][0]["tool"]["driver"]["name"] == "pydbc"
+    assert payload["runs"][0]["tool"]["driver"]["name"] == "pyprove"

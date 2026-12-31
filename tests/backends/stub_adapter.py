@@ -1,6 +1,6 @@
 """Hermetic stub adapter used to exercise the backend corpus runner.
 
-This module is not a proof backend. It only speaks pydbc-adapter/1 so the
+This module is not a proof backend. It only speaks pyprove-adapter/1 so the
 corpus pipeline, classification and CPython replay can be tested without any
 real prover installed.
 """
@@ -12,7 +12,7 @@ import json
 import sys
 from typing import Any
 
-PROTOCOL = "pydbc-adapter/1"
+PROTOCOL = "pyprove-adapter/1"
 COMPLETE_SCOPE = {
     "termination": "proved",
     "exceptions": "none",

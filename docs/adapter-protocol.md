@@ -1,4 +1,4 @@
-# Adapter protocol `pydbc-adapter/1`
+# Adapter protocol `pyprove-adapter/1`
 
 Adapters are external executables speaking UTF-8 JSON Lines on stdin/stdout.
 stdout carries protocol frames only; logs go to stderr. Adapters are stateless
@@ -8,7 +8,7 @@ evidence.
 ## describe
 
 ```json
-{"protocol":"pydbc-adapter/1","id":1,"method":"describe","params":{}}
+{"protocol":"pyprove-adapter/1","id":1,"method":"describe","params":{}}
 ```
 
 The result must contain `adapter` (`id`, `version`), a non-empty `backends`
@@ -24,7 +24,7 @@ errors. Unknown capability fields are ignored.
 
 ```json
 {
-  "protocol": "pydbc-adapter/1",
+  "protocol": "pyprove-adapter/1",
   "id": 2,
   "method": "verify",
   "params": {

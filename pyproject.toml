@@ -1,5 +1,5 @@
 [project]
-name = "pydbc-contracts"
+name = "pyprove"
 version = "0.1.0"
 description = "Design-by-contract extraction and proof orchestration for typed Python"
 readme = "README.md"
@@ -7,19 +7,19 @@ requires-python = ">=3.12"
 dependencies = []
 
 [project.scripts]
-pydbc = "pydbc.cli:main_entry"
-pydbc-adapter-mock = "pydbc.adapters.mock:main"
-pydbc-adapter-crosshair = "pydbc.adapters.crosshair:main"
-pydbc-adapter-esbmc = "pydbc.adapters.esbmc:main"
-pydbc-adapter-touchstone = "pydbc.adapters.touchstone:main"
-pydbc-adapter-nagini = "pydbc.adapters.nagini:main"
+pyprove = "pyprove.cli:main_entry"
+pyprove-adapter-mock = "pyprove.adapters.mock:main"
+pyprove-adapter-crosshair = "pyprove.adapters.crosshair:main"
+pyprove-adapter-esbmc = "pyprove.adapters.esbmc:main"
+pyprove-adapter-touchstone = "pyprove.adapters.touchstone:main"
+pyprove-adapter-nagini = "pyprove.adapters.nagini:main"
 
 [build-system]
 requires = ["uv_build>=0.11.17,<0.15.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = "pydbc"
+module-name = "pyprove"
 
 [dependency-groups]
 dev = [
@@ -42,7 +42,7 @@ ignore = ["S101", "ANN401", "E501"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN", "ARG", "S"]
 "adapters/**" = ["ANN", "S"]
-"src/pydbc/adapters/**" = ["ANN", "S"]
+"src/pyprove/adapters/**" = ["ANN", "S"]
 "benchmarks/**" = ["ANN", "S"]
 
 [tool.ruff.format]
@@ -66,7 +66,7 @@ addopts = "-ra --strict-markers --strict-config"
 xfail_strict = true
 filterwarnings = ["error"]
 
-[tool.pydbc]
+[tool.pyprove]
 backend = "mock"
-cache_dir = ".pydbc/cache"
+cache_dir = ".pyprove/cache"
 paths = ["src"]

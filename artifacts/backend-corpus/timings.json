@@ -3,7 +3,7 @@
     "backends": {
       "crosshair": {
         "adapter_command": [
-          "<repo>/.venv/bin/pydbc-adapter-crosshair"
+          "<repo>/.venv/bin/pyprove-adapter-crosshair"
         ],
         "options": {
           "crosshair_command": [
@@ -15,7 +15,7 @@
       },
       "esbmc": {
         "adapter_command": [
-          "<repo>/.venv/bin/pydbc-adapter-esbmc"
+          "<repo>/.venv/bin/pyprove-adapter-esbmc"
         ],
         "options": {
           "esbmc_command": [
@@ -27,7 +27,7 @@
       },
       "nagini": {
         "adapter_command": [
-          "<repo>/.venv/bin/pydbc-adapter-nagini"
+          "<repo>/.venv/bin/pyprove-adapter-nagini"
         ],
         "options": {
           "nagini_command": [
@@ -39,7 +39,7 @@
       },
       "touchstone": {
         "adapter_command": [
-          "<repo>/.venv/bin/pydbc-adapter-touchstone"
+          "<repo>/.venv/bin/pyprove-adapter-touchstone"
         ],
         "options": {
           "touchstone_command": [
@@ -345,7 +345,7 @@
       "case_id": "out_of_subset_loop",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct For in v0"
         }
       ],
@@ -357,7 +357,7 @@
       "case_id": "out_of_subset_import",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct Import in v0"
         }
       ],
@@ -570,7 +570,7 @@
       "case_id": "out_of_subset_loop",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct For in v0"
         }
       ],
@@ -582,7 +582,7 @@
       "case_id": "out_of_subset_import",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct Import in v0"
         }
       ],
@@ -795,7 +795,7 @@
       "case_id": "out_of_subset_loop",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct For in v0"
         }
       ],
@@ -807,7 +807,7 @@
       "case_id": "out_of_subset_import",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct Import in v0"
         }
       ],
@@ -1025,7 +1025,7 @@
       "case_id": "out_of_subset_loop",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct For in v0"
         }
       ],
@@ -1037,7 +1037,7 @@
       "case_id": "out_of_subset_import",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct Import in v0"
         }
       ],
@@ -1325,7 +1325,7 @@
       "case_id": "out_of_subset_loop",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct For in v0"
         }
       ],
@@ -1337,7 +1337,7 @@
       "case_id": "out_of_subset_import",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct Import in v0"
         }
       ],
@@ -1550,7 +1550,7 @@
       "case_id": "out_of_subset_loop",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct For in v0"
         }
       ],
@@ -1562,7 +1562,7 @@
       "case_id": "out_of_subset_import",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct Import in v0"
         }
       ],
@@ -1775,7 +1775,7 @@
       "case_id": "out_of_subset_loop",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct For in v0"
         }
       ],
@@ -1787,7 +1787,7 @@
       "case_id": "out_of_subset_import",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct Import in v0"
         }
       ],
@@ -2005,7 +2005,7 @@
       "case_id": "out_of_subset_loop",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct For in v0"
         }
       ],
@@ -2017,7 +2017,7 @@
       "case_id": "out_of_subset_import",
       "diagnostics": [
         {
-          "code": "PYDBC-UNSUPPORTED",
+          "code": "PYPROVE-UNSUPPORTED",
           "message": "unsupported construct Import in v0"
         }
       ],
@@ -2029,7 +2029,7 @@
     464.369258,
     590.354004
   ],
-  "schema": "pydbc.backend-corpus.timings.v1",
+  "schema": "pyprove.backend-corpus.timings.v1",
   "total_elapsed_seconds": 1054.723285,
   "versions": {
     "crosshair": "0.0.119",

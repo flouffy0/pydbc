@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from pydbc.contracts import ensures, requires
-from pydbc.grammar import ContractSyntaxError
-from pydbc.runtime import ContractEvaluationError, ContractViolation, check_contracts
+from pyprove.contracts import ensures, requires
+from pyprove.grammar import ContractSyntaxError
+from pyprove.runtime import ContractEvaluationError, ContractViolation, check_contracts
 
 
 def test_check_contracts_enforces_requires_and_ensures() -> None:

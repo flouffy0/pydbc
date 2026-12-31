@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydbc.extract import extract_project
-from pydbc.manifest import build_manifest
+from pyprove.extract import extract_project
+from pyprove.manifest import build_manifest
 
 
 def test_extraction_never_executes_user_code(tmp_path: Path) -> None:
@@ -11,7 +11,7 @@ def test_extraction_never_executes_user_code(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text(
         "from pathlib import Path\n"
         f"Path({str(sentinel)!r}).write_text('executed')\n"
-        "from pydbc import requires\n"
+        "from pyprove import requires\n"
         "@requires('x >= 0')\n"
         "def double(x: int) -> int:\n"
         "    return 2 * x\n",
@@ -23,11 +23,11 @@ def test_extraction_never_executes_user_code(tmp_path: Path) -> None:
     assert result.functions[0].supported is True
 
 
-def test_extraction_supports_qualified_pydbc_decorators(tmp_path: Path) -> None:
+def test_extraction_supports_qualified_pyprove_decorators(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text(
-        "import pydbc\n"
-        "@pydbc.requires('x > 0')\n"
-        "@pydbc.ensures('result >= 0')\n"
+        "import pyprove\n"
+        "@pyprove.requires('x > 0')\n"
+        "@pyprove.ensures('result >= 0')\n"
         "def positive(x: int) -> int:\n"
         "    return x\n",
         encoding="utf-8",
@@ -40,7 +40,7 @@ def test_extraction_supports_qualified_pydbc_decorators(tmp_path: Path) -> None:
 
 def test_loop_marks_function_unsupported_but_keeps_contract(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text(
-        "from pydbc import requires\n"
+        "from pyprove import requires\n"
         "@requires('x >= 0')\n"
         "def loop(x: int) -> int:\n"
         "    total = 0\n"
@@ -56,18 +56,16 @@ def test_loop_marks_function_unsupported_but_keeps_contract(tmp_path: Path) -> N
 
 def test_malformed_decorator_is_a_fail_closed_diagnostic(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text(
-        "from pydbc import requires\n@requires(123)\ndef bad(x: int) -> int:\n    return x\n",
+        "from pyprove import requires\n@requires(123)\ndef bad(x: int) -> int:\n    return x\n",
         encoding="utf-8",
     )
     result = extract_project(tmp_path)
     assert result.has_errors is True
-    assert any(diagnostic.code == "PYDBC-EXTRACT-002" for diagnostic in result.diagnostics)
+    assert any(diagnostic.code == "PYPROVE-EXTRACT-002" for diagnostic in result.diagnostics)
 
 
 def test_module_and_closure_digest_are_stable_and_sensitive(tmp_path: Path) -> None:
-    source = (
-        "from pydbc import requires\nCONST = 2\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return CONST * x\n"
-    )
+    source = "from pyprove import requires\nCONST = 2\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return CONST * x\n"
     (tmp_path / "app.py").write_text(source, encoding="utf-8")
     first = extract_project(tmp_path)
     second = extract_project(tmp_path)
@@ -84,6 +82,6 @@ def test_manifest_is_deterministic(tmp_path: Path, simple_source: str) -> None:
     manifest = build_manifest(extract_project(tmp_path))
     assert manifest.to_json() == manifest.to_json()
     data = manifest.to_dict()
-    assert data["schema"] == "pydbc.manifest.v1"
+    assert data["schema"] == "pyprove.manifest.v1"
     assert data["functions"][0]["id"] == "app.double"
     assert data["functions"][0]["contracts"][0]["contract_id"] == "app.double:requires:0"

@@ -6,15 +6,15 @@ import pytest
 from tests.conformance.conformance import check_adapter, make_project
 from tests.conftest import MOCK_ADAPTER
 
-from pydbc.errors import ProtocolError
-from pydbc.protocol import describe_adapter
+from pyprove.errors import ProtocolError
+from pyprove.protocol import describe_adapter
 
 MOCK = ("{python}", str(MOCK_ADAPTER))
 CROSSHAIR = (
     "{python}",
-    str(Path(__file__).resolve().parents[2] / "adapters" / "crosshair" / "pydbc_adapter_crosshair.py"),
+    str(Path(__file__).resolve().parents[2] / "adapters" / "crosshair" / "pyprove_adapter_crosshair.py"),
 )
-ESBMC = ("{python}", str(Path(__file__).resolve().parents[2] / "adapters" / "esbmc" / "pydbc_adapter_esbmc.py"))
+ESBMC = ("{python}", str(Path(__file__).resolve().parents[2] / "adapters" / "esbmc" / "pyprove_adapter_esbmc.py"))
 
 
 def test_mock_adapter_passes_conformance(tmp_path: Path) -> None:

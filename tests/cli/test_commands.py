@@ -6,19 +6,21 @@ from pathlib import Path
 from tests.conftest import run_cli, write_project
 
 BEFORE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= x')\n"
     "def double(x: int) -> int:\n"
     "    return 2 * x\n"
 )
-AFTER = "from pydbc import ensures, requires\n\n@ensures('result >= x')\ndef double(x: int) -> int:\n    return 2 * x\n"
+AFTER = (
+    "from pyprove import ensures, requires\n\n@ensures('result >= x')\ndef double(x: int) -> int:\n    return 2 * x\n"
+)
 
 
 def test_version_flag() -> None:
     code, out, err = run_cli("--version")
     assert code == 0
-    assert out.strip() == "pydbc 0.1.0"
+    assert out.strip() == "pyprove 0.1.0"
     assert err == ""
 
 
@@ -32,12 +34,12 @@ def test_diff_cli_reports_weakening_and_honors_approval(tmp_path: Path) -> None:
     assert code == 1
     payload = json.loads(out)
     assert payload["ok"] is False
-    assert payload["weakening"][0]["code"] == "PYDBC-CONTRACT-WEAKENED"
+    assert payload["weakening"][0]["code"] == "PYPROVE-CONTRACT-WEAKENED"
     approvals = tmp_path / "approvals.json"
     approvals.write_text(
         json.dumps(
             {
-                "schema": "pydbc.approvals.v1",
+                "schema": "pyprove.approvals.v1",
                 "approvals": [{"function_id": "app.double", "owner": "alice", "reason": "reviewed"}],
             }
         ),
@@ -49,9 +51,9 @@ def test_diff_cli_reports_weakening_and_honors_approval(tmp_path: Path) -> None:
 
 
 def test_manifest_malformed_contract_exits_two(tmp_path: Path) -> None:
-    source = "from pydbc import requires\n\n@requires(123)\ndef bad(x: int) -> int:\n    return x\n"
+    source = "from pyprove import requires\n\n@requires(123)\ndef bad(x: int) -> int:\n    return x\n"
     root = write_project(tmp_path, source)
     code, out, err = run_cli("manifest", str(root), "--format", "json")
     assert code == 2
     assert out == ""
-    assert "PYDBC-EXTRACT-002" in err
+    assert "PYPROVE-EXTRACT-002" in err

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pydbc.invalid/schemas/cache-entry.schema.json",
-  "title": "pydbc.cache-entry.v1",
+  "$id": "https://pyprove.invalid/schemas/cache-entry.schema.json",
+  "title": "pyprove.cache-entry.v1",
   "type": "object",
   "required": [
     "schema",
@@ -12,10 +12,10 @@
   ],
   "properties": {
     "schema": {
-      "const": "pydbc.cache-entry.v1"
+      "const": "pyprove.cache-entry.v1"
     },
     "key_schema": {
-      "const": "pydbc.cache-key.v1"
+      "const": "pyprove.cache-key.v1"
     },
     "key": {
       "type": "string",

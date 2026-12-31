@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pydbc.invalid/schemas/baseline.schema.json",
-  "title": "pydbc.baseline.v1",
+  "$id": "https://pyprove.invalid/schemas/baseline.schema.json",
+  "title": "pyprove.baseline.v1",
   "type": "object",
   "required": [
     "schema",
@@ -9,7 +9,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "pydbc.baseline.v1"
+      "const": "pyprove.baseline.v1"
     },
     "entries": {
       "type": "array",

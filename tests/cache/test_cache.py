@@ -5,16 +5,16 @@ from pathlib import Path
 
 from tests.conftest import MOCK_ADAPTER, write_project
 
-from pydbc.cache import CacheStore
-from pydbc.extract import extract_project
-from pydbc.key import build_cache_key
-from pydbc.manifest import build_manifest
-from pydbc.protocol import describe_adapter
-from pydbc.status import Evidence, Status
-from pydbc.verify import VerifyOptions, run_verify
+from pyprove.cache import CacheStore
+from pyprove.extract import extract_project
+from pyprove.key import build_cache_key
+from pyprove.manifest import build_manifest
+from pyprove.protocol import describe_adapter
+from pyprove.status import Evidence, Status
+from pyprove.verify import VerifyOptions, run_verify
 
 TWO = (
-    "from pydbc import requires\n\n"
+    "from pyprove import requires\n\n"
     "@requires('x >= 0')\n"
     "def double(x: int) -> int:\n"
     "    return 2 * x\n\n"
@@ -60,7 +60,8 @@ def test_cache_store_rejects_legacy_schema_and_does_not_store_error(tmp_path: Pa
     path = tmp_path / "cache" / "entries" / filename[:2] / f"{filename}.json"
     path.parent.mkdir(parents=True)
     path.write_text(
-        json.dumps({"schema": "pydbc.cache-entry.v0", "key_schema": "pydbc.cache-key.v0", "key": key}), encoding="utf-8"
+        json.dumps({"schema": "pyprove.cache-entry.v0", "key_schema": "pyprove.cache-key.v0", "key": key}),
+        encoding="utf-8",
     )
     assert store.read_entry(key) is None
     assert store.write_entry("sha256:" + "c" * 64, _evidence(Status.ERROR)) is False
@@ -192,9 +193,9 @@ def test_verify_fresh_and_no_cache_bypass_reads(tmp_path: Path) -> None:
 def test_verify_corrupt_or_legacy_cache_entry_is_miss(tmp_path: Path) -> None:
     root = write_project(tmp_path, TWO)
     assert run_verify(VerifyOptions(root=root, fresh=True)).passed is True
-    for cache_entry in (root / ".pydbc" / "cache" / "entries").rglob("*.json"):
+    for cache_entry in (root / ".pyprove" / "cache" / "entries").rglob("*.json"):
         cache_entry.write_text(
-            json.dumps({"schema": "pydbc.cache-entry.v0", "key_schema": "pydbc.cache-key.v0"}), encoding="utf-8"
+            json.dumps({"schema": "pyprove.cache-entry.v0", "key_schema": "pyprove.cache-key.v0"}), encoding="utf-8"
         )
     result = run_verify(VerifyOptions(root=root))
     assert result.adapter_spawns == 1
@@ -211,7 +212,7 @@ def test_verify_options_change_invalidates_cache(tmp_path: Path) -> None:
 
 def test_verify_unsupported_extracted_function_is_reported_without_claiming_proved(tmp_path: Path) -> None:
     source = (
-        "from pydbc import requires\n\n"
+        "from pyprove import requires\n\n"
         "@requires('x >= 0')\n"
         "def loop(x: int) -> int:\n"
         "    total = 0\n"

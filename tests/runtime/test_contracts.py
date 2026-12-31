@@ -8,7 +8,7 @@ from typing import Any, cast
 
 import pytest
 
-from pydbc.contracts import CONTRACT_ATTR, ensures, get_contracts, requires
+from pyprove.contracts import CONTRACT_ATTR, ensures, get_contracts, requires
 
 
 def test_decorator_returns_the_original_function_object() -> None:
@@ -58,32 +58,32 @@ def test_requires_rejects_non_string_and_empty_expressions() -> None:
 
 
 def test_runtime_import_does_not_pull_orchestrator_or_backends() -> None:
-    saved = {name: module for name, module in sys.modules.items() if name == "pydbc" or name.startswith("pydbc.")}
+    saved = {name: module for name, module in sys.modules.items() if name == "pyprove" or name.startswith("pyprove.")}
     try:
         for name in list(saved):
             del sys.modules[name]
-        import pydbc
+        import pyprove
 
-        @pydbc.requires("x >= 0")
+        @pyprove.requires("x >= 0")
         def probe(x: int) -> int:
             return x
 
         probe(1)
         forbidden = (
-            "pydbc.cli",
-            "pydbc.protocol",
-            "pydbc.cache",
-            "pydbc.verify",
-            "pydbc.preflight",
-            "pydbc.rules",
-            "pydbc.adapters",
+            "pyprove.cli",
+            "pyprove.protocol",
+            "pyprove.cache",
+            "pyprove.verify",
+            "pyprove.preflight",
+            "pyprove.rules",
+            "pyprove.adapters",
         )
         assert not any(name in sys.modules for name in forbidden)
-        assert not any(name.startswith("pydbc.adapters.") for name in sys.modules)
+        assert not any(name.startswith("pyprove.adapters.") for name in sys.modules)
         assert hasattr(probe, CONTRACT_ATTR)
     finally:
         for name in list(sys.modules):
-            if name == "pydbc" or name.startswith("pydbc."):
+            if name == "pyprove" or name.startswith("pyprove."):
                 del sys.modules[name]
         sys.modules.update(saved)
 
@@ -91,12 +91,12 @@ def test_runtime_import_does_not_pull_orchestrator_or_backends() -> None:
 def test_decorator_works_under_python_optimized_mode(tmp_path: Path) -> None:
     script = tmp_path / "probe.py"
     script.write_text(
-        "from pydbc import requires\n"
+        "from pyprove import requires\n"
         "@requires('x >= 0')\n"
         "def double(x: int) -> int:\n"
         "    return 2 * x\n"
         "assert double(3) == 6\n"
-        "print(double.__pydbc_contracts__.clauses[0].expression)\n",
+        "print(double.__pyprove__.clauses[0].expression)\n",
         encoding="utf-8",
     )
     completed = subprocess.run([sys.executable, "-O", str(script)], text=True, capture_output=True, check=False)

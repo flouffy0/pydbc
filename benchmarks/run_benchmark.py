@@ -8,14 +8,14 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydbc.verify import VerifyOptions, run_verify
+from pyprove.verify import VerifyOptions, run_verify
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-ADAPTER = REPO_ROOT / "adapters" / "mock" / "pydbc_adapter_mock.py"
+ADAPTER = REPO_ROOT / "adapters" / "mock" / "pyprove_adapter_mock.py"
 RESULTS = REPO_ROOT / "benchmarks" / "results" / "cache-benchmark.md"
 
 TWO = (
-    "from pydbc import requires\n\n"
+    "from pyprove import requires\n\n"
     "@requires('x >= 0')\n"
     "def double(x: int) -> int:\n"
     "    return 2 * x\n\n"
@@ -42,15 +42,15 @@ def make_fixture(root: Path, *, modular: bool = False, failed: bool = False) -> 
     (root / "app.py").write_text(TWO, encoding="utf-8")
     command = ["{python}", str(ADAPTER), *(["--modular"] if modular else [])]
     lines = [
-        "[tool.pydbc]",
+        "[tool.pyprove]",
         'backend = "mock"',
-        'cache_dir = ".pydbc/cache"',
+        'cache_dir = ".pyprove/cache"',
         "preflight = false",
         'paths = ["."]',
     ]
     if failed:
         lines.append(f"options = {_toml_value({'status_map': {'app.double': 'failed'}})}")
-    lines += ["", "[tool.pydbc.backends.mock]", f"command = {_toml_value(command)}"]
+    lines += ["", "[tool.pyprove.backends.mock]", f"command = {_toml_value(command)}"]
     (root / "pyproject.toml").write_text("\n".join(lines), encoding="utf-8")
     return root
 
@@ -68,7 +68,7 @@ class BenchmarkRecord:
 
 def run_benchmark() -> tuple[BenchmarkRecord, ...]:
     records: list[BenchmarkRecord] = []
-    with tempfile.TemporaryDirectory(prefix="pydbc-bench-") as raw:
+    with tempfile.TemporaryDirectory(prefix="pyprove-bench-") as raw:
         base = Path(raw)
         cold_root = make_fixture(base / "cold")
         started = time.perf_counter()
@@ -170,7 +170,7 @@ def run_benchmark() -> tuple[BenchmarkRecord, ...]:
 
         corrupt_root = make_fixture(base / "corrupt")
         assert run_verify(VerifyOptions(root=corrupt_root, fresh=True)).passed is True
-        for entry in (corrupt_root / ".pydbc" / "cache" / "entries").rglob("*.json"):
+        for entry in (corrupt_root / ".pyprove" / "cache" / "entries").rglob("*.json"):
             entry.write_text("{broken", encoding="utf-8")
         started = time.perf_counter()
         corrupt = run_verify(VerifyOptions(root=corrupt_root, all=True))

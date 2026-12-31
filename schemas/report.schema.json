@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pydbc.invalid/schemas/report.schema.json",
-  "title": "pydbc.report.v1",
+  "$id": "https://pyprove.invalid/schemas/report.schema.json",
+  "title": "pyprove.report.v1",
   "type": "object",
   "required": [
     "schema",
@@ -16,7 +16,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "pydbc.report.v1"
+      "const": "pyprove.report.v1"
     },
     "view": {
       "enum": [

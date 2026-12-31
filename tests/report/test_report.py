@@ -5,10 +5,10 @@ from pathlib import Path
 
 from tests.conftest import write_project
 
-from pydbc.report import build_report_dict, render_human, render_json, render_sarif
-from pydbc.verify import VerifyOptions, run_verify
+from pyprove.report import build_report_dict, render_human, render_json, render_sarif
+from pyprove.verify import VerifyOptions, run_verify
 
-SOURCE = "from pydbc import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+SOURCE = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
 
 
 def test_json_report_shape_is_deterministic_and_has_all_status_counts(tmp_path: Path) -> None:
@@ -18,7 +18,7 @@ def test_json_report_shape_is_deterministic_and_has_all_status_counts(tmp_path: 
     second = render_json(result, view="all")
     assert first == second
     payload = json.loads(first)
-    assert payload["schema"] == "pydbc.report.v1"
+    assert payload["schema"] == "pyprove.report.v1"
     assert set(payload["summary"]["counts"]) == {
         "proved",
         "bounded_proved",

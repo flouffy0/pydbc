@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproducible local gate for pydbc.
+# Reproducible local gate for pyprove.
 # Base mode is hermetic: no real proof backend is downloaded or exercised.
 # --real-backends additionally checks the pinned development tools and runs
 # the real smoke test and backend corpus (never used by production installs).

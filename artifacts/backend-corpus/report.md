@@ -1,7 +1,7 @@
 # Backend corpus report
 
 - Mode: real
-- Corpus: pydbc.backend-corpus.v1 (25 cases)
+- Corpus: pyprove.backend-corpus.v1 (25 cases)
 - Backends: crosshair, esbmc, touchstone, nagini
 - Runs per case: 2
 - Environment: PYTHONHASHSEED=0, TZ=UTC, LC_ALL=C.UTF-8, Python 3.13.13

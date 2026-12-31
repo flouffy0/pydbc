@@ -8,12 +8,12 @@ CI proof gates must use `--fresh` or independently rechecked certificates.
 
 ## Layout and schemas
 
-- Default directory: `.pydbc/cache`, overridden by `--cache-dir`,
-  `PYDBC_CACHE_DIR`, or `[tool.pydbc].cache_dir`.
+- Default directory: `.pyprove/cache`, overridden by `--cache-dir`,
+  `PYPROVE_CACHE_DIR`, or `[tool.pyprove].cache_dir`.
 - Entries: `entries/<first-two-hex>/<hex>.json`, schema
-  `pydbc.cache-entry.v1`, key schema `pydbc.cache-key.v1`.
+  `pyprove.cache-entry.v1`, key schema `pyprove.cache-key.v1`.
 - Adapter descriptors: `adapters/<fingerprint>.json`, schema
-  `pydbc.adapter-descriptor.v1`, keyed by the expanded adapter command and the
+  `pyprove.adapter-descriptor.v1`, keyed by the expanded adapter command and the
   content hashes of local adapter files.
 - Writes use a same-directory temporary file and atomic rename.
 - Corrupt, partial, unreadable, mismatched, legacy or wrong-schema entries are
@@ -25,7 +25,7 @@ Each key is SHA-256 over canonical JSON containing:
 
 - obligation: obligation id, contract ids, bundle digest, item path, signature
   and item kind;
-- implementation: function AST digest excluding pydbc decorators, plus either
+- implementation: function AST digest excluding pyprove decorators, plus either
   the conservative closure digest (all scanned project Python files plus
   `pyproject.toml` and `uv.lock`) or, when the adapter declares
   `modular_callee_contracts: true` and extraction proved the project is

@@ -58,6 +58,31 @@ Runs on pull requests targeting `main` for `opened`, `reopened`,
 - `release-metadata`: checks that the `pyproject.toml` version is not
   already tagged and that `CHANGELOG.md` has a heading for that version.
 
+## Release workflow (`.github/workflows/release.yml`)
+
+Runs on pushes to `main` after a dedicated `dev -> main` release pull request
+is rebase-merged, plus manual `workflow_dispatch` on `main`. The job uses
+the GitHub environment `pypi` and requests `contents: write` and
+`id-token: write` only for the release job. It:
+
+1. reads `project.version` from `pyproject.toml`;
+2. builds the `pydbc-contracts` wheel and sdist with `uv build`;
+3. creates annotated tag `v<version>` if absent, fails if it points to a
+   different commit, and treats an existing matching tag as idempotent;
+4. publishes to PyPI with `pypa/gh-action-pypi-publish@release/v1` and
+   Trusted Publishing only when that version is not already on PyPI;
+5. creates the GitHub Release with the wheel and sdist assets if absent.
+
+Trusted Publishing prerequisites on PyPI for project `pydbc-contracts`:
+
+- owner: `flouffy0`;
+- repository: `pydbc`;
+- workflow filename: `release.yml`;
+- environment: `pypi`.
+
+No PyPI token or password secret is stored in the repository. The GitHub
+`pypi` environment is restricted to the `main` branch and release tags.
+
 ## Local verification and limitations
 
 The local equivalents are:

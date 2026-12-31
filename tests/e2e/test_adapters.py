@@ -17,7 +17,7 @@ from pydbc.protocol import (
 )
 from pydbc.status import Evidence
 
-SOURCE = "from pydbc import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+SOURCE = "from pydbc import ensures, requires\n\n@requires('x >= 0')\n@ensures('result >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
 ROOT = Path(__file__).resolve().parents[2]
 CROSSHAIR = ("{python}", str(ROOT / "adapters" / "crosshair" / "pydbc_adapter_crosshair.py"))
 ESBMC = ("{python}", str(ROOT / "adapters" / "esbmc" / "pydbc_adapter_esbmc.py"))
@@ -60,7 +60,7 @@ def test_esbmc_success_is_bounded_with_explicit_bounds(tmp_path: Path) -> None:
         tmp_path, ESBMC, {"esbmc_command": ["{python}", str(tool)], "unwind": 4}
     )
     assert evidences[0].status.value == "bounded_proved"
-    assert evidences[0].bounds == {"unwind": 4}
+    assert evidences[0].bounds == {"unwind": 4, "integer_ir": True}
     assert evidences[0].status.value != "proved"
 
 

@@ -44,9 +44,13 @@ command = ["{python}", "adapters/mock/pydbc_adapter_mock.py"]
 ```
 
 The mock adapter is a conformance fixture, not a real proof engine. The
-CrossHair adapter is a falsifier and never returns `proved`; the ESBMC adapter
-is bounded and returns `bounded_proved`; a proved backend must pass the backend
-bake-off documented in `docs/research/backend-bakeoff.md`.
+CrossHair adapter is a falsifier and never returns `proved`; ESBMC is bounded
+and returns `bounded_proved`; Touchstone and Nagini are narrow `proved`
+adapters with explicit scope exclusions. Production installs of `pydbc` carry
+zero backend dependencies: users configure only the backends they choose.
+Development installs test all four real backends with
+`scripts/install-dev-backends.sh` and `scripts/run_real_backends.py`; see
+`docs/backends.md` and `docs/research/backend-bakeoff.md`.
 
 ## Documentation
 

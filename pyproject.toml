@@ -16,8 +16,10 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "crosshair-tool>=0.0.119",
     "pytest>=8",
     "ruff>=0.14",
+    "touchstone-prover>=1.62.0",
     "ty>=0.0.1",
 ]
 
@@ -43,7 +45,7 @@ line-ending = "lf"
 [tool.ty.environment]
 python-version = "3.13"
 root = ["src", "tests"]
-extra-paths = ["."]
+extra-paths = [".", "adapters"]
 
 [tool.ty.rules]
 possibly-unresolved-reference = "error"

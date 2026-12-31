@@ -1,46 +1,62 @@
-# Backend bake-off decision (2026-12-31)
+# Backend bake-off report (2026-12-31)
 
-## Environment
+## Environment and pinned versions
 
-The implementation environment had Python 3.13.13 and uv; no `crosshair`,
-`esbmc`, `nagini`, `touchstone`, `z3` or `cvc5` executables were installed.
-No real backend could be executed here, so no real backend is claimed as
-validated and no `proved` adapter is shipped.
+- Host: Arch Linux x86_64, Python 3.13.13, uv 0.11.17.
+- CrossHair 0.0.119 (`crosshair-tool` dev dependency, z3-solver 4.16.0.0).
+- Touchstone 1.62.0 (`touchstone-prover` dev dependency, z3-solver 4.16.0, cvc5 1.3.4).
+- ESBMC 9.0.2 Linux x86_64 release archive (built-in Z3, Bitwuzla, Boolector, CVC5), installed to `~/.local/opt/esbmc`, symlink `~/.local/bin/esbmc`.
+- Nagini 1.3.1 installed as an isolated `uv tool` (Python 3.13, JPype 1.7.1, z3-solver 4.8.7.0, Java 27 runtime). It is isolated because its pinned Z3 conflicts with Touchstone's Z3.
 
-## Research evidence
+## Real fixture result
 
-- CrossHair is a concolic falsifier, not a prover; its documentation states
-  that absence of a counterexample does not guarantee a property, and symbolic
-  float modelling has produced false counterexamples
-  (https://crosshair.readthedocs.io/en/latest/limitations.html,
-  https://github.com/pschanely/CrossHair/issues/455).
-- Nagini is a deductive verifier for a statically typed Python subset with
-  body annotations and loop invariants; version 1.3.1 had a soundness bug for
-  `//`/`%` with negative divisors
-  (https://github.com/marcoeilers/nagini/issues/327).
-- ESBMC-Python is bounded by default and uses 64-bit bitvectors for `int`
-  unless `--ir`/`--ir-ieee` are used; string, dynamic typing and native-library
-  models are partial (https://esbmc.github.io/docs/python/limitations).
-- Touchstone reports `PROVED`/`REFUTED`/`UNKNOWN` for a subset and has a
-  machine-checked core, but its own todo says the symbolic executor is not yet
-  covered by that core (https://github.com/CharlesCNorton/touchstone).
-- VeriPy is a 2026 research prototype; its assurance argument says the complete
-  Python-to-model correspondence has not been mechanized
-  (https://astrio-labs.github.io/veripy/reference/assurance-argument/).
+Source: `double(x)` with `@requires("x >= 0")` and
+`@ensures("result >= x")`, plus `bad(x)` with the false postcondition
+`result > x`. Command: `uv run python scripts/run_real_backends.py`, 2026-12-31.
+
+| Backend | `double` | `bad` | Notes |
+| --- | --- | --- | --- |
+| crosshair | `unknown` | `failed` (counterexample, e.g. `when calling bad(0)`) | Falsifier only; clean exit is not proof |
+| esbmc | `bounded_proved` (unwind 2, `--ir --ir-ieee`) | `failed` | Bounded verification, never `proved`; integer/real mode is an over-approximation |
+| touchstone | `proved` | `failed` (counterexample `x=0`) | Corroborated by z3 + cvc5; harness uses `@require`/`@ensure` |
+| nagini | `proved` | `failed` (postcondition may not hold) | Silicon backend, 12-15 s for the simple fixture |
+
+The script exits 0 only when all four status maps match; missing tools exit 2.
+All four real adapters passed on 2026-12-31.
+
+## Soundness boundaries recorded in the adapters
+
+- CrossHair is a concolic falsifier; its documentation states that absence of a
+  counterexample does not guarantee a property
+  (https://crosshair.readthedocs.io/en/latest/limitations.html), and its
+  symbolic float model has produced false counterexamples
+  (https://github.com/pschanely/CrossHair/issues/455). Adapter proof strength
+  is `none`.
+- ESBMC-Python is bounded by default and uses 64-bit bitvectors unless
+  `--ir`/`--ir-ieee`; string and dynamic typing models are partial
+  (https://esbmc.github.io/docs/python/limitations). Adapter proof strength is
+  `bounded`, scope remains incomplete, and `bounds` records the unwind and
+  integer mode.
+- Touchstone reports partial correctness; the adapter adds a structural
+  loop-free/non-recursive/no-unknown-call termination check, requires a closed
+  environment (no remaining imports), and does not accept `old(...)` in the
+  proved subset. It reports `proved` only when all scope fields are complete.
+  Its trust tier is the machine-checked Rocq core plus modeled subset
+  (https://github.com/CharlesCNorton/touchstone).
+- Nagini 1.3.1 had a documented soundness bug for `//`/`%` with negative
+  divisors (https://github.com/marcoeilers/nagini/issues/327). The adapter
+  excludes division/modulo and floats, requires structural termination and a
+  closed environment, and reports `proved` only for that narrow subset.
 - PyVeriBench notes that bounded executors can mis-model Python semantics and
-  replayed counterexamples before counting them, and treats
-  counterexample-freedom as weaker than verified
+  treats counterexample-freedom as weaker than verified
   (https://neurips.cc/virtual/2026/171472).
 
 ## Decision
 
-1. Accept the CrossHair adapter only as falsification (`proof_strength:
-   none`); a clean exit maps to `unknown`, never `proved`.
-2. Accept the ESBMC adapter only as bounded (`proof_strength: bounded`); it
-   reports `bounded_proved` with explicit bounds and an incomplete scope.
-3. **Fallback for the proved backend:** ship no real `proved` adapter in this
-   iteration. The core, mock adapter, status/gate, cache, rules and protocol
-   are exercised without claiming a real proof. Implementing Nagini, Touchstone
-   or a translated ESBMC proved fragment requires a later pinned bake-off with
-   real executables and differential CPython evidence; until then `pydbc`
-   reports `unsupported`, `unknown` or `bounded_proved` honestly.
+- Ship CrossHair as falsification only.
+- Ship ESBMC as bounded only.
+- Ship Touchstone and Nagini as narrow `proved` adapters with explicit
+  exclusions and complete-scope enforcement in the adapter.
+- Keep the mock adapter for deterministic protocol/cache/rule tests.
+- Production installs install none of these; all are development/test tools
+  selected by the user through `[tool.pydbc.backends.*]`.

@@ -37,6 +37,18 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
         assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
 
 
+def test_production_package_has_no_backend_dependencies() -> None:
+    import tomllib
+
+    project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert project["project"]["dependencies"] == []
+    dev = project["dependency-groups"]["dev"]
+    assert any(item.startswith("crosshair-tool") for item in dev)
+    assert any(item.startswith("touchstone-prover") for item in dev)
+    assert (REPO_ROOT / "scripts" / "install-dev-backends.sh").is_file()
+    assert (REPO_ROOT / "scripts" / "run_real_backends.py").is_file()
+
+
 def test_source_is_ascii() -> None:
     for directory in ("src", "adapters", "scripts", "tests", "benchmarks"):
         for path in (REPO_ROOT / directory).rglob("*.py"):

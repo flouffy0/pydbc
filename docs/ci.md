@@ -70,9 +70,9 @@ the GitHub environment `pypi` and requests `contents: write` and
 2. builds the `pydbc-contracts` wheel and sdist with `uv build`;
 3. creates annotated tag `v<version>` if absent, fails if it points to a
    different commit, and treats an existing matching tag as idempotent;
-4. publishes to PyPI with `pypa/gh-action-pypi-publish@release/v1` and
-   Trusted Publishing only when that version is not already on PyPI;
-5. creates the GitHub Release with the wheel and sdist assets if absent.
+4. creates the GitHub Release with the wheel and sdist assets if absent;
+5. publishes to PyPI with `pypa/gh-action-pypi-publish@release/v1` and
+   Trusted Publishing only when that version is not already on PyPI.
 
 Trusted Publishing prerequisites on PyPI for project `pydbc-contracts`:
 

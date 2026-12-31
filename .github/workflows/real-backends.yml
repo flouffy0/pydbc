@@ -1,6 +1,8 @@
 name: real-backends
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "0 3 * * 1"
@@ -10,7 +12,8 @@ permissions:
 
 jobs:
   real-backends:
-    name: pinned real backends (opt-in)
+    name: real-backends
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

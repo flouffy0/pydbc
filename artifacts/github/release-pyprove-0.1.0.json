@@ -1,0 +1,68 @@
+{
+  "github_release": {
+    "assets": [
+      {
+        "apiUrl": "https://api.github.com/repos/flouffy0/pyprove/releases/assets/980395234",
+        "contentType": "application/octet-stream",
+        "createdAt": "2026-12-31T21:51:11Z",
+        "digest": "sha256:8176ca756705505147be0eb6fab5efce9a65be10f1dbd1ea7349bc63587d9105",
+        "downloadCount": 0,
+        "id": "RA_kwDOWpV94c46b6Ti",
+        "label": "",
+        "name": "pyprove-0.1.0-py3-none-any.whl",
+        "size": 63962,
+        "state": "uploaded",
+        "updatedAt": "2026-12-31T21:51:12Z",
+        "url": "https://github.com/flouffy0/pyprove/releases/download/v0.1.0/pyprove-0.1.0-py3-none-any.whl"
+      },
+      {
+        "apiUrl": "https://api.github.com/repos/flouffy0/pyprove/releases/assets/980395233",
+        "contentType": "application/x-gtar",
+        "createdAt": "2026-12-31T21:51:11Z",
+        "digest": "sha256:d3a6d8f0edadf27195fbdbc3e7f2fbd61a1ba2f3cbbe6d7496c1c13106c63a9b",
+        "downloadCount": 0,
+        "id": "RA_kwDOWpV94c46b6Th",
+        "label": "",
+        "name": "pyprove-0.1.0.tar.gz",
+        "size": 44417,
+        "state": "uploaded",
+        "updatedAt": "2026-12-31T21:51:11Z",
+        "url": "https://github.com/flouffy0/pyprove/releases/download/v0.1.0/pyprove-0.1.0.tar.gz"
+      }
+    ],
+    "isDraft": false,
+    "isPrerelease": false,
+    "publishedAt": "2026-12-31T21:51:12Z",
+    "tagName": "v0.1.0",
+    "targetCommitish": "dev",
+    "url": "https://github.com/flouffy0/pyprove/releases/tag/v0.1.0"
+  },
+  "legacy_pydbc_contracts_http_status": 404,
+  "pypi": {
+    "distribution": "pyprove",
+    "files": [
+      {
+        "filename": "pyprove-0.1.0-py3-none-any.whl",
+        "sha256": "8176ca756705505147be0eb6fab5efce9a65be10f1dbd1ea7349bc63587d9105"
+      },
+      {
+        "filename": "pyprove-0.1.0.tar.gz",
+        "sha256": "d3a6d8f0edadf27195fbdbc3e7f2fbd61a1ba2f3cbbe6d7496c1c13106c63a9b"
+      }
+    ],
+    "http_status": 200,
+    "requires_dist": null,
+    "status": "published",
+    "summary": "Design-by-contract extraction and proof orchestration for typed Python",
+    "version": "0.1.0"
+  },
+  "release_workflow_run": {
+    "conclusion": "success",
+    "id": 53043960967,
+    "job_id": 164249929539,
+    "url": "https://github.com/flouffy0/pyprove/actions/runs/53043960967"
+  },
+  "repository": "flouffy0/pyprove",
+  "tag": "v0.1.0",
+  "version": "0.1.0"
+}

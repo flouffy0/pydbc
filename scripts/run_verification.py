@@ -11,11 +11,11 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = REPO_ROOT / "artifacts" / "verification"
-ADAPTER = REPO_ROOT / "adapters" / "mock" / "pydbc_adapter_mock.py"
+ADAPTER = REPO_ROOT / "adapters" / "mock" / "pyprove_adapter_mock.py"
 TODAY = "2026-12-31"
 
 SIMPLE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= x')\n"
     "def double(x: int) -> int:\n"
@@ -25,7 +25,7 @@ SIMPLE = (
     "    return x * x\n"
 )
 
-TWO_LINES = "from pydbc import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+TWO_LINES = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
 
 
 def _toml_value(value: object) -> str:
@@ -53,16 +53,16 @@ def write_project(
     (root / "app.py").write_text(source, encoding="utf-8")
     command = ["{python}", str(ADAPTER), "--modular"]
     lines = [
-        "[tool.pydbc]",
+        "[tool.pyprove]",
         'backend = "mock"',
-        'cache_dir = ".pydbc/cache"',
+        'cache_dir = ".pyprove/cache"',
         f"preflight = {_toml_value(preflight)}",
         'paths = ["."]',
         f"options = {_toml_value(options or {})}",
     ]
     if ty_command is not None:
         lines.append(f"ty_command = {_toml_value(ty_command)}")
-    lines += ["", "[tool.pydbc.backends.mock]", f"command = {_toml_value(command)}", "", extra]
+    lines += ["", "[tool.pyprove.backends.mock]", f"command = {_toml_value(command)}", "", extra]
     (root / "pyproject.toml").write_text("\n".join(lines), encoding="utf-8")
     return root
 
@@ -73,7 +73,7 @@ class CLISession:
         self.transcript: list[dict[str, Any]] = []
 
     def run(self, arguments: list[str]) -> dict[str, Any]:
-        command = [sys.executable, "-m", "pydbc", *arguments]
+        command = [sys.executable, "-m", "pyprove", *arguments]
         completed = subprocess.run(  # noqa: S603 - fixed local CLI invocation
             command,
             cwd=REPO_ROOT,
@@ -109,12 +109,12 @@ def main() -> int:
         if old.is_file():
             old.unlink()
     env = os.environ.copy()
-    env.update({"PYTHONHASHSEED": "0", "TZ": "UTC", "LC_ALL": "C.UTF-8", "PYDBC_TODAY": TODAY})
+    env.update({"PYTHONHASHSEED": "0", "TZ": "UTC", "LC_ALL": "C.UTF-8", "PYPROVE_TODAY": TODAY})
     checks: list[str] = []
-    with tempfile.TemporaryDirectory(prefix="pydbc-verification-") as raw:
+    with tempfile.TemporaryDirectory(prefix="pyprove-verification-") as raw:
         base = Path(raw)
         log_path = base / "adapter.log"
-        env["PYDBC_MOCK_LOG"] = str(log_path)
+        env["PYPROVE_MOCK_LOG"] = str(log_path)
         session = CLISession(env)
 
         main_root = write_project(base / "main", SIMPLE)
@@ -122,8 +122,8 @@ def main() -> int:
         assert manifest_payload["exit_code"] == 0
         save("manifest.json", manifest_payload["stdout"])
         manifest = json.loads(manifest_payload["stdout"])
-        assert manifest["schema"] == "pydbc.manifest.v1"
-        checks.append("manifest command returned pydbc.manifest.v1 with two contracted functions")
+        assert manifest["schema"] == "pyprove.manifest.v1"
+        checks.append("manifest command returned pyprove.manifest.v1 with two contracted functions")
 
         cold_payload = session.run(["verify", str(main_root), "--fresh", "--all", "--format", "json"])
         assert cold_payload["exit_code"] == 0, cold_payload
@@ -171,11 +171,11 @@ def main() -> int:
         checks.append("human output saved for the warm proved fixture")
 
         rules_extra = (
-            "[tool.pydbc.rules]\n"
+            "[tool.pyprove.rules]\n"
             'unproved = "warn"\n\n'
-            "[[tool.pydbc.overrides]]\n"
+            "[[tool.pyprove.overrides]]\n"
             'include = ["app.py"]\n'
-            "[tool.pydbc.overrides.rules]\n"
+            "[tool.pyprove.overrides.rules]\n"
             'uncontracted = "error"\n'
             'unproved = "error"\n'
         )
@@ -186,8 +186,8 @@ def main() -> int:
         assert rules_payload["exit_code"] == 1
         save("rules-fail.json", rules_payload["stdout"])
         rules_report = json.loads(rules_payload["stdout"])
-        assert any(row["code"] == "PYDBC-RULE-FAILED" for row in rules_report["rules"])
-        checks.append("protected rule failure returned exit 1 with PYDBC-RULE-FAILED")
+        assert any(row["code"] == "PYPROVE-RULE-FAILED" for row in rules_report["rules"])
+        checks.append("protected rule failure returned exit 1 with PYPROVE-RULE-FAILED")
 
         nonproved_payload = session.run(["verify", str(rules_root), "--all", "--format", "json"])
         assert nonproved_payload["exit_code"] == 1
@@ -204,7 +204,9 @@ def main() -> int:
         assert sarif["version"] == "2.1.0"
         checks.append("SARIF output saved and parsed with version 2.1.0")
 
-        preflight_source = "from pydbc import requires\n\n@requires('abs(x)')\ndef bad(x: int) -> int:\n    return x\n"
+        preflight_source = (
+            "from pyprove import requires\n\n@requires('abs(x)')\ndef bad(x: int) -> int:\n    return x\n"
+        )
         preflight_root = write_project(
             base / "preflight",
             preflight_source,
@@ -226,7 +228,7 @@ def main() -> int:
             f"- Date (fixed): {TODAY}",
             f"- Host: {platform.platform()}",
             f"- Python: {sys.version.split()[0]}",
-            "- Environment: PYTHONHASHSEED=0, TZ=UTC, LC_ALL=C.UTF-8, PYDBC_TODAY=2026-12-31",
+            "- Environment: PYTHONHASHSEED=0, TZ=UTC, LC_ALL=C.UTF-8, PYPROVE_TODAY=2026-12-31",
             "- Adapter: hermetic mock adapter (fixture only, not a real proof engine)",
             "",
             "## Scenarios and observed results",
@@ -250,7 +252,7 @@ def main() -> int:
             "- cli-transcript.jsonl",
             "- report.md",
             "",
-            "The pydbc CLI was invoked directly as python -m pydbc. This hermetic run uses the mock adapter for deterministic artifacts; pinned real backend evidence is in docs/research/backend-corpus-matrix.md.",
+            "The pyprove CLI was invoked directly as python -m pyprove. This hermetic run uses the mock adapter for deterministic artifacts; pinned real backend evidence is in docs/research/backend-corpus-matrix.md.",
             "",
         ]
     )

@@ -14,7 +14,7 @@ def _load(name: str) -> dict[str, Any]:
 
 def test_verification_artifacts_exist_and_match_scenarios() -> None:
     manifest = _load("manifest.json")
-    assert manifest["schema"] == "pydbc.manifest.v1"
+    assert manifest["schema"] == "pyprove.manifest.v1"
     cold = _load("verify-cold.json")
     warm = _load("verify-warm.json")
     change = _load("verify-change.json")
@@ -27,7 +27,7 @@ def test_verification_artifacts_exist_and_match_scenarios() -> None:
     assert by_id["app.square:contract"]["provenance"] == "cache"
     rules = _load("rules-fail.json")
     assert rules["passed"] is False
-    assert any(row["code"] == "PYDBC-RULE-FAILED" for row in rules["rules"])
+    assert any(row["code"] == "PYPROVE-RULE-FAILED" for row in rules["rules"])
     nonproved = _load("verify-nonproved.json")
     assert nonproved["obligations"][0]["provenance"] == "fresh"
     sarif = _load("verify.sarif")

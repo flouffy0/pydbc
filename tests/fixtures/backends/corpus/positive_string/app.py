@@ -1,4 +1,4 @@
-from pydbc import ensures, requires
+from pyprove import ensures, requires
 
 
 @requires('x == "a"')

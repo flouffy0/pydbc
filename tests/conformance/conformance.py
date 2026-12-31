@@ -4,10 +4,10 @@ from pathlib import Path
 
 from tests.conftest import write_project
 
-from pydbc.errors import ProtocolError
-from pydbc.extract import extract_project
-from pydbc.manifest import build_manifest
-from pydbc.protocol import (
+from pyprove.errors import ProtocolError
+from pyprove.extract import extract_project
+from pyprove.manifest import build_manifest
+from pyprove.protocol import (
     AdapterDescriptor,
     build_verify_request,
     describe_adapter,
@@ -15,7 +15,7 @@ from pydbc.protocol import (
     run_adapter_requests,
 )
 
-SOURCE = "from pydbc import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+SOURCE = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
 
 
 def check_adapter(
@@ -36,7 +36,7 @@ def check_adapter(
 def tmp_run_dir() -> Path:
     import tempfile
 
-    return Path(tempfile.mkdtemp(prefix="pydbc-conformance-run-"))
+    return Path(tempfile.mkdtemp(prefix="pyprove-conformance-run-"))
 
 
 def make_project(root: Path) -> Path:

@@ -22,8 +22,8 @@ so the modulo rewrite's repeated left expression preserves Python semantics.
 
 ## Real evidence (25 cases x 4 backends x 2 runs)
 
-Command: `PYDBC_TODAY=2026-12-31 uv run python scripts/run_backend_corpus.py --real`,
-executed through the direct `python -m pydbc verify` CLI.
+Command: `PYPROVE_TODAY=2026-12-31 uv run python scripts/run_backend_corpus.py --real`,
+executed through the direct `python -m pyprove verify` CLI.
 
 - Corpus: 25 cases, 200 observations, 0 status mismatches, 0 forbidden
   `proved`, 0 invalid witness replays, 0 invalid diagnostic replays, 0

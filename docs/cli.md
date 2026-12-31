@@ -1,15 +1,15 @@
 # Command-line interface
 
 ```text
-pydbc manifest [PATH] [--format json|human] [--output FILE] [--config FILE]
-pydbc verify [PATH] [OPTIONS]
-pydbc diff [PATH] --base MANIFEST [--approvals FILE] [--format json|human] [--output FILE]
-pydbc retirement validate FILE [--format json|human] [--output FILE]
+pyprove manifest [PATH] [--format json|human] [--output FILE] [--config FILE]
+pyprove verify [PATH] [OPTIONS]
+pyprove diff [PATH] --base MANIFEST [--approvals FILE] [--format json|human] [--output FILE]
+pyprove retirement validate FILE [--format json|human] [--output FILE]
 ```
 
 ## verify options
 
-- `--backend ID`: select a configured backend (overrides `PYDBC_BACKEND` and `[tool.pydbc].backend`).
+- `--backend ID`: select a configured backend (overrides `PYPROVE_BACKEND` and `[tool.pyprove].backend`).
 - `--fresh`: bypass cache reads and re-prove all selected obligations; still writes fresh results.
 - `--no-cache`: disable cache reads and writes.
 - `--cache-dir PATH`: override the cache directory.
@@ -22,7 +22,7 @@ pydbc retirement validate FILE [--format json|human] [--output FILE]
 - `--output FILE`: write the result to a file and leave stdout empty.
 - `--function ITEM_PATH`: limit scope to an exact item path such as `app.double`; repeatable.
 - `--no-preflight`: skip the configured `ty`/`ruff` gate (useful for hermetic tests only).
-- `--today YYYY-MM-DD`: fix the date used for baseline expiry (also `PYDBC_TODAY`).
+- `--today YYYY-MM-DD`: fix the date used for baseline expiry (also `PYPROVE_TODAY`).
 
 stdout carries only the selected result format; progress, warnings and errors go
 to stderr. JSON is deterministic, sorted, timestamp-free and contains no ANSI
@@ -31,39 +31,39 @@ escapes. Human output uses the default `unsatisfied` view.
 ## Configuration
 
 ```toml
-[tool.pydbc]
+[tool.pyprove]
 backend = "mock"
-cache_dir = ".pydbc/cache"
+cache_dir = ".pyprove/cache"
 timeout_ms = 300000
 paths = ["src"]
 preflight = true
 ty_command = ["ty", "check"]
 ruff_command = ["ruff", "check"]
-baseline = ".pydbc-baseline.json"       # optional
-approvals = ".pydbc-approvals.json"     # optional
+baseline = ".pyprove-baseline.json"       # optional
+approvals = ".pyprove-approvals.json"     # optional
 
-[tool.pydbc.options]
+[tool.pyprove.options]
 solver = "z3"
 
-[tool.pydbc.backends.mock]
-command = ["pydbc-adapter-mock"]
+[tool.pyprove.backends.mock]
+command = ["pyprove-adapter-mock"]
 timeout_ms = 5000
 
-[tool.pydbc.backends.mock.options]
+[tool.pyprove.backends.mock.options]
 mode = "proved"
 
-[tool.pydbc.rules]
+[tool.pyprove.rules]
 unproved = "warn"
 
-[[tool.pydbc.overrides]]
+[[tool.pyprove.overrides]]
 include = ["src/app.py"]
-[tool.pydbc.overrides.rules]
+[tool.pyprove.overrides.rules]
 uncontracted = "error"
 unproved = "error"
 ```
 
-Precedence is CLI flags > allowlisted environment (`PYDBC_BACKEND`,
-`PYDBC_CACHE_DIR`, `PYDBC_TIMEOUT_MS`) > `[tool.pydbc]` > defaults. A
-configured backend not declared in `[tool.pydbc.backends]` exits 2 with the
+Precedence is CLI flags > allowlisted environment (`PYPROVE_BACKEND`,
+`PYPROVE_CACHE_DIR`, `PYPROVE_TIMEOUT_MS`) > `[tool.pyprove]` > defaults. A
+configured backend not declared in `[tool.pyprove.backends]` exits 2 with the
 available backend names. Commands expand `{python}` to the current interpreter
 and `{root}` to the project root.

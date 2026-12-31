@@ -34,7 +34,7 @@
       "out_of_subset_loop",
       "out_of_subset_import"
     ],
-    "schema": "pydbc.backend-corpus.v1"
+    "schema": "pyprove.backend-corpus.v1"
   },
   "environment": {
     "lc_all": "C.UTF-8",
@@ -1736,7 +1736,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -1750,7 +1750,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -1794,7 +1794,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -1808,7 +1808,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -3338,7 +3338,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -3352,7 +3352,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -3396,7 +3396,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -3410,7 +3410,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -5063,7 +5063,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -5077,7 +5077,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -5121,7 +5121,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -5135,7 +5135,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -6571,7 +6571,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -6585,7 +6585,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -6629,7 +6629,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -6643,7 +6643,7 @@
           "bounds": null,
           "classification": "ok",
           "diagnostic_codes": [
-            "PYDBC-UNSUPPORTED"
+            "PYPROVE-UNSUPPORTED"
           ],
           "diagnostic_replays": [],
           "proved_forbidden": false,
@@ -6662,7 +6662,7 @@
       "witness_replays": []
     }
   ],
-  "schema": "pydbc.backend-corpus.matrix.v1",
+  "schema": "pyprove.backend-corpus.matrix.v1",
   "summary": {
     "backends": 4,
     "cases": 25,

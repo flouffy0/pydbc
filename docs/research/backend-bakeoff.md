@@ -64,7 +64,7 @@ All four real adapters passed on 2026-12-31.
 
 The v0.3 plan revalidated the narrow scopes with positive and negative probes
 against the pinned tools and a fresh 20-case x 4-backend x 2-run matrix
-(160 observations through the direct `pydbc verify` CLI). Touchstone proved
+(160 observations through the direct `pyprove verify` CLI). Touchstone proved
 `old(...)`, floor/modulo and float fixtures and refuted their false
 postconditions; Nagini proved positive-literal floor/modulo and two-argument
 integer `min`/`max`, refuted false contracts, and returned `unsupported`
@@ -95,4 +95,4 @@ and remain excluded. The fresh 25-case x 4-backend x 2-run matrix
   exclusions and complete-scope enforcement in the adapter.
 - Keep the mock adapter for deterministic protocol/cache/rule tests.
 - Production installs install none of these; all are development/test tools
-  selected by the user through `[tool.pydbc.backends.*]`.
+  selected by the user through `[tool.pyprove.backends.*]`.

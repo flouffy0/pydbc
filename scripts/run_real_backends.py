@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = textwrap.dedent(
     """
-    from pydbc import requires, ensures
+    from pyprove import requires, ensures
 
     @requires("x >= 0")
     @ensures("result >= x")
@@ -60,9 +60,9 @@ def _run_backend(base: Path, backend: str) -> tuple[dict[str, str], str]:
     root = base / backend
     root.mkdir(parents=True)
     (root / "app.py").write_text(SOURCE, encoding="utf-8")
-    adapter = _find_backend(f"pydbc-adapter-{backend}")
+    adapter = _find_backend(f"pyprove-adapter-{backend}")
     if adapter is None:
-        raise RuntimeError(f"pydbc-adapter-{backend} entry point is missing; run uv sync")
+        raise RuntimeError(f"pyprove-adapter-{backend} entry point is missing; run uv sync")
     if backend == "crosshair":
         backend_command = _find_backend("crosshair")
         if backend_command is None:
@@ -88,12 +88,12 @@ def _run_backend(base: Path, backend: str) -> tuple[dict[str, str], str]:
         raise RuntimeError(f"unknown backend {backend}")
     config = "\n".join(
         [
-            "[tool.pydbc]",
+            "[tool.pyprove]",
             f"backend = {json.dumps(backend)}",
             "preflight = false",
             'paths = ["."]',
             "",
-            f"[tool.pydbc.backends.{backend}]",
+            f"[tool.pyprove.backends.{backend}]",
             f"command = {_toml_value([adapter])}",
             f"options = {_toml_value(options)}",
             "",
@@ -104,8 +104,8 @@ def _run_backend(base: Path, backend: str) -> tuple[dict[str, str], str]:
     env.setdefault("PYTHONHASHSEED", "0")
     env.setdefault("TZ", "UTC")
     env.setdefault("LC_ALL", "C.UTF-8")
-    completed = subprocess.run(  # noqa: S603 - fixed local pydbc command
-        [sys.executable, "-m", "pydbc", "verify", "--fresh", "--format", "json", "--all", str(root)],
+    completed = subprocess.run(  # noqa: S603 - fixed local pyprove command
+        [sys.executable, "-m", "pyprove", "verify", "--fresh", "--format", "json", "--all", str(root)],
         cwd=ROOT,
         text=True,
         capture_output=True,
@@ -127,7 +127,7 @@ def main() -> int:
         print("run scripts/install-dev-backends.sh in development", file=sys.stderr)
         return 2
     failed = False
-    with tempfile.TemporaryDirectory(prefix="pydbc-real-backends-") as raw:
+    with tempfile.TemporaryDirectory(prefix="pyprove-real-backends-") as raw:
         base = Path(raw)
         for backend in ("crosshair", "esbmc", "touchstone", "nagini"):
             try:

@@ -6,33 +6,33 @@ from typing import Any
 import pytest
 from tests.conftest import write_project
 
-from pydbc.extract import extract_project
-from pydbc.manifest import build_manifest
-from pydbc.models import FunctionRecord
-from pydbc.protocol import (
+from pyprove.extract import extract_project
+from pyprove.manifest import build_manifest
+from pyprove.models import FunctionRecord
+from pyprove.protocol import (
     AdapterDescriptor,
     build_verify_request,
     describe_adapter,
     parse_verify_result,
     run_adapter_requests,
 )
-from pydbc.status import Evidence
+from pyprove.status import Evidence
 
-SOURCE = "from pydbc import ensures, requires\n\n@requires('x >= 0')\n@ensures('result >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+SOURCE = "from pyprove import ensures, requires\n\n@requires('x >= 0')\n@ensures('result >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
 ROOT = Path(__file__).resolve().parents[2]
-CROSSHAIR = ("{python}", str(ROOT / "adapters" / "crosshair" / "pydbc_adapter_crosshair.py"))
-ESBMC = ("{python}", str(ROOT / "adapters" / "esbmc" / "pydbc_adapter_esbmc.py"))
-TOUCHSTONE = ("{python}", str(ROOT / "adapters" / "touchstone" / "pydbc_adapter_touchstone.py"))
-NAGINI = ("{python}", str(ROOT / "adapters" / "nagini" / "pydbc_adapter_nagini.py"))
+CROSSHAIR = ("{python}", str(ROOT / "adapters" / "crosshair" / "pyprove_adapter_crosshair.py"))
+ESBMC = ("{python}", str(ROOT / "adapters" / "esbmc" / "pyprove_adapter_esbmc.py"))
+TOUCHSTONE = ("{python}", str(ROOT / "adapters" / "touchstone" / "pyprove_adapter_touchstone.py"))
+NAGINI = ("{python}", str(ROOT / "adapters" / "nagini" / "pyprove_adapter_nagini.py"))
 DIVISION_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= 0')\n"
     "def half(x: int) -> int:\n"
     "    return x // 2\n"
 )
 MODULO_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= 0')\n"
     "@ensures('result < 2')\n"
@@ -40,28 +40,28 @@ MODULO_SOURCE = (
     "    return x % 2\n"
 )
 NEGATIVE_DIVISOR_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x == 7')\n"
     "@ensures('result == -4')\n"
     "def half(x: int) -> int:\n"
     "    return x // -2\n"
 )
 MODULO_NEGATIVE_DIVISOR_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x == 7')\n"
     "@ensures('result == -1')\n"
     "def mod_neg(x: int) -> int:\n"
     "    return x % -2\n"
 )
 ZERO_DIVISOR_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= 0')\n"
     "def zero_div(x: int) -> int:\n"
     "    return x // 0\n"
 )
 VARIABLE_DIVISOR_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@requires('y > 0')\n"
     "@ensures('result >= 0')\n"
@@ -69,63 +69,63 @@ VARIABLE_DIVISOR_SOURCE = (
     "    return x // y\n"
 )
 TRUE_DIVISION_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= 0.0')\n"
     "def half(x: int) -> float:\n"
     "    return x / 2\n"
 )
 MIN_ONE_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= 0')\n"
     "def smallest(x: int) -> int:\n"
     "    return min(x)\n"
 )
 MIN_THREE_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= 0')\n"
     "def largest(x: int) -> int:\n"
     "    return max(x, 1, 2)\n"
 )
 MIN_BOOL_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('flag')\n"
     "@ensures('result == flag')\n"
     "def pick(flag: bool) -> bool:\n"
     "    return min(flag, True)\n"
 )
 CONTRACT_NEGATIVE_DIVISOR_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x == 7')\n"
     "@ensures('result == x // -2')\n"
     "def half_contract(x: int) -> int:\n"
     "    return x // -2\n"
 )
 CONTRACT_MIN_BOOL_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result == min(x, flag)')\n"
     "def identity(x: int, flag: bool) -> int:\n"
     "    return x\n"
 )
 FLOAT_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0.0')\n"
     "@ensures('result >= x')\n"
     "def twice(x: float) -> float:\n"
     "    return x + x\n"
 )
 OLD_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result > old(x)')\n"
     "def increment(x: int) -> int:\n"
     "    return x + 1\n"
 )
 MIN_MAX_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= 0')\n"
     "@ensures('result <= 10')\n"
@@ -133,7 +133,7 @@ MIN_MAX_SOURCE = (
     "    return min(max(x, 0), 10)\n"
 )
 STRING_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x == \"a\"')\n"
     "@ensures('result == \"ab\"')\n"
     "def append_b(x: str) -> str:\n"
@@ -234,7 +234,7 @@ def test_touchstone_proved_reports_complete_scope(tmp_path: Path) -> None:
     tool = tmp_path / "fake_touchstone_ok.py"
     tool.write_text('print(\'{"status": "PROVED"}\')\n', encoding="utf-8")
     source = (
-        "from pydbc import ensures, requires\n\n"
+        "from pyprove import ensures, requires\n\n"
         "@requires('x >= 0')\n"
         "@ensures('result >= x')\n"
         "def double(x: int) -> int:\n"

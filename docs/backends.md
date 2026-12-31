@@ -1,52 +1,52 @@
 # Backends
 
 The core is backend-agnostic. Reference adapters ship as lazy entry points
-inside `pydbc` (`pydbc.adapters`), and external backend executables are
-declared in `pyproject.toml`; **the `pydbc` package has zero runtime
+inside `pyprove` (`pyprove.adapters`), and external backend executables are
+declared in `pyproject.toml`; **the `pyprove` package has zero runtime
 dependencies and never installs, imports or downloads a proof backend or
 solver**.
 
 | Adapter entry point | Proof strength | `proved` | Real status on the scalar fixture |
 | --- | --- | --- | --- |
-| `pydbc-adapter-mock` | unbounded (fixture) | Test only | not a real proof engine |
-| `pydbc-adapter-crosshair` | none | Never | `double` -> `unknown`, `bad` -> `failed` (counterexample) |
-| `pydbc-adapter-esbmc` | bounded | Never | `double` -> `bounded_proved`, `bad` -> `failed` |
-| `pydbc-adapter-touchstone` | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
-| `pydbc-adapter-nagini` | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
+| `pyprove-adapter-mock` | unbounded (fixture) | Test only | not a real proof engine |
+| `pyprove-adapter-crosshair` | none | Never | `double` -> `unknown`, `bad` -> `failed` (counterexample) |
+| `pyprove-adapter-esbmc` | bounded | Never | `double` -> `bounded_proved`, `bad` -> `failed` |
+| `pyprove-adapter-touchstone` | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
+| `pyprove-adapter-nagini` | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
 
 The real statuses were measured on 2026-12-31 with CrossHair 0.0.119, ESBMC
 9.0.2, Touchstone 1.62.0 and Nagini 1.3.1; see `scripts/run_real_backends.py`
-and `docs/research/backend-bakeoff.md`. Importing `pydbc` never imports
-`pydbc.adapters`; an adapter module is loaded only when its entry point runs.
+and `docs/research/backend-bakeoff.md`. Importing `pyprove` never imports
+`pyprove.adapters`; an adapter module is loaded only when its entry point runs.
 
 ## Production installation: no backend dependency
 
-A production install of `pydbc` contains the core, runtime and lazy adapter
+A production install of `pyprove` contains the core, runtime and lazy adapter
 entry points. It installs no solver, no backend binary and no solver package
 (`Requires-Dist` is absent; Z3 and cvc5 are not dependencies). The user
 selects which backend(s) to configure and supplies their commands; an
 unconfigured entry point is never executed:
 
 ```toml
-[tool.pydbc]
+[tool.pyprove]
 backend = "touchstone"
 
-[tool.pydbc.backends.touchstone]
-command = ["pydbc-adapter-touchstone"]
+[tool.pyprove.backends.touchstone]
+command = ["pyprove-adapter-touchstone"]
 options = { touchstone_command = ["/opt/tools/touchstone"], touchstone_timeout_ms = 30000 }
 
-[tool.pydbc.backends.esbmc]
-command = ["pydbc-adapter-esbmc"]
+[tool.pyprove.backends.esbmc]
+command = ["pyprove-adapter-esbmc"]
 options = { esbmc_command = ["/opt/tools/esbmc"], unwind = 4 }
 ```
 
 A backend that is not configured is never invoked, so its executable may be
 absent. If the configured backend is missing or fails to launch, verification
-exits 2 with an actionable `PYDBC-ADAPTER-001` error. Core commands
+exits 2 with an actionable `PYPROVE-ADAPTER-001` error. Core commands
 (`manifest`, `diff`, `retirement validate`) never need a backend. Run
 `uv run python scripts/check_production_install.py` to build the wheel and
-verify in an isolated venv that only `pydbc` is installed, all five entry
-points describe, and importing `pydbc` loads no adapter module.
+verify in an isolated venv that only `pyprove` is installed, all five entry
+points describe, and importing `pyprove` loads no adapter module.
 
 ## Development installation: test every backend
 
@@ -58,17 +58,17 @@ backends CrossHair 0.0.119 and Touchstone 1.62.0 into the dev group. ESBMC
 installed by a developer-only script:
 
 ```sh
-cd ~/workspace/experimental/pydbc
+cd ~/workspace/experimental/pyprove
 scripts/install-dev-backends.sh
 scripts/install-dev-backends.sh --check
 uv run python scripts/run_real_backends.py
 ```
 
 `--check` verifies the four installed pinned versions without downloading
-anything. The installer is idempotent and is never called by `pydbc` core,
+anything. The installer is idempotent and is never called by `pyprove` core,
 `uv build`, tests or production installs. Z3 is only a transitive dependency
 of the development dependency group (Touchstone) or owned inside a backend's
-own isolated environment (Nagini's `uv tool`); `z3-solver` is never a `pydbc`
+own isolated environment (Nagini's `uv tool`); `z3-solver` is never a `pyprove`
 runtime dependency or wheel `Requires-Dist` entry.
 
 `scripts/run_real_backends.py` runs the real `crosshair`, `esbmc`,
@@ -77,13 +77,13 @@ with exit 2 if any backend is missing. It records the expected verdicts:
 CrossHair `unknown`/`failed`, ESBMC `bounded_proved`/`failed`, Touchstone
 `proved`/`failed`, Nagini `proved`/`failed`.
 
-Nothing in `scripts/install-dev-backends.sh` is called by the `pydbc` runtime,
+Nothing in `scripts/install-dev-backends.sh` is called by the `pyprove` runtime,
 by `uv build`, or by production installs.
 
 ## Backend validation corpus
 
 `tests/fixtures/backends/corpus/` contains a deterministic 25-case corpus
-described by `corpus.json` (`pydbc.backend-corpus.v1`). Cases cover
+described by `corpus.json` (`pyprove.backend-corpus.v1`). Cases cover
 multi-return branches, multiple clauses, `old(...)`, integer division and
 modulo (including negative dividends and negative divisors), three-argument
 `min`/`max`, IEEE-754 floats, strings, booleans, pure builtins (`abs`,
@@ -93,7 +93,7 @@ Each case records its kind, backend-specific `forbid_proved` constraints,
 optional expected statuses and CPython witness inputs for negative cases.
 
 The runner `scripts/run_backend_corpus.py` copies every fixture into an
-isolated temporary project and verifies it through the `pydbc verify`
+isolated temporary project and verifies it through the `pyprove verify`
 command directly. Classification is invariant-based:
 
 - `unknown` is accepted for every case kind and is never treated as failure;
@@ -137,11 +137,11 @@ are never part of production installs or the default hermetic test suite.
 
 ## Adapting a backend
 
-Reference adapters are lazy entry-point modules under `src/pydbc/adapters/`
-(compatibility shims remain under `adapters/`); they speak
-`pydbc-adapter/1`, translate pydbc string contracts into a temporary harness
+Reference adapters are lazy entry-point modules under `src/pyprove/adapters/`
+(thin entry shims remain under `adapters/`); they speak
+`pyprove-adapter/1`, translate pyprove string contracts into a temporary harness
 in the core-provided `run_dir` and invoke the external tool. The shared
-translation helper is `src/pydbc/adapters/_harness.py`:
+translation helper is `src/pyprove/adapters/_harness.py`:
 
 - CrossHair: translates requirements to leading `assert` statements and
   postconditions to `assert` before each return, then runs
@@ -176,7 +176,7 @@ translation helper is `src/pydbc/adapters/_harness.py`:
 A backend can be added without touching the core. Implement `describe` and
 `verify` over JSON Lines, pass `tests/conformance/`, and declare honest
 capabilities and proof strength. Third-party adapters remain external
-executables; adding one never requires changing `pydbc` or registering a
+executables; adding one never requires changing `pyprove` or registering a
 console script in this package.
 
 ## Local gate

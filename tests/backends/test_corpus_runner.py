@@ -16,7 +16,7 @@ CORPUS_ROOT = REPO_ROOT / "tests" / "fixtures" / "backends" / "corpus"
 
 def _load_runner() -> ModuleType:
     path = REPO_ROOT / "scripts" / "run_backend_corpus.py"
-    spec = importlib.util.spec_from_file_location("pydbc_corpus_runner", path)
+    spec = importlib.util.spec_from_file_location("pyprove_corpus_runner", path)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -291,7 +291,7 @@ def test_stub_corpus_run_is_hermetic_and_deterministic(tmp_path: Path) -> None:
     assert code == 0
     assert first.read_bytes() == second.read_bytes()
     matrix = json.loads(first.read_text(encoding="utf-8"))
-    assert matrix["schema"] == "pydbc.backend-corpus.matrix.v1"
+    assert matrix["schema"] == "pyprove.backend-corpus.matrix.v1"
     assert matrix["backends"] == ["crosshair", "nagini"]
     assert matrix["summary"]["cases"] == len(runner.load_corpus(CORPUS_ROOT).cases)
     assert matrix["summary"]["observations"] == matrix["summary"]["cases"] * 2

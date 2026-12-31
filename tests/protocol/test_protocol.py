@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 from tests.conftest import MOCK_ADAPTER
 
-from pydbc.errors import ProtocolError
-from pydbc.extract import extract_project
-from pydbc.manifest import build_manifest
-from pydbc.protocol import (
+from pyprove.errors import ProtocolError
+from pyprove.extract import extract_project
+from pyprove.manifest import build_manifest
+from pyprove.protocol import (
     AdapterDescriptor,
     build_verify_request,
     describe_adapter,
@@ -65,7 +65,7 @@ def test_describe_rejects_missing_capabilities(tmp_path: Path) -> None:
         "import json, sys\n"
         "for line in sys.stdin:\n"
         "    request = json.loads(line)\n"
-        "    print(json.dumps({'protocol':'pydbc-adapter/1','id':request['id'],'result':{'adapter':{'id':'x','version':'1'},'backends':[{'id':'x','version':'1','proof_strength':'unbounded'}],'capabilities':{}}}))\n",
+        "    print(json.dumps({'protocol':'pyprove-adapter/1','id':request['id'],'result':{'adapter':{'id':'x','version':'1'},'backends':[{'id':'x','version':'1','proof_strength':'unbounded'}],'capabilities':{}}}))\n",
         encoding="utf-8",
     )
     with pytest.raises(ProtocolError):
@@ -74,7 +74,11 @@ def test_describe_rejects_missing_capabilities(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("fault", "code"),
-    [("malformed", "PYDBC-PROTOCOL-FRAME"), ("wrong_id", "PYDBC-PROTOCOL-MISSING"), ("crash", "PYDBC-PROTOCOL-EXIT")],
+    [
+        ("malformed", "PYPROVE-PROTOCOL-FRAME"),
+        ("wrong_id", "PYPROVE-PROTOCOL-MISSING"),
+        ("crash", "PYPROVE-PROTOCOL-EXIT"),
+    ],
 )
 def test_protocol_faults_are_errors(tmp_path: Path, fault: str, code: str) -> None:
     command = (*COMMAND, "--fault", fault)
@@ -86,11 +90,11 @@ def test_protocol_faults_are_errors(tmp_path: Path, fault: str, code: str) -> No
 def test_protocol_timeout_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(ProtocolError) as exc:
         describe_adapter((*COMMAND, "--sleep", "1"), tmp_path, timeout_ms=100)
-    assert exc.value.code == "PYDBC-PROTOCOL-TIMEOUT"
+    assert exc.value.code == "PYPROVE-PROTOCOL-TIMEOUT"
 
 
 def test_parse_verify_result_downgrades_bound_and_trusted_evidence(tmp_path: Path) -> None:
-    source = "from pydbc import requires\n\n@requires('x >= 0')\ndef f(x: int) -> int:\n    return x\n"
+    source = "from pyprove import requires\n\n@requires('x >= 0')\ndef f(x: int) -> int:\n    return x\n"
     _, record = _record(tmp_path, source)
     descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
     scope = {
@@ -131,14 +135,14 @@ def test_parse_verify_result_downgrades_bound_and_trusted_evidence(tmp_path: Pat
 
 
 def test_parse_verify_result_rejects_mismatched_digest_and_ids(tmp_path: Path) -> None:
-    source = "from pydbc import requires\n\n@requires('x >= 0')\ndef f(x: int) -> int:\n    return x\n"
+    source = "from pyprove import requires\n\n@requires('x >= 0')\ndef f(x: int) -> int:\n    return x\n"
     _, record = _record(tmp_path, source)
     descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
     with pytest.raises(ProtocolError) as digest_error:
         parse_verify_result(
             {"results": [_raw_result(record, contract_digest="sha256:bad")]}, [record], descriptor, "mock", {}
         )
-    assert digest_error.value.code == "PYDBC-PROTOCOL-DIGEST"
+    assert digest_error.value.code == "PYPROVE-PROTOCOL-DIGEST"
     with pytest.raises(ProtocolError):
         parse_verify_result({"results": []}, [record], descriptor, "mock", {})
     with pytest.raises(ProtocolError):
@@ -153,7 +157,7 @@ def test_parse_verify_result_rejects_mismatched_digest_and_ids(tmp_path: Path) -
 
 def test_verify_request_and_batch_response_round_trip(tmp_path: Path) -> None:
     source = (
-        "from pydbc import ensures, requires\n\n"
+        "from pyprove import ensures, requires\n\n"
         "@requires('x >= 0')\n"
         "@ensures('result >= 0')\n"
         "def f(x: int) -> int:\n"

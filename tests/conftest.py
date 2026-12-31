@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MOCK_ADAPTER = REPO_ROOT / "adapters" / "mock" / "pydbc_adapter_mock.py"
+MOCK_ADAPTER = REPO_ROOT / "adapters" / "mock" / "pyprove_adapter_mock.py"
 
 
 def toml_value(value: object) -> str:
@@ -42,9 +42,9 @@ def write_project(
     options_json = toml_value(options or {})
     paths_json = toml_value(paths or ["."])
     lines = [
-        "[tool.pydbc]",
+        "[tool.pyprove]",
         f"backend = {json.dumps(backend)}",
-        'cache_dir = ".pydbc/cache"',
+        'cache_dir = ".pyprove/cache"',
         f"preflight = {str(preflight).lower()}",
         f"paths = {paths_json}",
         f"options = {options_json}",
@@ -55,7 +55,7 @@ def write_project(
         lines.append(f"ruff_command = {json.dumps(ruff_command)}")
     lines += [
         "",
-        f"[tool.pydbc.backends.{backend}]",
+        f"[tool.pyprove.backends.{backend}]",
         f"command = {command_json}",
         "",
         extra,
@@ -72,7 +72,7 @@ def run_cli(*args: str, cwd: Path | None = None, env: dict[str, str] | None = No
     if env:
         merged_env.update(env)
     completed = subprocess.run(
-        [sys.executable, "-m", "pydbc", *args],
+        [sys.executable, "-m", "pyprove", *args],
         cwd=cwd or REPO_ROOT,
         text=True,
         capture_output=True,
@@ -85,7 +85,7 @@ def run_cli(*args: str, cwd: Path | None = None, env: dict[str, str] | None = No
 @pytest.fixture
 def simple_source() -> str:
     return (
-        "from pydbc import ensures, requires\n\n"
+        "from pyprove import ensures, requires\n\n"
         '@requires("x >= 0")\n'
         '@ensures("result >= x")\n'
         "def double(x: int) -> int:\n"

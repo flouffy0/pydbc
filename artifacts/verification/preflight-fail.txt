@@ -1,8 +1,8 @@
-pydbc error [PYDBC-PREFLIGHT-001]: PYDBC-PREFLIGHT-RUFF-FAIL: I001 [*] Import block is un-sorted or un-formatted
+pyprove error [PYPROVE-PREFLIGHT-001]: PYPROVE-PREFLIGHT-RUFF-FAIL: I001 [*] Import block is un-sorted or un-formatted
  --> app.py:1:1
   |
-1 | from pydbc import requires
-  | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+1 | from pyprove import requires
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 2 |
 3 | @requires('abs(x)')
   |
@@ -14,11 +14,11 @@ help: Organize imports
   |
 
 Found 1 error.
-[*] 1 fixable with `--fix`.; PYDBC-PREFLIGHT-TY-FAIL: error[invalid-explicit-return]: Return type does not match returned value
+[*] 1 fixable with `--fix`.; PYPROVE-PREFLIGHT-TY-FAIL: error[invalid-explicit-return]: Return type does not match returned value
  --> <generated>/app_bad.py:9:12
   |
-8 | def _pydbc_app_bad_requires_0(x: int) -> bool:
-  |                                          ---- Expected `bool` because of return type
+8 | def _pyprove_app_bad_requires_0(x: int) -> bool:
+  |                                            ---- Expected `bool` because of return type
 9 |     return abs(x)
   |            ^^^^^^ expected `bool`, found `int`
 

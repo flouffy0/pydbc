@@ -9,11 +9,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTERS = {
-    "pydbc-adapter-mock": "mock",
-    "pydbc-adapter-crosshair": "crosshair",
-    "pydbc-adapter-esbmc": "esbmc",
-    "pydbc-adapter-touchstone": "touchstone",
-    "pydbc-adapter-nagini": "nagini",
+    "pyprove-adapter-mock": "mock",
+    "pyprove-adapter-crosshair": "crosshair",
+    "pyprove-adapter-esbmc": "esbmc",
+    "pyprove-adapter-touchstone": "touchstone",
+    "pyprove-adapter-nagini": "nagini",
 }
 FORBIDDEN_DISTRIBUTIONS = {
     "crosshair-tool",
@@ -50,7 +50,7 @@ def _run(
 
 
 def _describe(script: Path, expected_id: str) -> None:
-    request = json.dumps({"protocol": "pydbc-adapter/1", "id": 1, "method": "describe", "params": {}}) + "\n"
+    request = json.dumps({"protocol": "pyprove-adapter/1", "id": 1, "method": "describe", "params": {}}) + "\n"
     completed = _run([str(script)], input_text=request, timeout=30.0)
     lines = [line for line in completed.stdout.splitlines() if line.strip()]
     if len(lines) != 1:
@@ -66,12 +66,12 @@ def main() -> int:
     if uv is None:
         print("uv is missing", file=sys.stderr)
         return 2
-    with tempfile.TemporaryDirectory(prefix="pydbc-production-install-") as raw:
+    with tempfile.TemporaryDirectory(prefix="pyprove-production-install-") as raw:
         tmp = Path(raw)
         dist = tmp / "dist"
         try:
             _run([uv, "build", "--wheel", "--out-dir", str(dist)])
-            wheels = sorted(dist.glob("pydbc_contracts-*.whl"))
+            wheels = sorted(dist.glob("pyprove-*.whl"))
             if len(wheels) != 1:
                 raise RuntimeError(f"expected one wheel, found {[wheel.name for wheel in wheels]}")
             venv = tmp / "venv"
@@ -81,10 +81,10 @@ def main() -> int:
             probe = """import importlib.metadata as metadata
 import json
 import sys
-import pydbc
+import pyprove
 
 loaded = sorted(
-    name for name in sys.modules if name == "pydbc.adapters" or name.startswith("pydbc.adapters.")
+    name for name in sys.modules if name == "pyprove.adapters" or name.startswith("pyprove.adapters.")
 )
 distributions = sorted((item.metadata["Name"] or "").lower() for item in metadata.distributions())
 scripts = sorted(item.name for item in metadata.entry_points(group="console_scripts"))
@@ -93,13 +93,13 @@ print(json.dumps({"distributions": distributions, "loaded": loaded, "scripts": s
             completed = _run([str(python), "-c", probe])
             payload = json.loads(completed.stdout.strip())
             distributions = set(payload["distributions"])
-            if distributions != {"pydbc-contracts"}:
+            if distributions != {"pyprove"}:
                 raise RuntimeError(f"production venv contains unexpected distributions: {sorted(distributions)}")
             forbidden = sorted(distributions & FORBIDDEN_DISTRIBUTIONS)
             if forbidden:
                 raise RuntimeError(f"production venv contains backend packages: {forbidden}")
             if payload["loaded"]:
-                raise RuntimeError(f"importing pydbc loaded adapters: {payload['loaded']}")
+                raise RuntimeError(f"importing pyprove loaded adapters: {payload['loaded']}")
             scripts = set(payload["scripts"])
             missing = sorted(set(ADAPTERS) - scripts)
             if missing:
@@ -110,7 +110,7 @@ print(json.dumps({"distributions": distributions, "loaded": loaded, "scripts": s
             print(f"production install check failed: {exc}", file=sys.stderr)
             return 1
     print(
-        "production install check passed: only pydbc-contracts installed; no backend dependencies; "
+        "production install check passed: only pyprove installed; no backend dependencies; "
         "all five adapter entry points describe successfully"
     )
     return 0

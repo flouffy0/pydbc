@@ -1,7 +1,7 @@
 """Deterministic backend corpus runner with CPython counterexample replay.
 
 The runner copies each corpus fixture into an isolated temporary project,
-verifies it through the pydbc CLI, and classifies the observed status against
+verifies it through the pyprove CLI, and classifies the observed status against
 the case contract. It never treats unknown as a failure and never allows a
 negative or out-of-subset case to pass with proved.
 """
@@ -27,17 +27,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from pydbc.contracts import get_contracts
-from pydbc.runtime import evaluate_contract_expression
-from pydbc.status import ALL_STATUSES, Status
+from pyprove.contracts import get_contracts
+from pyprove.runtime import evaluate_contract_expression
+from pyprove.status import ALL_STATUSES, Status
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CORPUS = REPO_ROOT / "tests" / "fixtures" / "backends" / "corpus"
 DEFAULT_ARTIFACTS = REPO_ROOT / "artifacts" / "backend-corpus"
 STUB_ADAPTER = REPO_ROOT / "tests" / "backends" / "stub_adapter.py"
-CORPUS_SCHEMA = "pydbc.backend-corpus.v1"
-MATRIX_SCHEMA = "pydbc.backend-corpus.matrix.v1"
-TIMINGS_SCHEMA = "pydbc.backend-corpus.timings.v1"
+CORPUS_SCHEMA = "pyprove.backend-corpus.v1"
+MATRIX_SCHEMA = "pyprove.backend-corpus.matrix.v1"
+TIMINGS_SCHEMA = "pyprove.backend-corpus.timings.v1"
 REAL_BACKENDS = ("crosshair", "esbmc", "touchstone", "nagini")
 STUB_STRENGTHS = {"crosshair": "none", "esbmc": "bounded", "touchstone": "unbounded", "nagini": "unbounded"}
 REAL_TOOL_NAMES = {"crosshair": "crosshair", "esbmc": "esbmc", "touchstone": "touchstone", "nagini": "nagini"}
@@ -287,7 +287,7 @@ def parse_counterexample(message: str, param_names: list[str] | tuple[str, ...])
 def _load_fixture_function(
     source_path: Path, function_name: str
 ) -> tuple[Callable[..., Any], dict[str, list[str]], tuple[str, ...]]:
-    module_name = "_pydbc_corpus_" + re.sub(r"[^a-zA-Z0-9_]", "_", source_path.parent.name)
+    module_name = "_pyprove_corpus_" + re.sub(r"[^a-zA-Z0-9_]", "_", source_path.parent.name)
     spec = importlib.util.spec_from_file_location(module_name, source_path)
     if spec is None or spec.loader is None:
         raise CorpusError(f"cannot import fixture {source_path}")
@@ -382,7 +382,7 @@ def format_witness(witness: dict[str, Any]) -> str:
 
 
 class CLISession:
-    """Invokes the pydbc CLI directly and records a deterministic transcript."""
+    """Invokes the pyprove CLI directly and records a deterministic transcript."""
 
     def __init__(self, env: dict[str, str]) -> None:
         self.env = env
@@ -392,7 +392,7 @@ class CLISession:
         command = [
             sys.executable,
             "-m",
-            "pydbc",
+            "pyprove",
             "verify",
             str(root),
             "--backend",
@@ -462,10 +462,10 @@ def _find_executable(name: str) -> str | None:
 
 
 def _real_backend_setup(backend: str) -> dict[str, Any]:
-    adapter = _find_executable(f"pydbc-adapter-{backend}")
+    adapter = _find_executable(f"pyprove-adapter-{backend}")
     tool = _find_executable(REAL_TOOL_NAMES[backend])
     if adapter is None:
-        raise BackendUnavailableError(f"pydbc-adapter-{backend} entry point is missing; run uv sync")
+        raise BackendUnavailableError(f"pyprove-adapter-{backend} entry point is missing; run uv sync")
     if tool is None:
         raise BackendUnavailableError(f"{REAL_TOOL_NAMES[backend]} is missing; run scripts/install-dev-backends.sh")
     if backend == "crosshair":
@@ -530,13 +530,13 @@ def _write_project(
     root.mkdir(parents=True)
     (root / "app.py").write_text(source, encoding="utf-8")
     lines = [
-        "[tool.pydbc]",
+        "[tool.pyprove]",
         f"backend = {json.dumps(backend)}",
-        'cache_dir = ".pydbc/cache"',
+        'cache_dir = ".pyprove/cache"',
         "preflight = false",
         'paths = ["."]',
         "",
-        f"[tool.pydbc.backends.{backend}]",
+        f"[tool.pyprove.backends.{backend}]",
         f"command = {_toml_value(setup['adapter_command'])}",
         f"timeout_ms = {int(setup['timeout_ms'])}",
         f"options = {_toml_value(options)}",
@@ -903,7 +903,7 @@ def _build_timings(
     return {
         "schema": TIMINGS_SCHEMA,
         "mode": mode,
-        "date": os.environ.get("PYDBC_TODAY", "2026-12-31"),
+        "date": os.environ.get("PYPROVE_TODAY", "2026-12-31"),
         "environment": {
             "platform": platform.platform(),
             "machine": platform.machine(),
@@ -1024,7 +1024,7 @@ def run_corpus(
             "PYTHONHASHSEED": "0",
             "TZ": "UTC",
             "LC_ALL": "C.UTF-8",
-            "PYDBC_TODAY": os.environ.get("PYDBC_TODAY", "2026-12-31"),
+            "PYPROVE_TODAY": os.environ.get("PYPROVE_TODAY", "2026-12-31"),
         }
     )
     all_observations: list[dict[str, Any]] = []
@@ -1032,7 +1032,7 @@ def run_corpus(
     run_elapsed: list[float] = []
     transcript_entries: list[dict[str, Any]] = []
     total_elapsed = 0.0
-    with tempfile.TemporaryDirectory(prefix="pydbc-corpus-") as raw:
+    with tempfile.TemporaryDirectory(prefix="pyprove-corpus-") as raw:
         base = Path(raw)
         session = CLISession(env)
         started = time.perf_counter()

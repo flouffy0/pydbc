@@ -1,0 +1,159 @@
+{
+  "environment": {
+    "deployment_branch_policy": {
+      "custom_branch_policies": true,
+      "protected_branches": false
+    },
+    "name": "pypi",
+    "policies": [
+      {
+        "name": "main",
+        "type": "branch"
+      },
+      {
+        "name": "v*",
+        "type": "tag"
+      }
+    ]
+  },
+  "repository": {
+    "allow_auto_merge": false,
+    "allow_merge_commit": false,
+    "allow_rebase_merge": true,
+    "allow_squash_merge": false,
+    "default_branch": "dev",
+    "delete_branch_on_merge": true,
+    "full_name": "flouffy0/pydbc",
+    "visibility": "public"
+  },
+  "rulesets": [
+    {
+      "bypass_actors": [],
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/dev"
+          ]
+        }
+      },
+      "enforcement": "active",
+      "id": 30988141,
+      "name": "pydbc-dev",
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "required_linear_history"
+        },
+        {
+          "parameters": {
+            "allowed_merge_methods": [
+              "rebase"
+            ],
+            "dismiss_stale_reviews_on_push": true,
+            "require_code_owner_review": false,
+            "require_extra_approval_for_unattributed_changes": true,
+            "require_last_push_approval": false,
+            "required_approving_review_count": 0,
+            "required_review_thread_resolution": true,
+            "required_reviewers": []
+          },
+          "type": "pull_request"
+        },
+        {
+          "parameters": {
+            "do_not_enforce_on_create": false,
+            "required_status_checks": [
+              {
+                "context": "hermetic gate (Python 3.12)",
+                "integration_id": 15368
+              },
+              {
+                "context": "hermetic gate (Python 3.13)",
+                "integration_id": 15368
+              }
+            ],
+            "strict_required_status_checks_policy": true
+          },
+          "type": "required_status_checks"
+        }
+      ],
+      "target": "branch"
+    },
+    {
+      "bypass_actors": [],
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/main"
+          ]
+        }
+      },
+      "enforcement": "active",
+      "id": 30988143,
+      "name": "pydbc-main",
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "required_linear_history"
+        },
+        {
+          "parameters": {
+            "allowed_merge_methods": [
+              "rebase"
+            ],
+            "dismiss_stale_reviews_on_push": true,
+            "require_code_owner_review": false,
+            "require_extra_approval_for_unattributed_changes": true,
+            "require_last_push_approval": false,
+            "required_approving_review_count": 0,
+            "required_review_thread_resolution": true,
+            "required_reviewers": []
+          },
+          "type": "pull_request"
+        },
+        {
+          "parameters": {
+            "do_not_enforce_on_create": false,
+            "required_status_checks": [
+              {
+                "context": "hermetic gate (Python 3.12)",
+                "integration_id": 15368
+              },
+              {
+                "context": "hermetic gate (Python 3.13)",
+                "integration_id": 15368
+              },
+              {
+                "context": "source-branch",
+                "integration_id": 15368
+              },
+              {
+                "context": "release-metadata",
+                "integration_id": 15368
+              },
+              {
+                "context": "real-backends",
+                "integration_id": 15368
+              }
+            ],
+            "strict_required_status_checks_policy": true
+          },
+          "type": "required_status_checks"
+        }
+      ],
+      "target": "branch"
+    }
+  ]
+}

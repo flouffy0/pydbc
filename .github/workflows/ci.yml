@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: hermetic gate (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install uv 0.11.17
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.17"
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - name: Run hermetic local gate
+        run: scripts/check-gates.sh

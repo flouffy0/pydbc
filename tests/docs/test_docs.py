@@ -23,6 +23,7 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
         "docs/mcp.md",
         "docs/benchmarks.md",
         "docs/verification.md",
+        "docs/ci.md",
         "docs/research/backend-bakeoff.md",
         "docs/research/backend-corpus-matrix.md",
         "benchmarks/results/cache-benchmark.md",

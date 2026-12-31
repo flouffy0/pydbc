@@ -1,0 +1,45 @@
+name: real-backends
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  real-backends:
+    name: pinned real backends (opt-in)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install uv 0.11.17
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.17"
+          python-version: "3.13"
+          enable-cache: true
+      - name: Install OpenJDK 27 for Nagini
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "27"
+      - name: Install pinned development backends
+        run: scripts/install-dev-backends.sh
+      - name: Check pinned development backend versions
+        run: scripts/install-dev-backends.sh --check
+      - name: Run real backend smoke test
+        run: uv run python scripts/run_real_backends.py
+      - name: Run real backend corpus
+        run: uv run python scripts/run_backend_corpus.py --real
+      - name: Upload corpus artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-corpus
+          path: artifacts/backend-corpus/
+          if-no-files-found: warn
+          retention-days: 14

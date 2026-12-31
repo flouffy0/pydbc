@@ -1,0 +1,1301 @@
+{
+  "configuration": {
+    "backends": {
+      "crosshair": {
+        "adapter_command": [
+          "<repo>/.venv/bin/pydbc-adapter-crosshair"
+        ],
+        "options": {
+          "crosshair_command": [
+            "<repo>/.venv/bin/crosshair",
+            "check"
+          ]
+        },
+        "timeout_ms": 90000
+      },
+      "esbmc": {
+        "adapter_command": [
+          "<repo>/.venv/bin/pydbc-adapter-esbmc"
+        ],
+        "options": {
+          "esbmc_command": [
+            "~/.local/bin/esbmc"
+          ],
+          "unwind": 2
+        },
+        "timeout_ms": 180000
+      },
+      "nagini": {
+        "adapter_command": [
+          "<repo>/.venv/bin/pydbc-adapter-nagini"
+        ],
+        "options": {
+          "nagini_command": [
+            "~/.local/bin/nagini"
+          ],
+          "nagini_timeout_ms": 120000
+        },
+        "timeout_ms": 240000
+      },
+      "touchstone": {
+        "adapter_command": [
+          "<repo>/.venv/bin/pydbc-adapter-touchstone"
+        ],
+        "options": {
+          "touchstone_command": [
+            "<repo>/.venv/bin/touchstone"
+          ],
+          "touchstone_timeout_ms": 30000
+        },
+        "timeout_ms": 120000
+      }
+    },
+    "max_wall_seconds_per_run": 900.0,
+    "runs": 2
+  },
+  "date": "2026-12-31",
+  "environment": {
+    "lc_all": "C.UTF-8",
+    "machine": "x86_64",
+    "platform": "Linux-7.3.11-arch1-2-x86_64-with-glibc2.44",
+    "python": "3.13.13",
+    "pythonhashseed": "0",
+    "tz": "UTC"
+  },
+  "mode": "real",
+  "observations": [
+    {
+      "backend": "crosshair",
+      "case_id": "positive_double",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 1.13651
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_branches",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 1.121498
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_multi_clause",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.988889
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_old",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 1.145044
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_division",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.839997
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_modulo",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.797699
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_float",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 1.101072
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_string",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.610486
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_bool",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.510509
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_abs",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.520056
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_min_max",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.507485
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_bad",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:4: error: AssertionError:  when calling bad(0)"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.504698
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_under",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:4: error: AssertionError:  when calling under(1)"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.514775
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "out_of_subset_loop",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct For in v0"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.061345
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "out_of_subset_import",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct Import in v0"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.062543
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_double",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 20.101313
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_branches",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 24.164
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_multi_clause",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 21.74328
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_old",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 15.984431
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_division",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 11.657917
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_modulo",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 11.613893
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_float",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 12.847576
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_string",
+      "diagnostics": [
+        {
+          "code": "ESBMC-UNSUPPORTED",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 11.217s\nERROR: --enforce-contract: cannot use 'append_b': a contract clause calls 'c:@F@strcmp', whose result the clause cannot name outside the function body"
+        }
+      ],
+      "run": 0,
+      "seconds": 11.746506
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_bool",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 5.797447
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_abs",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 5.044829
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_min_max",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 3.941165
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_bad",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.914s\nEnforced contract for function bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.038s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.001s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.005s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.021s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.005s \u2022 Avg: 0.005s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 0,
+      "seconds": 4.187885
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_under",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 3.605s\nEnforced contract for function under\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.036s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.002s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.001s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.001s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value >= 2 * x\n\nBMC program time: 0.019s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.001s \u2022 Avg: 0.001s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 0,
+      "seconds": 3.870749
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "out_of_subset_loop",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct For in v0"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.06597
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "out_of_subset_import",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct Import in v0"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.052447
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_double",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 0.349365
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_branches",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 0.325951
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_multi_clause",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 0.335052
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_old",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-TRANSLATE",
+          "message": "old(...) is not supported by the Touchstone adapter"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.111913
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_division",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-ARITHMETIC",
+          "message": "division/modulo is excluded from the Touchstone proved subset"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.107851
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_modulo",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-ARITHMETIC",
+          "message": "division/modulo is excluded from the Touchstone proved subset"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.104172
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_float",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-FLOAT",
+          "message": "float encoding is excluded from the Touchstone proved subset"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.097932
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_string",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-STRING",
+          "message": "string encoding is excluded from the Touchstone proved subset"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.093217
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_bool",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 0.326838
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_abs",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 0.316123
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_min_max",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 0.490914
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_bad",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=0"
+        }
+      ],
+      "run": 0,
+      "seconds": 1.375229
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_under",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=1"
+        }
+      ],
+      "run": 0,
+      "seconds": 1.259263
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "out_of_subset_loop",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct For in v0"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.221811
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "out_of_subset_import",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct Import in v0"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.270228
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_double",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 56.051211
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_branches",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 28.536312
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_multi_clause",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 23.891551
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_old",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 25.667114
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_division",
+      "diagnostics": [
+        {
+          "code": "NAGINI-ARITHMETIC",
+          "message": "division/modulo is excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.153139
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_modulo",
+      "diagnostics": [
+        {
+          "code": "NAGINI-ARITHMETIC",
+          "message": "division/modulo is excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.151478
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_float",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FLOAT",
+          "message": "float encoding is excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.133259
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_string",
+      "diagnostics": [
+        {
+          "code": "NAGINI-STRING",
+          "message": "string encoding is excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.134523
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_bool",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 21.953897
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_abs",
+      "diagnostics": [],
+      "run": 0,
+      "seconds": 16.938967
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_min_max",
+      "diagnostics": [
+        {
+          "code": "NAGINI-BUILTIN",
+          "message": "min/max calls are excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.147918
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_bad",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of bad might not hold. Assertion Result() > x might not hold. (harness.py@5.12--5.24)\nVerification took 16.52 seconds."
+        }
+      ],
+      "run": 0,
+      "seconds": 17.825877
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_under",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of under might not hold. Assertion Result() >= 2 * x might not hold. (harness.py@5.12--5.29)\nVerification took 18.61 seconds."
+        }
+      ],
+      "run": 0,
+      "seconds": 19.88223
+    },
+    {
+      "backend": "nagini",
+      "case_id": "out_of_subset_loop",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct For in v0"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.119296
+    },
+    {
+      "backend": "nagini",
+      "case_id": "out_of_subset_import",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct Import in v0"
+        }
+      ],
+      "run": 0,
+      "seconds": 0.106971
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_double",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 1.058762
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_branches",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 1.246944
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_multi_clause",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.847098
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_old",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.603814
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_division",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.701162
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_modulo",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.640276
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_float",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.643635
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_string",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.556187
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_bool",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.463939
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_abs",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.455713
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "positive_min_max",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
+          "message": "no counterexample found; absence of one is not a proof"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.457883
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_bad",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:4: error: AssertionError:  when calling bad(0)"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.733652
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "negative_under",
+      "diagnostics": [
+        {
+          "code": "CROSSHAIR-COUNTEREXAMPLE",
+          "message": "<harness>/harness.py:4: error: AssertionError:  when calling under(1)"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.778512
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "out_of_subset_loop",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct For in v0"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.099999
+    },
+    {
+      "backend": "crosshair",
+      "case_id": "out_of_subset_import",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct Import in v0"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.097783
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_double",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 7.31155
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_branches",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 5.860884
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_multi_clause",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 4.560617
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_old",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 3.69508
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_division",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 3.931261
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_modulo",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 4.465473
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_float",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 4.736297
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_string",
+      "diagnostics": [
+        {
+          "code": "ESBMC-UNSUPPORTED",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 6.078s\nERROR: --enforce-contract: cannot use 'append_b': a contract clause calls 'c:@F@strcmp', whose result the clause cannot name outside the function body"
+        }
+      ],
+      "run": 1,
+      "seconds": 6.635583
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_bool",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 6.978849
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_abs",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 8.253196
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "positive_min_max",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 7.138156
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_bad",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 7.220s\nEnforced contract for function bad\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.048s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.003s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.002s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value > x\n\nBMC program time: 0.025s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.002s \u2022 Avg: 0.002s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 1,
+      "seconds": 7.747913
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "negative_under",
+      "diagnostics": [
+        {
+          "code": "ESBMC-COUNTEREXAMPLE",
+          "message": "ESBMC version 9.0.2 64-bit x86_64 linux\nTarget: 64-bit little-endian x86_64-unknown-linux with esbmclibc\nParsing <harness>/harness.py\nConverting\nGenerating GOTO Program\nGOTO program creation time: 9.774s\nEnforced contract for function under\nEnforcing contracts for 1 function(s)\nGOTO program processing time: 0.123s\nField-sensitive SSA splits 2 struct object(s)\nStarting Bounded Model Checking\nSymex completed in: 0.005s (154 assignments)\nCaching time: 0.000s (removed 0 assertions)\nSlicing time: 0.000s (removed 149 assignments)\nGenerated 1 VCC(s), 1 remaining after simplification (5 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSlicing time: 0.000s (removed 0 assignments)\nUsing integer/real arithmetic mode; defaulting to Z3\nSolving claim 'contract ensures at file <harness>/harness.py line 1 column 0' with solver Z3 v4.13.3\nEncoding remaining VCC(s) using integer/real arithmetic\nEncoding to solver time: 0.000s\nSolving with solver Z3 v4.13.3\nRuntime decision procedure: 0.005s\n\n[Counterexample]\n\n\nState 2 file <harness>/harness.py line 1 column 0 thread 0\n----------------------------------------------------\nViolated property:\n  file <harness>/harness.py line 1 column 0\n  contract ensures\n  return_value >= 2 * x\n\nBMC program time: 0.050s\n\n** Results:\n<harness>/harness.py\n  FAILED       [global.assertion.1]  line 1  contract ensures\n\n** 1 of 1 properties failed\nSolver: Z3 v4.13.3 \u2022 Decision procedure total time: 0.005s \u2022 Avg: 0.005s/property\n\nVERIFICATION FAILED"
+        }
+      ],
+      "run": 1,
+      "seconds": 10.420481
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "out_of_subset_loop",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct For in v0"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.273976
+    },
+    {
+      "backend": "esbmc",
+      "case_id": "out_of_subset_import",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct Import in v0"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.211546
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_double",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 0.921369
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_branches",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 0.892116
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_multi_clause",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 0.724467
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_old",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-TRANSLATE",
+          "message": "old(...) is not supported by the Touchstone adapter"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.214781
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_division",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-ARITHMETIC",
+          "message": "division/modulo is excluded from the Touchstone proved subset"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.409952
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_modulo",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-ARITHMETIC",
+          "message": "division/modulo is excluded from the Touchstone proved subset"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.227824
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_float",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-FLOAT",
+          "message": "float encoding is excluded from the Touchstone proved subset"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.505391
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_string",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-STRING",
+          "message": "string encoding is excluded from the Touchstone proved subset"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.374038
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_bool",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 0.728074
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_abs",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 1.497839
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "positive_min_max",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 1.197372
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_bad",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=0"
+        }
+      ],
+      "run": 1,
+      "seconds": 1.523736
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "negative_under",
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=1"
+        }
+      ],
+      "run": 1,
+      "seconds": 1.089264
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "out_of_subset_loop",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct For in v0"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.197038
+    },
+    {
+      "backend": "touchstone",
+      "case_id": "out_of_subset_import",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct Import in v0"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.311179
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_double",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 46.981822
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_branches",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 25.405813
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_multi_clause",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 38.983224
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_old",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 18.413734
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_division",
+      "diagnostics": [
+        {
+          "code": "NAGINI-ARITHMETIC",
+          "message": "division/modulo is excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.104947
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_modulo",
+      "diagnostics": [
+        {
+          "code": "NAGINI-ARITHMETIC",
+          "message": "division/modulo is excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.108413
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_float",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FLOAT",
+          "message": "float encoding is excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.103905
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_string",
+      "diagnostics": [
+        {
+          "code": "NAGINI-STRING",
+          "message": "string encoding is excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.109156
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_bool",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 16.124708
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_abs",
+      "diagnostics": [],
+      "run": 1,
+      "seconds": 29.974401
+    },
+    {
+      "backend": "nagini",
+      "case_id": "positive_min_max",
+      "diagnostics": [
+        {
+          "code": "NAGINI-BUILTIN",
+          "message": "min/max calls are excluded from the Nagini proved subset"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.529112
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_bad",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of bad might not hold. Assertion Result() > x might not hold. (harness.py@5.12--5.24)\nVerification took 29.49 seconds."
+        }
+      ],
+      "run": 1,
+      "seconds": 32.610438
+    },
+    {
+      "backend": "nagini",
+      "case_id": "negative_under",
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of under might not hold. Assertion Result() >= 2 * x might not hold. (harness.py@5.12--5.29)\nVerification took 15.97 seconds."
+        }
+      ],
+      "run": 1,
+      "seconds": 17.179751
+    },
+    {
+      "backend": "nagini",
+      "case_id": "out_of_subset_loop",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct For in v0"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.061009
+    },
+    {
+      "backend": "nagini",
+      "case_id": "out_of_subset_import",
+      "diagnostics": [
+        {
+          "code": "PYDBC-UNSUPPORTED",
+          "message": "unsupported construct Import in v0"
+        }
+      ],
+      "run": 1,
+      "seconds": 0.067502
+    }
+  ],
+  "run_elapsed_seconds": [
+    380.762232,
+    329.211488
+  ],
+  "schema": "pydbc.backend-corpus.timings.v1",
+  "total_elapsed_seconds": 709.973737,
+  "versions": {
+    "crosshair": "0.0.119",
+    "esbmc": "9.0.2",
+    "nagini": "1.3.1",
+    "touchstone": "1.62.0"
+  },
+  "within_wall_threshold": true
+}

@@ -106,10 +106,11 @@ class Evidence:
     provenance: str = "fresh"
     item_path: str | None = None
     options: dict[str, Any] | None = None
+    attempts: tuple[Evidence, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Return the JSON-serializable evidence mapping."""
-        return {
+        data: dict[str, Any] = {
             "obligation_id": self.obligation_id,
             "contract_id": self.contract_id,
             "contract_ids": list(self.contract_ids),
@@ -131,6 +132,9 @@ class Evidence:
             "item_path": self.item_path,
             "options": self.options or {},
         }
+        if self.attempts:
+            data["attempts"] = [attempt.to_dict() for attempt in self.attempts]
+        return data
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> Evidence:
@@ -172,6 +176,11 @@ class Evidence:
             provenance=str(value.get("provenance", "fresh")),
             item_path=value.get("item_path"),
             options=value.get("options"),
+            attempts=tuple(
+                cls.from_dict(item)
+                for item in (value.get("attempts", []) if isinstance(value.get("attempts"), list) else [])
+                if isinstance(item, dict)
+            ),
         )
 
 

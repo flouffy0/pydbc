@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 SEVERITIES = frozenset({"ignore", "warn", "error"})
 _DEFAULT_TIMEOUT_MS = 300_000
 _MAX_TIMEOUT_MS = 86_400_000
+_MAX_PARALLEL = 256
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,12 +56,22 @@ class Config:
     overrides: tuple[OverrideConfig, ...]
     baseline: str | None = None
     approvals: str | None = None
+    backend_candidates: tuple[str, ...] = ()
+    max_parallel: int = 4
+
+    def candidate_backend_ids(self) -> tuple[str, ...]:
+        """Return configured ordered backend candidates (legacy single included)."""
+        if self.backend_candidates:
+            return self.backend_candidates
+        if self.backend is not None and self.backend != "":
+            return (self.backend,)
+        return ()
 
     def backend_config(self, backend_id: str | None = None) -> BackendConfig:
         """Return the selected backend configuration or raise ConfigError."""
         selected = backend_id or self.backend
         if selected is None or selected == "":
-            msg = "no backend configured; set [tool.pyprove].backend or pass --backend"
+            msg = "no backend configured; set [tool.pyprove].backend (name or ordered list) or pass --backend"
             raise ConfigError(msg, code="PYPROVE-CONFIG-002")
         try:
             return self.backends[selected]
@@ -203,17 +214,65 @@ def _parse_overrides(raw: dict[str, Any]) -> tuple[OverrideConfig, ...]:
     return tuple(_parse_override(index, entry) for index, entry in enumerate(raw_overrides))
 
 
-def _resolve_backend(raw: dict[str, Any], cli_backend: str | None, environment: Mapping[str, str]) -> str | None:
+def _validate_backend_ids(raw: object, field_name: str) -> tuple[str, ...]:
+    if not isinstance(raw, (list, tuple)) or not raw:
+        msg = f"{field_name} must be a non-empty ordered list of backend names"
+        raise ConfigError(msg, code="PYPROVE-CONFIG-004")
+    values: list[str] = []
+    for item in raw:
+        if not isinstance(item, str) or not item:
+            msg = f"{field_name} entries must be non-empty strings"
+            raise ConfigError(msg, code="PYPROVE-CONFIG-004")
+        values.append(item)
+    if len(set(values)) != len(values):
+        msg = f"{field_name} must not contain duplicate backend names"
+        raise ConfigError(msg, code="PYPROVE-CONFIG-004")
+    return tuple(values)
+
+
+def _resolve_backend_candidates(
+    raw: dict[str, Any],
+    cli_backend: str | None,
+    cli_backends: tuple[str, ...],
+    environment: Mapping[str, str],
+) -> tuple[str, ...]:
     raw_backend = raw.get("backend")
-    if raw_backend is not None and not isinstance(raw_backend, str):
-        msg = "backend must be a string"
+    if raw_backend is None:
+        candidates: tuple[str, ...] = ()
+    elif isinstance(raw_backend, str):
+        if not raw_backend:
+            msg = "backend must not be empty"
+            raise ConfigError(msg, code="PYPROVE-CONFIG-004")
+        candidates = (raw_backend,)
+    elif isinstance(raw_backend, list):
+        candidates = _validate_backend_ids(raw_backend, "backend")
+    else:
+        msg = "backend must be a string or an ordered list of backend names"
         raise ConfigError(msg, code="PYPROVE-CONFIG-004")
     env_backend = environment.get("PYPROVE_BACKEND")
-    if cli_backend is not None:
-        return cli_backend
     if env_backend is not None and env_backend != "":
-        return env_backend
-    return raw_backend if isinstance(raw_backend, str) else None
+        candidates = (env_backend,)
+    if cli_backends and cli_backend is not None:
+        msg = "pass either a single --backend or repeated --backend options, not both"
+        raise ConfigError(msg, code="PYPROVE-CONFIG-004")
+    if cli_backends:
+        candidates = _validate_backend_ids(cli_backends, "--backend")
+    elif cli_backend is not None:
+        if not cli_backend:
+            msg = "--backend must not be empty"
+            raise ConfigError(msg, code="PYPROVE-CONFIG-004")
+        candidates = (cli_backend,)
+    return candidates
+
+
+def _resolve_max_parallel(raw: dict[str, Any], cli_max_parallel: int | None) -> int:
+    value = raw.get("max_parallel", 4)
+    if cli_max_parallel is not None:
+        value = cli_max_parallel
+    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= _MAX_PARALLEL:
+        msg = f"max_parallel must be an integer in 1..{_MAX_PARALLEL}"
+        raise ConfigError(msg, code="PYPROVE-CONFIG-004")
+    return value
 
 
 def _resolve_cache_dir(
@@ -283,9 +342,11 @@ def load_config(  # noqa: PLR0913 - CLI and environment override inputs are expl
     root: str | Path,
     *,
     cli_backend: str | None = None,
+    cli_backends: tuple[str, ...] = (),
     cli_cache_dir: str | Path | None = None,
     cli_timeout_ms: int | None = None,
     cli_options: dict[str, Any] | None = None,
+    cli_max_parallel: int | None = None,
     env: dict[str, str] | None = None,
     config_file: str | Path | None = None,
 ) -> Config:
@@ -296,7 +357,8 @@ def load_config(  # noqa: PLR0913 - CLI and environment override inputs are expl
     environment = os.environ if env is None else env
     backends = _parse_backends(raw)
     overrides = _parse_overrides(raw)
-    backend = _resolve_backend(raw, cli_backend, environment)
+    backend_candidates = _resolve_backend_candidates(raw, cli_backend, cli_backends, environment)
+    backend = backend_candidates[0] if backend_candidates else None
     cache_dir = _resolve_cache_dir(raw, cli_cache_dir, environment)
     timeout_ms, timeout_override = _resolve_timeout(raw, cli_timeout_ms, environment)
     if timeout_override:
@@ -307,6 +369,7 @@ def load_config(  # noqa: PLR0913 - CLI and environment override inputs are expl
     ty_command, ruff_command = _parse_commands(raw)
     baseline = _optional_string(raw, "baseline")
     approvals = _optional_string(raw, "approvals")
+    max_parallel = _resolve_max_parallel(raw, cli_max_parallel)
     return Config(
         root=root_path,
         backend=backend,
@@ -322,4 +385,6 @@ def load_config(  # noqa: PLR0913 - CLI and environment override inputs are expl
         overrides=overrides,
         baseline=baseline,
         approvals=approvals,
+        backend_candidates=backend_candidates,
+        max_parallel=max_parallel,
     )

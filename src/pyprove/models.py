@@ -25,6 +25,7 @@ class TargetConfig:
     """Extracted @pyprove target options and declarations."""
 
     backend: str | None = None
+    backends: tuple[str, ...] = ()
     timeout_ms: int | None = None
     preflight: bool | None = None
     options: tuple[tuple[str, object], ...] = ()
@@ -40,6 +41,7 @@ class TargetConfig:
         """Return the JSON-serializable target mapping."""
         return {
             "backend": self.backend,
+            "backends": list(self.backends),
             "timeout_ms": self.timeout_ms,
             "preflight": self.preflight,
             "options": self.options_dict(),
@@ -52,8 +54,18 @@ class TargetConfig:
         """Merge method overrides over class-level defaults."""
         merged_options = self.options_dict()
         merged_options.update(override.options_dict())
+        if override.backend is not None:
+            backend: str | None = override.backend
+            backends: tuple[str, ...] = ()
+        elif override.backends:
+            backend = None
+            backends = override.backends
+        else:
+            backend = self.backend
+            backends = self.backends
         return TargetConfig(
-            backend=override.backend if override.backend is not None else self.backend,
+            backend=backend,
+            backends=backends,
             timeout_ms=override.timeout_ms if override.timeout_ms is not None else self.timeout_ms,
             preflight=override.preflight if override.preflight is not None else self.preflight,
             options=tuple(sorted(merged_options.items())),

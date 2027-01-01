@@ -21,6 +21,7 @@ class PyproveTarget:
     """Parsed options attached to a v2 pyprove verification target."""
 
     backend: str | None = None
+    backends: tuple[str, ...] = ()
     timeout_ms: int | None = None
     preflight: bool | None = None
     options: dict[str, object] = field(default_factory=dict)
@@ -70,6 +71,30 @@ def _validate_backend(backend: object) -> str | None:
     return backend
 
 
+def _validate_backends(backends: object) -> tuple[str, ...]:
+    if backends is None:
+        return ()
+    if isinstance(backends, str) or not isinstance(backends, (list, tuple)):
+        msg = "pyprove backends must be an ordered list or tuple of backend names"
+        raise TypeError(msg)
+    if not backends:
+        msg = "pyprove backends must not be empty"
+        raise ValueError(msg)
+    values: list[str] = []
+    for item in backends:
+        if not isinstance(item, str):
+            msg = "pyprove backends entries must be strings"
+            raise TypeError(msg)
+        if not item:
+            msg = "pyprove backends entries must not be empty"
+            raise ValueError(msg)
+        values.append(item)
+    if len(set(values)) != len(values):
+        msg = "pyprove backends must not contain duplicates"
+        raise ValueError(msg)
+    return tuple(values)
+
+
 def _validate_timeout(timeout_ms: object) -> int | None:
     if timeout_ms is None:
         return None
@@ -103,6 +128,7 @@ def pyprove[F](
     /,
     *,
     backend: str | None = ...,
+    backends: tuple[str, ...] | list[str] | None = ...,
     timeout_ms: int | None = ...,
     preflight: bool | None = ...,
     options: Mapping[str, object] | None = ...,
@@ -118,6 +144,7 @@ def pyprove[F](
     /,
     *,
     backend: str | None = ...,
+    backends: tuple[str, ...] | list[str] | None = ...,
     timeout_ms: int | None = ...,
     preflight: bool | None = ...,
     options: Mapping[str, object] | None = ...,
@@ -132,6 +159,7 @@ def pyprove[F](  # noqa: PLR0913 - public decorator options
     /,
     *,
     backend: str | None = None,
+    backends: tuple[str, ...] | list[str] | None = None,
     timeout_ms: int | None = None,
     preflight: bool | None = None,
     options: Mapping[str, object] | None = None,
@@ -140,8 +168,14 @@ def pyprove[F](  # noqa: PLR0913 - public decorator options
     enabled: bool = True,
 ) -> F | Callable[[F], F]:
     """Opt a function, method or class into v2 verification without evaluation."""
+    backend_value = _validate_backend(backend)
+    backends_value = _validate_backends(backends)
+    if backend_value is not None and backends_value:
+        msg = "pyprove accepts either backend or backends, not both"
+        raise ValueError(msg)
     target = PyproveTarget(
-        backend=_validate_backend(backend),
+        backend=backend_value,
+        backends=backends_value,
         timeout_ms=_validate_timeout(timeout_ms),
         preflight=None if preflight is None else _validate_bool("preflight", preflight),
         options=_normalize_options(options),

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from pyprove.extract import extract_project
 from pyprove.manifest import build_manifest
 
@@ -405,3 +407,76 @@ def test_static_method_needs_explicit_pyprove_and_skips_class_invariant(tmp_path
     assert by_name["Service.explicit_static"].contracts[0].kind == "requires"
     assert all(contract.kind != "class_invariant" for contract in by_name["Service.explicit_static"].contracts)
     assert any(contract.kind == "class_invariant" for contract in by_name["Service.touch"].contracts)
+
+
+def test_target_backends_list_extraction_and_manifest(tmp_path: Path) -> None:
+    (tmp_path / "app.py").write_text(
+        "from pyprove import pyprove, requires\n"
+        "@pyprove(backends=('nagini', 'touchstone'), options={'depth': 2})\n"
+        "def target(x: int) -> int:\n"
+        "    requires(lambda: x >= 0)\n"
+        "    return x\n",
+        encoding="utf-8",
+    )
+    result = extract_project(tmp_path)
+    assert result.has_errors is False, [diagnostic.to_dict() for diagnostic in result.diagnostics]
+    record = result.functions[0]
+    assert record.target is not None
+    assert record.target.backend is None
+    assert record.target.backends == ("nagini", "touchstone")
+    data = build_manifest(result).to_dict()
+    assert data["functions"][0]["target"]["backends"] == ["nagini", "touchstone"]
+
+
+@pytest.mark.parametrize(
+    "decorator",
+    [
+        "@pyprove(backends=('a', 'a'))",
+        "@pyprove(backends=())",
+        "@pyprove(backends=('',))",
+        "@pyprove(backend='a', backends=('b',))",
+        "@pyprove(backends='a')",
+    ],
+)
+def test_invalid_target_backends_rejected(tmp_path: Path, decorator: str) -> None:
+    (tmp_path / "app.py").write_text(
+        "from pyprove import pyprove, requires\n"
+        f"{decorator}\n"
+        "def target(x: int) -> int:\n"
+        "    requires(lambda: x >= 0)\n"
+        "    return x\n",
+        encoding="utf-8",
+    )
+    result = extract_project(tmp_path)
+    assert result.has_errors is True
+    assert any(diagnostic.code == "PYPROVE-CONTRACT-OPTION" for diagnostic in result.diagnostics)
+
+
+def test_method_backends_override_class_defaults(tmp_path: Path) -> None:
+    (tmp_path / "app.py").write_text(
+        "from pyprove import pyprove, requires\n"
+        "\n"
+        "@pyprove(backends=('a', 'b'), timeout_ms=100)\n"
+        "class C:\n"
+        "    value: int\n"
+        "    def first(self) -> int:\n"
+        "        requires(lambda: self.value >= 0)\n"
+        "        return self.value\n"
+        "    @pyprove(backend='c')\n"
+        "    def second(self) -> int:\n"
+        "        requires(lambda: self.value >= 0)\n"
+        "        return self.value\n",
+        encoding="utf-8",
+    )
+    result = extract_project(tmp_path)
+    assert result.has_errors is False, [diagnostic.to_dict() for diagnostic in result.diagnostics]
+    by_name = {record.qualname: record for record in result.functions}
+    first = by_name["C.first"].target
+    second = by_name["C.second"].target
+    assert first is not None
+    assert second is not None
+    assert first.backends == ("a", "b")
+    assert first.backend is None
+    assert second.backend == "c"
+    assert second.backends == ()
+    assert second.timeout_ms == 100

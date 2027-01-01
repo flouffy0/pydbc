@@ -61,7 +61,10 @@
       }
     },
     "obligations": {
-      "type": "array"
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/obligation"
+      }
     },
     "rules": {
       "type": "array"
@@ -76,5 +79,329 @@
       ]
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "backend": {
+      "type": "object",
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "solver": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "function_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "obligation_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "required": [
+        "obligation_id",
+        "contract_id",
+        "contract_ids",
+        "contract_digest",
+        "adapter",
+        "backend",
+        "translation_id",
+        "status",
+        "guarantee_scope",
+        "bounds",
+        "assumptions",
+        "trusted_items",
+        "diagnostics",
+        "provenance",
+        "item_path",
+        "options"
+      ],
+      "properties": {
+        "obligation_id": {
+          "type": "string"
+        },
+        "contract_id": {
+          "type": "string"
+        },
+        "contract_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contract_digest": {
+          "type": "string"
+        },
+        "adapter": {
+          "type": "object",
+          "required": [
+            "id",
+            "version"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "backend": {
+          "$ref": "#/$defs/backend"
+        },
+        "translation_id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "proved",
+            "bounded_proved",
+            "runtime_only",
+            "trusted",
+            "uncontracted",
+            "failed",
+            "unknown",
+            "unsupported",
+            "error"
+          ]
+        },
+        "guarantee_scope": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "bounds": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trusted_items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/diagnostic"
+          }
+        },
+        "provenance": {
+          "enum": [
+            "fresh",
+            "cache"
+          ]
+        },
+        "item_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "options": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "obligation": {
+      "type": "object",
+      "required": [
+        "obligation_id",
+        "contract_id",
+        "contract_ids",
+        "contract_digest",
+        "adapter",
+        "backend",
+        "translation_id",
+        "status",
+        "guarantee_scope",
+        "bounds",
+        "assumptions",
+        "trusted_items",
+        "diagnostics",
+        "provenance",
+        "item_path",
+        "options"
+      ],
+      "properties": {
+        "obligation_id": {
+          "type": "string"
+        },
+        "contract_id": {
+          "type": "string"
+        },
+        "contract_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contract_digest": {
+          "type": "string"
+        },
+        "adapter": {
+          "type": "object",
+          "required": [
+            "id",
+            "version"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "backend": {
+          "$ref": "#/$defs/backend"
+        },
+        "translation_id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "proved",
+            "bounded_proved",
+            "runtime_only",
+            "trusted",
+            "uncontracted",
+            "failed",
+            "unknown",
+            "unsupported",
+            "error"
+          ]
+        },
+        "guarantee_scope": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "bounds": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trusted_items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/diagnostic"
+          }
+        },
+        "provenance": {
+          "enum": [
+            "fresh",
+            "cache"
+          ]
+        },
+        "item_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "options": {
+          "type": "object"
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attempt"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
 }

@@ -1,6 +1,17 @@
 # Contracts
 
-`pyprove` v0 uses string decorators:
+## v2 specification grammar
+
+The v2 target grammar replaces string decorators with an opt-in @pyprove
+decorator and lazy Nagini-style specification calls in function, method, loop
+and class bodies. See [grammar.md](grammar.md) for the complete EBNF, typed
+literals, quantifiers, invariants, variants, placement rules and diagnostics.
+The v2 surface is a clean break: v0.1 string decorators are legacy and are
+rejected during v2 migration.
+
+## Legacy v0.1 string decorators
+
+`pyprove` v0.1 uses string decorators:
 
 ```python
 from pyprove import ensures, requires

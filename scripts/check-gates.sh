@@ -113,7 +113,7 @@ rm -rf dist
 uv build
 
 step "production install isolation"
-uv run --frozen python scripts/check_production_install.py
+uv run --frozen python scripts/check_production_install.py --dist dist
 
 if [ "$real_backends" = "1" ]; then
   step "pinned dev backend check"

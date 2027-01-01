@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -33,10 +35,12 @@ def _run(
     *,
     input_text: str | None = None,
     timeout: float = 180.0,
+    env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     completed = subprocess.run(  # noqa: S603 - fixed local tool invocations
         arguments,
         cwd=ROOT,
+        env=env,
         input=input_text,
         text=True,
         capture_output=True,
@@ -66,9 +70,21 @@ def _describe(script: Path, expected_id: str) -> None:
         raise RuntimeError(msg)
 
 
-def _verify_install(uv: str, tmp: Path) -> None:
+def _copy_wheel(source: Path, dist: Path) -> None:
+    candidates = sorted(source.glob("pyprove-*.whl"))
+    if len(candidates) != 1:
+        msg = f"expected one pyprove wheel in {source}, found {[wheel.name for wheel in candidates]}"
+        raise RuntimeError(msg)
+    dist.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(candidates[0], dist / candidates[0].name)
+
+
+def _verify_install(uv: str, tmp: Path, *, dist_source: Path | None = None) -> None:
     dist = tmp / "dist"
-    _run([uv, "build", "--wheel", "--out-dir", str(dist)])
+    if dist_source is None:
+        _run([uv, "build", "--wheel", "--out-dir", str(dist)])
+    else:
+        _copy_wheel(dist_source, dist)
     wheels = sorted(dist.glob("pyprove-*.whl"))
     if len(wheels) != 1:
         msg = f"expected one wheel, found {[wheel.name for wheel in wheels]}"
@@ -87,7 +103,12 @@ loaded = sorted(
 )
 distributions = sorted((item.metadata["Name"] or "").lower() for item in metadata.distributions())
 scripts = sorted(item.name for item in metadata.entry_points(group="console_scripts"))
-print(json.dumps({"distributions": distributions, "loaded": loaded, "scripts": scripts}))
+print(json.dumps({
+    "distributions": distributions,
+    "loaded": loaded,
+    "scripts": scripts,
+    "version": metadata.version("pyprove"),
+}))
 """
     completed = _run([str(python), "-c", probe])
     payload = json.loads(completed.stdout.strip())
@@ -109,10 +130,40 @@ print(json.dumps({"distributions": distributions, "loaded": loaded, "scripts": s
         raise RuntimeError(msg)
     for name, expected_id in ADAPTERS.items():
         _describe(venv / "bin" / name, expected_id)
+    env = os.environ.copy()
+    env["PATH"] = f"{venv / 'bin'}{os.pathsep}{env.get('PATH', '')}"
+    version_output = _run([str(venv / "bin" / "pyprove"), "--version"], env=env).stdout.strip()
+    expected_version = f"pyprove {payload['version']}"
+    if version_output != expected_version:
+        msg = f"installed CLI version mismatch: got {version_output!r}, expected {expected_version!r}"
+        raise RuntimeError(msg)
+    smoke = _run(
+        [
+            str(venv / "bin" / "pyprove"),
+            "verify",
+            "examples/quickstart",
+            "--fresh",
+            "--require",
+            "proved",
+            "--all",
+            "--color",
+            "never",
+            "--cache-dir",
+            str(tmp / "cache"),
+        ],
+        env=env,
+        timeout=120.0,
+    )
+    if "proof session starts" not in smoke.stdout or "1 proved" not in smoke.stdout:
+        msg = f"installed CLI smoke output was incomplete: {smoke.stdout[-500:]!r}"
+        raise RuntimeError(msg)
 
 
-def main() -> int:
-    """Build and install the wheel offline, then probe its entry points."""
+def main(argv: list[str] | None = None) -> int:
+    """Build or consume a wheel, install it offline and probe entry points/CLI."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dist", type=Path, help="directory containing the prebuilt pyprove wheel")
+    args = parser.parse_args(argv)
     uv = shutil.which("uv")
     if uv is None:
         print("uv is missing", file=sys.stderr)
@@ -120,13 +171,13 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="pyprove-production-install-") as raw:
         tmp = Path(raw)
         try:
-            _verify_install(uv, tmp)
+            _verify_install(uv, tmp, dist_source=args.dist)
         except (OSError, RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
             print(f"production install check failed: {exc}", file=sys.stderr)
             return 1
     print(
         "production install check passed: only pyprove installed; no backend dependencies; "
-        "all five adapter entry points describe successfully"
+        "all five adapter entry points describe successfully; installed CLI smoke passed"
     )
     return 0
 

@@ -76,16 +76,16 @@ if ! ruff_version="$(uv run --frozen ruff --version 2>/dev/null)"; then
   echo "check-gates: pinned ruff is unavailable" >&2
   exit 2
 fi
-if [ "$ruff_version" != "ruff 0.17.6" ]; then
-  echo "check-gates: expected ruff 0.17.6, got $ruff_version" >&2
+if [ "$ruff_version" != "ruff 0.17.8" ]; then
+  echo "check-gates: expected ruff 0.17.8, got $ruff_version" >&2
   exit 2
 fi
 if ! ty_version="$(uv run --frozen ty --version 2>/dev/null)"; then
   echo "check-gates: pinned ty is unavailable" >&2
   exit 2
 fi
-if [ "$ty_version" != "ty 0.0.110" ]; then
-  echo "check-gates: expected ty 0.0.110, got $ty_version" >&2
+if [ "$ty_version" != "ty 1.5.0" ]; then
+  echo "check-gates: expected ty 1.5.0, got $ty_version" >&2
   exit 2
 fi
 printf 'ruff: %s\nty: %s\n' "$ruff_version" "$ty_version"

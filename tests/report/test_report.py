@@ -251,7 +251,7 @@ def test_detailed_report_rules_and_preflight_diagnostics(tmp_path: Path) -> None
         ok=False,
         tool="preflight",
         command=(),
-        version="ruff=0.17.6; ty=0.0.110",
+        version="ruff=0.17.8; ty=1.5.0",
         diagnostics=(
             Diagnostic(
                 code="PYPROVE-PREFLIGHT-TY-FAIL",
@@ -464,7 +464,7 @@ def test_pytest_human_report_rules_and_preflight_sections(tmp_path: Path) -> Non
         ok=False,
         tool="preflight",
         command=(),
-        version="ruff=0.17.6; ty=0.0.110",
+        version="ruff=0.17.8; ty=1.5.0",
         diagnostics=(
             Diagnostic(
                 code="PYPROVE-PREFLIGHT-TY-FAIL",

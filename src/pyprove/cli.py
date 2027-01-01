@@ -15,6 +15,7 @@ from pyprove.diff import diff_manifests, load_manifest_functions, parse_approval
 from pyprove.errors import ConfigError, PyproveError
 from pyprove.extract import extract_project
 from pyprove.manifest import build_manifest
+from pyprove.report import resolve_color
 from pyprove.retirement import load_retirement, validate_retirement
 from pyprove.verify import VerifyOptions, run_verify
 
@@ -59,6 +60,7 @@ def _build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--require", choices=("proved",), default="proved")
     verify.add_argument("--all", action="store_true", help="show proved obligations too")
     verify.add_argument("--format", choices=("human", "json", "sarif"), default="human")
+    verify.add_argument("--color", choices=("auto", "always", "never"), default="auto")
     verify.add_argument("--diagnostics", choices=("summary", "full"), default="full")
     verify.add_argument("--output")
     verify.add_argument("--function", action="append", default=[], metavar="ITEM_PATH")
@@ -137,7 +139,8 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     )
     result = run_verify(options)
     view = "all" if args.all else "unsatisfied"
-    text = result.render(args.format, view=view)
+    color = resolve_color(args.color, stream=sys.stdout)
+    text = result.render(args.format, view=view, color=color)
     if args.format == "human" and not text.endswith("\n"):
         text += "\n"
     _write_output(text, args.output)

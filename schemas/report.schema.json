@@ -57,6 +57,18 @@
         },
         "counts": {
           "type": "object"
+        },
+        "cache_hits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fresh_obligations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adapter_spawns": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

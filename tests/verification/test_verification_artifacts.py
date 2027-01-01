@@ -24,6 +24,12 @@ def test_verification_artifacts_exist_and_match_scenarios() -> None:
     change = _load("verify-change.json")
     assert cold["passed"] is True
     assert warm["passed"] is True
+    assert cold["summary"]["cache_hits"] == 0
+    assert cold["summary"]["fresh_obligations"] == 2
+    assert cold["summary"]["adapter_spawns"] == 2
+    assert warm["summary"]["cache_hits"] == 2
+    assert warm["summary"]["fresh_obligations"] == 0
+    assert warm["summary"]["adapter_spawns"] == 0
     assert all(row["provenance"] == "fresh" for row in cold["obligations"])
     assert all(row["provenance"] == "cache" for row in warm["obligations"])
     by_id = {row["obligation_id"]: row for row in change["obligations"]}
@@ -36,7 +42,13 @@ def test_verification_artifacts_exist_and_match_scenarios() -> None:
     assert nonproved["obligations"][0]["provenance"] == "fresh"
     sarif = _load("verify.sarif")
     assert sarif["version"] == "2.1.0"
-    assert (ARTIFACTS / "verify-human.txt").is_file()
+    human = (ARTIFACTS / "verify-human.txt").read_text(encoding="utf-8")
+    assert "pyprove verify [PASS]" in human
+    assert "gate: require=proved passed=passed total=2 unsatisfied=0" in human
+    assert "cache: hits=2 fresh=0 adapter_spawns=0" in human
+    assert "clauses:" in human
+    assert "location: app.py:" in human
+    assert all(ord(character) < 128 for character in human)
     assert "FAIL" in (ARTIFACTS / "preflight-fail.txt").read_text(encoding="utf-8")
     lines = (ARTIFACTS / "cli-transcript.jsonl").read_text(encoding="utf-8").splitlines()
     assert lines

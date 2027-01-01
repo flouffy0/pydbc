@@ -423,7 +423,7 @@ uv run --frozen python scripts/run_incremental_timing.py   # optional Nagini tim
 scripts/check-gates.sh --real-backends   # optional pinned development backends
 ```
 
-The gate pins `ruff==0.17.6` and `ty==0.0.110` exact versions, runs
+The gate pins `ruff==0.17.8` and `ty==1.5.0` exact versions, runs
 `ruff format --check`, `ruff check --no-fix` and
 `ty check --error-on-warning`, the test suite, the benchmark contract test,
 the deterministic verification artifact script, wheel/sdist build and a

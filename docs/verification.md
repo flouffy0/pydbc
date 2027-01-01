@@ -9,8 +9,9 @@ and exercises the `manifest` and `verify` commands. It saves artifacts under
 - `manifest.json`, `verify-cold.json`, `verify-warm.json`,
   `verify-change.json`, `verify-contract-change.json`;
 - `rules-fail.json`, `verify-nonproved.json`, `preflight-fail.txt`;
-- `verify-human.txt`, `verify.sarif`, `cli-transcript.jsonl`,
-  `report.md`.
+- `verify-human.txt` (pytest-like default human report),
+  `verify-detailed.txt` (detailed human report), `verify.sarif`,
+  `cli-transcript.jsonl`, `report.md`.
 
 Run:
 

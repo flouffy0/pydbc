@@ -1,7 +1,7 @@
 # Backend corpus report
 
 - Mode: real
-- Corpus: pyprove.backend-corpus.v1 (25 cases)
+- Corpus: pyprove.backend-corpus.v1 (29 cases)
 - Backends: crosshair, esbmc, touchstone, nagini
 - Runs per case: 2
 - Environment: PYTHONHASHSEED=0, TZ=UTC, LC_ALL=C.UTF-8, Python 3.13.13
@@ -27,22 +27,26 @@
 | positive_modulo_negative_dividend | positive | unknown (ok) | bounded_proved (ok) | proved (ok) | proved (ok) |
 | positive_negative_divisor | positive | unknown (ok) | bounded_proved (ok) | proved (ok) | proved (ok) |
 | positive_modulo_negative_divisor | positive | unknown (ok) | bounded_proved (ok) | proved (ok) | proved (ok) |
+| positive_variable_divisor_floor | positive | unknown (ok) | bounded_proved (ok) | proved (ok) | proved (ok) |
+| positive_variable_divisor_modulo | positive | unknown (ok) | bounded_proved (ok) | proved (ok) | proved (ok) |
 | negative_bad | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
 | negative_under | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
 | negative_old | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
 | negative_float | negative | failed (ok) | failed (ok) | failed (ok) | unsupported (ok) |
 | negative_negative_divisor | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
 | negative_modulo_negative_divisor | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
+| negative_variable_divisor_floor | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
+| negative_variable_divisor_modulo | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
 | negative_min_max_arity3 | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
 | out_of_subset_loop | out_of_subset | unsupported (ok) | unsupported (ok) | unsupported (ok) | unsupported (ok) |
 | out_of_subset_import | out_of_subset | unsupported (ok) | unsupported (ok) | unsupported (ok) | unsupported (ok) |
 
 ## Invariants
 
-- Observations: 200 (25 cases x 4 backends x 2 runs)
+- Observations: 232 (29 cases x 4 backends x 2 runs)
 - Status mismatches: 0
 - Forbidden proved results: 0
-- Witnesses checked in CPython: 7
+- Witnesses checked in CPython: 9
 - Invalid witness replays: 0
 - Invalid diagnostic counterexample replays: 0
 - Unstable statuses across runs: 0
@@ -51,7 +55,7 @@
 
 ## Observed timings
 
-- Run wall time: 464.37s, 590.35s
-- Total wall time: 1054.72s
+- Run wall time: 551.02s, 578.24s
+- Total wall time: 1129.26s
 - Within per-run wall threshold: True
 - Per-observation timings are host-dependent and stored in timings.json.

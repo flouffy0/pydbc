@@ -175,6 +175,110 @@ def test_verify_request_and_batch_response_round_trip(tmp_path: Path) -> None:
     assert manifest.obligations[0].contract_ids() == record.contract_ids()
 
 
+def test_parse_verify_result_enriches_locations_and_preserves_details(tmp_path: Path) -> None:
+    source = "from pyprove import pyprove, requires\n\n@pyprove\ndef f(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x\n"
+    _, record = _record(tmp_path, source)
+    descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
+    evidence = parse_verify_result(
+        {
+            "results": [
+                _raw_result(
+                    record,
+                    status="failed",
+                    diagnostics=[
+                        {
+                            "code": "MOCK-WITNESS",
+                            "message": "counterexample",
+                            "witness": {"x": -1},
+                            "details": {"stage": "solver", "obligation": "positive"},
+                        }
+                    ],
+                )
+            ]
+        },
+        [record],
+        descriptor,
+        "mock",
+        {},
+    )[0]
+    diagnostic = evidence.diagnostics[0]
+    assert diagnostic.path == record.path
+    assert diagnostic.line == record.line
+    assert diagnostic.column == record.column
+    assert diagnostic.function_id == record.item_path
+    assert diagnostic.obligation_id == record.obligation_id
+    assert diagnostic.witness == {"x": -1}
+    assert diagnostic.details == {"stage": "solver", "obligation": "positive"}
+    round_tripped = type(evidence).from_dict(evidence.to_dict())
+    assert round_tripped.to_dict() == evidence.to_dict()
+
+
+def test_parse_verify_result_keeps_explicit_diagnostic_location(tmp_path: Path) -> None:
+    source = "from pyprove import pyprove, requires\n\n@pyprove\ndef f(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x\n"
+    _, record = _record(tmp_path, source)
+    descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
+    evidence = parse_verify_result(
+        {
+            "results": [
+                _raw_result(
+                    record,
+                    status="failed",
+                    diagnostics=[
+                        {
+                            "code": "MOCK-WITNESS",
+                            "message": "counterexample",
+                            "path": "other.py",
+                            "line": 99,
+                            "column": 7,
+                            "function_id": "app.other",
+                        }
+                    ],
+                )
+            ]
+        },
+        [record],
+        descriptor,
+        "mock",
+        {},
+    )[0]
+    diagnostic = evidence.diagnostics[0]
+    assert (diagnostic.path, diagnostic.line, diagnostic.column, diagnostic.function_id) == (
+        "other.py",
+        99,
+        7,
+        "app.other",
+    )
+    assert diagnostic.obligation_id == record.obligation_id
+
+
+@pytest.mark.parametrize(
+    "malformed",
+    [
+        {"witness": "x=0"},
+        {"details": [1, 2]},
+        {"path": 12},
+        {"line": "4"},
+        {"column": True},
+        {"function_id": []},
+        {"obligation_id": "app.other:contract"},
+    ],
+)
+def test_parse_verify_result_rejects_malformed_diagnostic_fields(tmp_path: Path, malformed: dict[str, object]) -> None:
+    source = "from pyprove import pyprove, requires\n\n@pyprove\ndef f(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x\n"
+    _, record = _record(tmp_path, source)
+    descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
+    diagnostic = {"code": "MOCK-WITNESS", "message": "counterexample", **malformed}
+    with pytest.raises(ProtocolError) as exc:
+        parse_verify_result(
+            {"results": [_raw_result(record, status="failed", diagnostics=[diagnostic])]},
+            [record],
+            descriptor,
+            "mock",
+            {},
+        )
+    assert exc.value.code == "PYPROVE-PROTOCOL-DIAGNOSTIC"
+
+
 def test_expand_command_substitutes_python_and_root(tmp_path: Path) -> None:
     expanded = expand_command(("{python}", "{root}/adapter.py"), tmp_path)
     assert expanded[0].endswith("python") or "python" in expanded[0]

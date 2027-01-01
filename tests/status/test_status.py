@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from pyprove.diagnostics import Diagnostic
 from pyprove.status import Evidence, GuaranteeScope, Status, downgrade_status, evaluate_gate, parse_status
 
 SCOPE = GuaranteeScope(
@@ -134,6 +135,56 @@ def test_scope_requires_every_field_for_completeness() -> None:
 def test_evidence_round_trips_through_dict() -> None:
     evidence = _evidence(Status.PROVED)
     assert Evidence.from_dict(evidence.to_dict()).to_dict() == evidence.to_dict()
+
+
+def test_evidence_round_trips_diagnostic_details_and_witness() -> None:
+    diagnostic = Diagnostic(
+        code="MOCK-WITNESS",
+        message="counterexample",
+        path="app.py",
+        line=4,
+        column=5,
+        function_id="app.f",
+        obligation_id="app.f:contract",
+        witness={"x": 0},
+        details={"stage": "solver"},
+    )
+    evidence = Evidence(
+        obligation_id="app.f:contract",
+        contract_id="app.f:contract",
+        contract_ids=("app.f:requires:0",),
+        contract_digest="sha256:x",
+        adapter_id="mock",
+        adapter_version="0.1.0",
+        backend_id="mock",
+        backend_version="0.2.0",
+        solver_id=None,
+        solver_version=None,
+        translation_id="mock.v1",
+        status=Status.FAILED,
+        diagnostics=(diagnostic,),
+    )
+    payload = evidence.to_dict()
+    assert payload["diagnostics"][0]["witness"] == {"x": 0}
+    assert payload["diagnostics"][0]["details"] == {"stage": "solver"}
+    assert Evidence.from_dict(payload).to_dict() == payload
+
+
+def test_evidence_old_diagnostic_payload_without_details_remains_valid() -> None:
+    evidence = _evidence(Status.PROVED)
+    payload = evidence.to_dict()
+    assert "witness" not in payload["diagnostics"]
+    round_tripped = Evidence.from_dict(payload)
+    assert round_tripped.to_dict() == payload
+
+
+@pytest.mark.parametrize("malformed", [{"witness": "x=0"}, {"details": [1]}, {"line": "4"}])
+def test_evidence_from_dict_rejects_malformed_diagnostic(malformed: dict[str, object]) -> None:
+    evidence = _evidence(Status.FAILED)
+    payload = evidence.to_dict()
+    payload["diagnostics"] = [{"code": "MOCK-WITNESS", "message": "counterexample", **malformed}]
+    with pytest.raises(TypeError):
+        Evidence.from_dict(payload)
 
 
 def test_evidence_attempts_round_trip_through_dict() -> None:

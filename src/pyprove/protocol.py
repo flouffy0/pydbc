@@ -363,24 +363,73 @@ def _parse_string_list_field(raw: dict[str, Any], key: str, message: str) -> lis
     return [item for item in value if isinstance(item, str)]
 
 
-def _parse_diagnostics(raw: dict[str, Any], obligation_id: str) -> list[Diagnostic]:
-    diagnostics: list[Diagnostic] = []
-    for item in raw.get("diagnostics", []):
-        if not isinstance(item, dict) or not isinstance(item.get("message"), str):
-            msg = "diagnostic must be an object with a message"
-            raise ProtocolError(msg, code="PYPROVE-PROTOCOL-DIAGNOSTIC")
-        diagnostics.append(
-            Diagnostic(
-                code=str(item.get("code", "PYPROVE-ADAPTER-DIAG")),
-                message=item["message"],
-                severity=str(item.get("severity", "error")),
-                path=item.get("path"),
-                line=item.get("line"),
-                column=item.get("column"),
-                obligation_id=obligation_id,
-            )
-        )
-    return diagnostics
+def _optional_diagnostic_string(item: dict[str, Any], key: str) -> str | None:
+    raw = item.get(key)
+    if raw is not None and not isinstance(raw, str):
+        msg = f"diagnostic {key} must be a string or null"
+        raise ProtocolError(msg, code="PYPROVE-PROTOCOL-DIAGNOSTIC")
+    return raw
+
+
+def _optional_diagnostic_int(item: dict[str, Any], key: str) -> int | None:
+    raw = item.get(key)
+    if raw is not None and (not isinstance(raw, int) or isinstance(raw, bool)):
+        msg = f"diagnostic {key} must be an integer or null"
+        raise ProtocolError(msg, code="PYPROVE-PROTOCOL-DIAGNOSTIC")
+    return raw
+
+
+def _optional_diagnostic_object(item: dict[str, Any], key: str) -> dict[str, Any] | None:
+    raw = item.get(key)
+    if raw is not None and not isinstance(raw, dict):
+        msg = f"diagnostic {key} must be an object or null"
+        raise ProtocolError(msg, code="PYPROVE-PROTOCOL-DIAGNOSTIC")
+    return None if raw is None else dict(raw)
+
+
+def _parse_diagnostic(item: object, record: FunctionRecord) -> Diagnostic:
+    if not isinstance(item, dict):
+        msg = "diagnostic must be an object with a message"
+        raise ProtocolError(msg, code="PYPROVE-PROTOCOL-DIAGNOSTIC")
+    message = item.get("message")
+    if not isinstance(message, str):
+        msg = "diagnostic must be an object with a message"
+        raise ProtocolError(msg, code="PYPROVE-PROTOCOL-DIAGNOSTIC")
+    code = item.get("code", "PYPROVE-ADAPTER-DIAG")
+    severity = item.get("severity", "error")
+    if not isinstance(code, str) or not isinstance(severity, str):
+        msg = "diagnostic code and severity must be strings"
+        raise ProtocolError(msg, code="PYPROVE-PROTOCOL-DIAGNOSTIC")
+    path = _optional_diagnostic_string(item, "path")
+    line = _optional_diagnostic_int(item, "line")
+    column = _optional_diagnostic_int(item, "column")
+    function_id = _optional_diagnostic_string(item, "function_id")
+    raw_obligation = _optional_diagnostic_string(item, "obligation_id")
+    if raw_obligation is not None and raw_obligation != record.obligation_id:
+        msg = f"diagnostic obligation_id {raw_obligation!r} does not match {record.obligation_id!r}"
+        raise ProtocolError(msg, code="PYPROVE-PROTOCOL-DIAGNOSTIC")
+    witness = _optional_diagnostic_object(item, "witness")
+    details = _optional_diagnostic_object(item, "details")
+    return Diagnostic(
+        code=code,
+        message=message,
+        severity=severity,
+        path=path or record.path,
+        line=record.line if line is None else line,
+        column=record.column if column is None else column,
+        function_id=function_id or record.item_path,
+        obligation_id=record.obligation_id,
+        witness=witness,
+        details=details,
+    )
+
+
+def _parse_diagnostics(raw: dict[str, Any], record: FunctionRecord) -> list[Diagnostic]:
+    raw_diagnostics = raw.get("diagnostics", [])
+    if not isinstance(raw_diagnostics, list):
+        msg = "diagnostics must be a list"
+        raise ProtocolError(msg, code="PYPROVE-PROTOCOL-DIAGNOSTIC")
+    return [_parse_diagnostic(item, record) for item in raw_diagnostics]
 
 
 def _evidence_from_raw(
@@ -404,7 +453,7 @@ def _evidence_from_raw(
     if status is Status.PROVED and not descriptor.capability("reports_trusted_items"):
         msg = "adapter declares proved without trusted-item reporting"
         raise ProtocolError(msg, code="PYPROVE-PROTOCOL-CAPABILITY")
-    diagnostics = _parse_diagnostics(raw, record.obligation_id)
+    diagnostics = _parse_diagnostics(raw, record)
     downgraded = downgrade_status(
         status=status,
         proof_strength=backend_info.proof_strength,

@@ -139,19 +139,14 @@ class Evidence:
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> Evidence:
         """Parse and validate an evidence mapping."""
-        diagnostics = tuple(
-            Diagnostic(
-                code=item.get("code", "PYPROVE-DIAG"),
-                message=item.get("message", ""),
-                severity=item.get("severity", "error"),
-                path=item.get("path"),
-                line=item.get("line"),
-                column=item.get("column"),
-                function_id=item.get("function_id"),
-                obligation_id=item.get("obligation_id"),
-            )
-            for item in value.get("diagnostics", [])
-        )
+        raw_diagnostics = value.get("diagnostics", [])
+        if not isinstance(raw_diagnostics, list):
+            msg = "diagnostics must be a list"
+            raise TypeError(msg)
+        diagnostics = tuple(Diagnostic.from_dict(item) for item in raw_diagnostics if isinstance(item, dict))
+        if len(diagnostics) != len(raw_diagnostics):
+            msg = "diagnostic entries must be objects"
+            raise TypeError(msg)
         adapter = value.get("adapter", {})
         backend = value.get("backend", {})
         solver = backend.get("solver") if isinstance(backend, dict) else None

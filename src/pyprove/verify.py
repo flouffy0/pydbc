@@ -129,7 +129,17 @@ def _error_evidence(
         solver_version=solver_version,
         translation_id=translation_id,
         status=Status.ERROR,
-        diagnostics=(Diagnostic(code="PYPROVE-PROTOCOL-ERROR", message=message, obligation_id=record.obligation_id),),
+        diagnostics=(
+            Diagnostic(
+                code="PYPROVE-PROTOCOL-ERROR",
+                message=message,
+                path=record.path,
+                line=record.line,
+                column=record.column,
+                function_id=record.item_path,
+                obligation_id=record.obligation_id,
+            ),
+        ),
         provenance="fresh",
         item_path=record.item_path,
     )

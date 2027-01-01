@@ -158,6 +158,18 @@
             "string",
             "null"
           ]
+        },
+        "witness": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "details": {
+          "type": [
+            "object",
+            "null"
+          ]
         }
       }
     },

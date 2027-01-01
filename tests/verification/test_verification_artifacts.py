@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from tests.schema_validation import schema_errors
+
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = ROOT / "artifacts" / "verification"
 
@@ -39,3 +41,12 @@ def test_verification_artifacts_exist_and_match_scenarios() -> None:
     lines = (ARTIFACTS / "cli-transcript.jsonl").read_text(encoding="utf-8").splitlines()
     assert lines
     assert all("command" in json.loads(line) for line in lines)
+    schema = json.loads((ROOT / "schemas" / "report.schema.json").read_text(encoding="utf-8"))
+    for name in (
+        "verify-cold.json",
+        "verify-warm.json",
+        "verify-change.json",
+        "rules-fail.json",
+        "verify-nonproved.json",
+    ):
+        assert schema_errors(_load(name), schema) == [], name

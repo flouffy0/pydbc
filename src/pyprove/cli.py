@@ -19,6 +19,9 @@ from pyprove.report import resolve_color
 from pyprove.retirement import load_retirement, validate_retirement
 from pyprove.verify import VerifyOptions, run_verify
 
+_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement"})
+_TOP_LEVEL_INFORMATION = frozenset({"-h", "--help", "--version"})
+
 
 def _parse_option(raw: str) -> tuple[str, Any]:
     if "=" not in raw:
@@ -37,7 +40,9 @@ def _parse_option(raw: str) -> tuple[str, Any]:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="pyprove", description="Design-by-contract extraction and proof orchestration for typed Python"
+        prog="pyprove",
+        description="Design-by-contract extraction and proof orchestration for typed Python",
+        epilog="Running pyprove without a subcommand is equivalent to 'pyprove verify . --all'.",
     )
     parser.add_argument("--version", action="version", version=f"pyprove {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -59,7 +64,7 @@ def _build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--option", action="append", default=[], metavar="KEY=VALUE")
     verify.add_argument("--require", choices=("proved",), default="proved")
     verify.add_argument("--all", action="store_true", help="show proved obligations too")
-    verify.add_argument("--format", choices=("human", "json", "sarif"), default="human")
+    verify.add_argument("--format", choices=("human", "detailed", "json", "sarif"), default="human")
     verify.add_argument("--color", choices=("auto", "always", "never"), default="auto")
     verify.add_argument("--diagnostics", choices=("summary", "full"), default="full")
     verify.add_argument("--output")
@@ -118,8 +123,9 @@ def _cmd_manifest(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_verify(args: argparse.Namespace) -> int:
+def _cmd_verify(args: argparse.Namespace, *, default_all: bool = False) -> int:
     selected_backends = tuple(args.backend)
+    complete_view = bool(args.all or default_all)
     options = VerifyOptions(
         root=Path(args.path),
         backend=selected_backends[0] if len(selected_backends) == 1 else None,
@@ -132,16 +138,16 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         options=dict(_parse_option(raw) for raw in args.option),
         functions=tuple(args.function),
         require=args.require,
-        all=args.all,
+        all=complete_view,
         format=args.format,
         preflight=not args.no_preflight,
         today=None if args.today is None else date.fromisoformat(args.today),
     )
     result = run_verify(options)
-    view = "all" if args.all else "unsatisfied"
+    view = "all" if complete_view else "unsatisfied"
     color = resolve_color(args.color, stream=sys.stdout)
     text = result.render(args.format, view=view, color=color)
-    if args.format == "human" and not text.endswith("\n"):
+    if args.format in {"human", "detailed"} and not text.endswith("\n"):
         text += "\n"
     _write_output(text, args.output)
     return result.exit_code
@@ -214,10 +220,18 @@ def _cmd_retirement(args: argparse.Namespace) -> int:
     return 1 if diagnostics else 0
 
 
+def _normalize_argv(argv: list[str]) -> tuple[list[str], bool]:
+    if argv and (argv[0] in _SUBCOMMANDS or argv[0] in _TOP_LEVEL_INFORMATION):
+        return argv, False
+    return ["verify", *argv], True
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments, dispatch a command and translate errors to exit codes."""
     parser = _build_parser()
-    args = parser.parse_args(argv)
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    normalized, defaulted = _normalize_argv(raw_argv)
+    args = parser.parse_args(normalized)
     handlers = {
         "manifest": _cmd_manifest,
         "verify": _cmd_verify,
@@ -225,6 +239,8 @@ def main(argv: list[str] | None = None) -> int:
         "retirement": _cmd_retirement,
     }
     try:
+        if args.command == "verify":
+            return _cmd_verify(args, default_all=defaulted)
         return handlers[args.command](args)
     except PyproveError as exc:
         sys.stderr.write(f"pyprove error [{exc.code}]: {exc}\n")

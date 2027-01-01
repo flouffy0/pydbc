@@ -1,29 +1,8 @@
-pyprove verify [PASS]
-gate: require=proved passed=passed total=2 unsatisfied=0
-counts: proved=2 bounded_proved=0 runtime_only=0 trusted=0 uncontracted=0
-        failed=0 unknown=0 unsupported=0 error=0
+============================= proof session starts =============================
+platform linux -- Python 3.13.13, pyprove 0.1.0
+collected 2 obligations
+
+app.py ..                                                                 [100%]
 cache: hits=2 fresh=0 adapter_spawns=0
-obligations: 2 shown of 2
-obligation: app.double:contract
-  status: proved
-  item: app.double
-  provenance: cache
-  location: app.py:4:1
-  clauses:
-    requires app.double:requires:0 at app.py:5:5: x > 0
-    ensures app.double:ensures:0 at app.py:6:5: result() >= x
-  attempts:
-    [1] backend=mock status=proved provenance=cache version=0.2.0
-      solver=mock-solver@1.0.0
-obligation: app.square:contract
-  status: proved
-  item: app.square
-  provenance: cache
-  location: app.py:10:1
-  clauses:
-    requires app.square:requires:0 at app.py:11:5: x >= 0
-  attempts:
-    [1] backend=mock status=proved provenance=cache version=0.2.0
-      solver=mock-solver@1.0.0
-rules: ok
-preflight: not run
+
+=================================== 2 proved ===================================

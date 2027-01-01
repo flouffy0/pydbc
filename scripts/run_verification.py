@@ -165,7 +165,11 @@ def _run_main_scenarios(session: CLISession, base: Path, log_path: Path, checks:
     human_payload = session.run(["verify", str(main_root), "--all", "--format", "human"])
     _require(human_payload["exit_code"] == 0, "human output failed")
     save("verify-human.txt", human_payload["stdout"])
-    checks.append("human output saved for the warm proved fixture")
+    checks.append("pytest-like default human output saved for the warm proved fixture")
+    detailed_payload = session.run(["verify", str(main_root), "--all", "--format", "detailed"])
+    _require(detailed_payload["exit_code"] == 0, "detailed output failed")
+    save("verify-detailed.txt", detailed_payload["stdout"])
+    checks.append("detailed human output saved for the warm proved fixture")
 
 
 def _run_rules_scenarios(session: CLISession, base: Path, checks: list[str]) -> None:
@@ -251,6 +255,7 @@ def _write_report(checks: list[str]) -> None:
             "- verify-change.json",
             "- verify-contract-change.json",
             "- verify-human.txt",
+            "- verify-detailed.txt",
             "- rules-fail.json",
             "- verify-nonproved.json",
             "- verify.sarif",

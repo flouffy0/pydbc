@@ -78,3 +78,59 @@ def test_backend_options_merge_over_top_level(tmp_path: Path) -> None:
     )
     config = load_config(root, env={})
     assert config.effective_options() == {"mode": "backend", "other": 1}
+
+
+def test_backend_ordered_list_and_max_parallel_parse(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SOURCE, extra='[tool.pyprove.backends.other]\ncommand = ["python", "-c", "pass"]\n')
+    pyproject = root / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8")
+    text = text.replace('backend = "mock"', 'backend = ["other", "mock"]\nmax_parallel = 2')
+    pyproject.write_text(text, encoding="utf-8")
+    config = load_config(root, env={})
+    assert config.backend == "other"
+    assert config.backend_candidates == ("other", "mock")
+    assert config.candidate_backend_ids() == ("other", "mock")
+    assert config.max_parallel == 2
+
+
+def test_cli_backend_candidates_override_config_and_reject_mixed_inputs(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SOURCE)
+    config = load_config(root, env={}, cli_backends=("mock", "other"))
+    assert config.backend_candidates == ("mock", "other")
+    assert config.backend == "mock"
+    with pytest.raises(ConfigError) as mixed:
+        load_config(root, env={}, cli_backend="mock", cli_backends=("mock", "other"))
+    assert mixed.value.code == "PYPROVE-CONFIG-004"
+
+
+@pytest.mark.parametrize(
+    "backend_literal",
+    ["[]", '["mock", "mock"]', '[""]', "[1]", "123", '""', "true"],
+)
+def test_invalid_backend_selection_fails_closed(tmp_path: Path, backend_literal: str) -> None:
+    root = write_project(tmp_path, SOURCE)
+    pyproject = root / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8").replace('backend = "mock"', f"backend = {backend_literal}")
+    pyproject.write_text(text, encoding="utf-8")
+    with pytest.raises(ConfigError) as exc:
+        load_config(root, env={})
+    assert exc.value.code == "PYPROVE-CONFIG-004"
+
+
+@pytest.mark.parametrize("literal", ["0", "-1", "true", '"4"'])
+def test_invalid_max_parallel_fails_closed(tmp_path: Path, literal: str) -> None:
+    root = write_project(tmp_path, SOURCE)
+    pyproject = root / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8").replace(
+        'backend = "mock"', f'backend = "mock"\nmax_parallel = {literal}'
+    )
+    pyproject.write_text(text, encoding="utf-8")
+    with pytest.raises(ConfigError) as exc:
+        load_config(root, env={})
+    assert exc.value.code == "PYPROVE-CONFIG-004"
+
+
+def test_cli_max_parallel_overrides_config(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SOURCE)
+    config = load_config(root, env={}, cli_max_parallel=7)
+    assert config.max_parallel == 7

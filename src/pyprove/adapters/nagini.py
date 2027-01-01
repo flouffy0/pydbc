@@ -76,7 +76,7 @@ def _scope() -> dict[str, str]:
     }
 
 
-def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
+def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:  # noqa: C901, PLR0911, PLR0912 - fail-closed adapter stage dispatch
     options = params.get("options", {}) if isinstance(params.get("options"), dict) else {}
     command = options.get("nagini_command", ["nagini"])
     if not isinstance(command, list) or not all(isinstance(item, str) for item in command):
@@ -168,7 +168,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
             diagnostic={"code": "NAGINI-CONFIG", "message": "nagini_timeout_ms must be a positive integer"},
         )
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: S603 - backend command is explicit project configuration
             [*command, "--verifier", verifier, str(target)],
             cwd=root,
             text=True,
@@ -214,6 +214,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
 
 
 def main() -> int:
+    """Serve pyprove-adapter/1 JSON Lines requests on stdin and stdout."""
     for line in sys.stdin:
         if not line.strip():
             continue

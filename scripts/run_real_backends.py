@@ -1,3 +1,5 @@
+"""Development smoke test for the four pinned real proof backends."""
+
 from __future__ import annotations
 
 import json
@@ -48,12 +50,39 @@ def _toml_value(value: object) -> str:
 
 def _find_backend(name: str) -> str | None:
     found = shutil.which(name)
-    if found:
+    if found is not None:
         return found
     fallback = Path.home() / ".local" / "bin" / name
     if fallback.is_file() and os.access(fallback, os.X_OK):
         return str(fallback)
     return None
+
+
+_BACKEND_TOOLS = {
+    "crosshair": "crosshair",
+    "esbmc": "esbmc",
+    "touchstone": "touchstone",
+    "nagini": "nagini",
+}
+
+
+def _backend_options(backend: str) -> dict[str, object]:
+    tool = _BACKEND_TOOLS.get(backend)
+    if tool is None:
+        msg = f"unknown backend {backend}"
+        raise RuntimeError(msg)
+    backend_command = _find_backend(tool)
+    if backend_command is None:
+        msg = f"{tool} is missing"
+        raise RuntimeError(msg)
+    if backend == "crosshair":
+        # crosshair is a Python script; run it through the project's interpreter PATH
+        return {"crosshair_command": ["crosshair", "check"]}
+    if backend == "esbmc":
+        return {"esbmc_command": [backend_command], "unwind": 2}
+    if backend == "touchstone":
+        return {"touchstone_command": [backend_command], "touchstone_timeout_ms": 30000}
+    return {"nagini_command": [backend_command], "nagini_timeout_ms": 120000}
 
 
 def _run_backend(base: Path, backend: str) -> tuple[dict[str, str], str]:
@@ -62,30 +91,9 @@ def _run_backend(base: Path, backend: str) -> tuple[dict[str, str], str]:
     (root / "app.py").write_text(SOURCE, encoding="utf-8")
     adapter = _find_backend(f"pyprove-adapter-{backend}")
     if adapter is None:
-        raise RuntimeError(f"pyprove-adapter-{backend} entry point is missing; run uv sync")
-    if backend == "crosshair":
-        backend_command = _find_backend("crosshair")
-        if backend_command is None:
-            raise RuntimeError("crosshair is missing")
-        # crosshair is a Python script; run it through the project's interpreter PATH
-        options: dict[str, object] = {"crosshair_command": ["crosshair", "check"]}
-    elif backend == "esbmc":
-        backend_command = _find_backend("esbmc")
-        if backend_command is None:
-            raise RuntimeError("esbmc is missing")
-        options = {"esbmc_command": [backend_command], "unwind": 2}
-    elif backend == "touchstone":
-        backend_command = _find_backend("touchstone")
-        if backend_command is None:
-            raise RuntimeError("touchstone is missing")
-        options = {"touchstone_command": [backend_command], "touchstone_timeout_ms": 30000}
-    elif backend == "nagini":
-        backend_command = _find_backend("nagini")
-        if backend_command is None:
-            raise RuntimeError("nagini is missing")
-        options = {"nagini_command": [backend_command], "nagini_timeout_ms": 120000}
-    else:
-        raise RuntimeError(f"unknown backend {backend}")
+        msg = f"pyprove-adapter-{backend} entry point is missing; run uv sync"
+        raise RuntimeError(msg)
+    options = _backend_options(backend)
     config = "\n".join(
         [
             "[tool.pyprove]",
@@ -116,11 +124,12 @@ def _run_backend(base: Path, backend: str) -> tuple[dict[str, str], str]:
     if not completed.stdout.strip():
         return {}, completed.stderr.strip() or f"exit {completed.returncode}"
     payload = json.loads(completed.stdout)
-    statuses = {row["obligation_id"]: row["status"] for row in payload["obligations"]}
+    statuses: dict[str, str] = {str(row["obligation_id"]): str(row["status"]) for row in payload["obligations"]}
     return statuses, ""
 
 
 def main() -> int:
+    """Run every backend smoke fixture and compare observed statuses."""
     missing = [name for name in ("crosshair", "esbmc", "touchstone", "nagini") if _find_backend(name) is None]
     if missing:
         print(f"missing backends: {', '.join(missing)}", file=sys.stderr)

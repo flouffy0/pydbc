@@ -23,11 +23,11 @@ module-name = "pyprove"
 
 [dependency-groups]
 dev = [
-    "crosshair-tool>=0.0.119",
-    "pytest>=8",
-    "ruff>=0.14",
-    "touchstone-prover>=1.62.0",
-    "ty>=0.0.1",
+    "crosshair-tool==0.0.119",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "touchstone-prover==1.62.0",
+    "ty==0.0.110",
 ]
 
 [tool.ruff]
@@ -36,14 +36,44 @@ line-length = 120
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM", "C4", "PT", "RUF", "ANN", "ARG", "S"]
-ignore = ["S101", "ANN401", "E501"]
+select = ["ALL"]
+ignore = [
+  "COM812", # missing-trailing-comma: ruff format inserts its own commas.
+  "ISC001", # single-line-implicit-string-concatenation: ruff format joins.
+  "E501",   # line-too-long: unwrappable strings and URLs exceed the limit.
+  "CPY001", # missing-copyright-notice: no per-file copyright header policy.
+  "D203",   # blank-line-before-class-docstring: D211 (no blank line) is used.
+  "D213",   # multi-line-summary-second-line: D212 (first line) is used.
+]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["ANN", "ARG", "S"]
-"adapters/**" = ["ANN", "S"]
-"src/pyprove/adapters/**" = ["ANN", "S"]
-"benchmarks/**" = ["ANN", "S"]
+# Test code is a separate genre: a test's name is its contract, assertions
+# are the test, fixtures drive fixed subprocesses and inspect private helpers,
+# and pytest puts the directory on sys.path rather than making it a package.
+"tests/**" = ["D103", "INP001", "PLR2004", "S101", "SLF001", "S603"]
+# Corpus fixtures are minimal contract inputs, not public library modules.
+"tests/fixtures/**" = ["D100"]
+# The bool fixture deliberately takes a positional bool to exercise bool
+# contracts; the import fixture deliberately imports inside the function to
+# exercise an out-of-subset local import without changing fixture bytes.
+"tests/fixtures/backends/corpus/positive_bool/app.py" = ["FBT001"]
+"tests/fixtures/backends/corpus/out_of_subset_import/app.py" = ["PLC0415"]
+# The shared project builder mirrors every project option as a fixture kwarg.
+"tests/conftest.py" = ["PLR0913"]
+# Operator scripts are standalone programs whose stdout is the report they
+# exist to produce; stdout prints and no package __init__.py are intentional.
+"scripts/**" = ["INP001", "T201"]
+# The development corpus runner parses arbitrary JSON manifests and CLI
+# payloads; heterogeneous JSON values are represented as Any at that boundary.
+"scripts/run_backend_corpus.py" = ["ANN401"]
+# Runtime contract evaluation operates on arbitrary Python values, so its
+# evaluator dispatch helpers carry Any in their value-flow annotations.
+"src/pyprove/runtime.py" = ["ANN401"]
+# Benchmark and example files are runnable scripts, not importable packages;
+# the benchmark contract test follows the test-suite genre rules.
+"benchmarks/**" = ["INP001"]
+"benchmarks/test_benchmark_contract.py" = ["PLR2004", "S101"]
+"examples/**" = ["INP001"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -52,13 +82,11 @@ line-ending = "lf"
 
 [tool.ty.environment]
 python-version = "3.13"
-root = ["src", "tests"]
+root = ["src", "tests", "scripts", "adapters", "benchmarks", "examples"]
 extra-paths = [".", "adapters"]
 
 [tool.ty.rules]
-possibly-unresolved-reference = "error"
-unresolved-reference = "error"
-missing-type-argument = "error"
+all = "error"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

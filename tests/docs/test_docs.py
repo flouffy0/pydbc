@@ -1,6 +1,9 @@
+"""Tests for required documentation, schemas and ASCII sources."""
+
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -41,8 +44,6 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
 
 
 def test_production_package_has_no_backend_dependencies() -> None:
-    import tomllib
-
     project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert project["project"]["dependencies"] == []
     dev = project["dependency-groups"]["dev"]

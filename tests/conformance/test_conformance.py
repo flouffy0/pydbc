@@ -1,3 +1,5 @@
+"""Tests for adapter conformance checks."""
+
 from __future__ import annotations
 
 from pathlib import Path

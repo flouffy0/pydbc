@@ -1,14 +1,18 @@
+"""Tests for the runtime contract decorators."""
+
 from __future__ import annotations
 
 import inspect
 import subprocess
 import sys
-from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
 from pyprove.contracts import CONTRACT_ATTR, ensures, get_contracts, requires
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_decorator_returns_the_original_function_object() -> None:
@@ -52,7 +56,7 @@ def test_multiple_clauses_are_kept_with_kind_ordinals() -> None:
 
 def test_requires_rejects_non_string_and_empty_expressions() -> None:
     with pytest.raises(TypeError):
-        requires(cast(Any, 123))
+        requires(cast("Any", 123))
     with pytest.raises(ValueError, match="must not be empty"):
         requires("   ")
 
@@ -62,7 +66,7 @@ def test_runtime_import_does_not_pull_orchestrator_or_backends() -> None:
     try:
         for name in list(saved):
             del sys.modules[name]
-        import pyprove
+        import pyprove  # noqa: PLC0415 - deliberately imports after clearing sys.modules
 
         @pyprove.requires("x >= 0")
         def probe(x: int) -> int:

@@ -1,8 +1,11 @@
+"""Command-line interface for manifest, verify, diff and retirement commands."""
+
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -12,15 +15,18 @@ from pyprove.diff import diff_manifests, load_manifest_functions, parse_approval
 from pyprove.errors import ConfigError, PyproveError
 from pyprove.extract import extract_project
 from pyprove.manifest import build_manifest
+from pyprove.retirement import load_retirement, validate_retirement
 from pyprove.verify import VerifyOptions, run_verify
 
 
 def _parse_option(raw: str) -> tuple[str, Any]:
     if "=" not in raw:
-        raise ConfigError(f"--option expects KEY=VALUE, got {raw!r}", code="PYPROVE-CLI-001")
+        msg = f"--option expects KEY=VALUE, got {raw!r}"
+        raise ConfigError(msg, code="PYPROVE-CLI-001")
     key, value = raw.split("=", 1)
     if not key:
-        raise ConfigError("--option key must not be empty", code="PYPROVE-CLI-001")
+        msg = "--option key must not be empty"
+        raise ConfigError(msg, code="PYPROVE-CLI-001")
     try:
         parsed = json.loads(value)
     except json.JSONDecodeError:
@@ -75,7 +81,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _write_output(text: str, output: str | None) -> None:
-    if output:
+    if output is not None and output != "":
         Path(output).write_text(text, encoding="utf-8")
     else:
         sys.stdout.write(text)
@@ -87,8 +93,12 @@ def _cmd_manifest(args: argparse.Namespace) -> int:
     manifest = build_manifest(extraction)
     if manifest.has_errors:
         for diagnostic in manifest.diagnostics:
-            where = f"{diagnostic.path}:{diagnostic.line or 0}:{diagnostic.column or 0}" if diagnostic.path else "-"
-            print(f"{diagnostic.code} {where}: {diagnostic.message}", file=sys.stderr)
+            where = (
+                f"{diagnostic.path}:{diagnostic.line or 0}:{diagnostic.column or 0}"
+                if diagnostic.path is not None and diagnostic.path != ""
+                else "-"
+            )
+            sys.stderr.write(f"{diagnostic.code} {where}: {diagnostic.message}\n")
         return 2
     if args.format == "json":
         text = manifest.to_json() + "\n"
@@ -96,8 +106,10 @@ def _cmd_manifest(args: argparse.Namespace) -> int:
         lines = [
             f"manifest {manifest.schema} canonical={manifest.canonical_version} functions={len(manifest.functions)}"
         ]
-        for function in manifest.functions:
-            lines.append(f"  {function.item_path} contracts={len(function.contracts)} supported={function.supported}")
+        lines.extend(
+            f"  {function.item_path} contracts={len(function.contracts)} supported={function.supported}"
+            for function in manifest.functions
+        )
         text = "\n".join(lines) + "\n"
     _write_output(text, args.output)
     return 0
@@ -117,7 +129,7 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         all=args.all,
         format=args.format,
         preflight=not args.no_preflight,
-        today=None if args.today is None else __import__("datetime").date.fromisoformat(args.today),
+        today=None if args.today is None else date.fromisoformat(args.today),
     )
     result = run_verify(options)
     view = "all" if args.all else "unsatisfied"
@@ -174,8 +186,6 @@ def _cmd_diff(args: argparse.Namespace) -> int:
 
 
 def _cmd_retirement(args: argparse.Namespace) -> int:
-    from pyprove.retirement import load_retirement, validate_retirement
-
     record = load_retirement(args.file)
     diagnostics = validate_retirement(record)
     if args.format == "json":
@@ -198,25 +208,26 @@ def _cmd_retirement(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse arguments, dispatch a command and translate errors to exit codes."""
     parser = _build_parser()
     args = parser.parse_args(argv)
+    handlers = {
+        "manifest": _cmd_manifest,
+        "verify": _cmd_verify,
+        "diff": _cmd_diff,
+        "retirement": _cmd_retirement,
+    }
     try:
-        if args.command == "manifest":
-            return _cmd_manifest(args)
-        if args.command == "verify":
-            return _cmd_verify(args)
-        if args.command == "diff":
-            return _cmd_diff(args)
-        if args.command == "retirement":
-            return _cmd_retirement(args)
+        return handlers[args.command](args)
     except PyproveError as exc:
-        print(f"pyprove error [{exc.code}]: {exc}", file=sys.stderr)
+        sys.stderr.write(f"pyprove error [{exc.code}]: {exc}\n")
         return exc.exit_code
     except (OSError, json.JSONDecodeError) as exc:
-        print(f"pyprove error [PYPROVE-IO]: {exc}", file=sys.stderr)
+        sys.stderr.write(f"pyprove error [PYPROVE-IO]: {exc}\n")
         return 2
     return 2
 
 
 def main_entry() -> None:
+    """Run main and exit the process with its return code."""
     raise SystemExit(main())

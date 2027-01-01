@@ -1,7 +1,8 @@
+"""Tests for adapter harness generation and structural gates."""
+
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from tests.conftest import write_project
@@ -9,6 +10,9 @@ from tests.conftest import write_project
 from pyprove.adapters._harness import build_harness
 from pyprove.extract import extract_project
 from pyprove.manifest import build_manifest
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _obligation(tmp_path: Path, source: str) -> tuple[Path, dict[str, Any]]:

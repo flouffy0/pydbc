@@ -76,7 +76,7 @@ def _evidence(
     }
 
 
-def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
+def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:  # noqa: C901, PLR0911 - fail-closed adapter stage dispatch
     options = params.get("options", {}) if isinstance(params.get("options"), dict) else {}
     command = options.get("esbmc_command", ["esbmc"])
     if not isinstance(command, list) or not all(isinstance(item, str) for item in command):
@@ -123,7 +123,9 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
     timeout_ms = params.get("timeout_ms", 300_000)
     timeout_seconds = float(timeout_ms) / 1000.0 if isinstance(timeout_ms, (int, float)) else 300.0
     try:
-        completed = subprocess.run(args, cwd=root, text=True, capture_output=True, timeout=timeout_seconds, check=False)
+        completed = subprocess.run(  # noqa: S603 - backend command is explicit project configuration
+            args, cwd=root, text=True, capture_output=True, timeout=timeout_seconds, check=False
+        )
     except FileNotFoundError:
         return _evidence(obligation, "error", {"code": "ESBMC-MISSING", "message": f"{command[0]!r} was not found"})
     except subprocess.TimeoutExpired:
@@ -167,6 +169,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
 
 
 def main() -> int:
+    """Serve pyprove-adapter/1 JSON Lines requests on stdin and stdout."""
     for line in sys.stdin:
         if not line.strip():
             continue

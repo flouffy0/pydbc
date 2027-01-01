@@ -1,3 +1,5 @@
+"""Tests for the deterministic backend corpus runner and stub matrix."""
+
 from __future__ import annotations
 
 import copy
@@ -5,10 +7,12 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
-from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CORPUS_ROOT = REPO_ROOT / "tests" / "fixtures" / "backends" / "corpus"
@@ -32,7 +36,7 @@ def _manifest_raw() -> dict[str, Any]:
     return json.loads((CORPUS_ROOT / "corpus.json").read_text(encoding="utf-8"))
 
 
-def _observation(case: Any, backend: str, status: str, run: int = 0) -> dict[str, Any]:
+def _observation(case: Any, backend: str, status: str, run: int = 0) -> dict[str, Any]:  # noqa: ANN401 - dynamically loaded CorpusCase
     return {
         "backend": backend,
         "case_id": case.id,

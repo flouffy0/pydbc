@@ -1,8 +1,10 @@
+"""Tests for verification rules, baselines, retirement and vacuity."""
+
 from __future__ import annotations
 
 import json
 from datetime import date
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from tests.conftest import run_cli, write_project
@@ -18,6 +20,9 @@ from pyprove.retirement import parse_retirement, validate_retirement
 from pyprove.rules import effective_rules, path_matches
 from pyprove.vacuity import run_mutation_probe, spec_strength_diagnostics
 from pyprove.verify import VerifyOptions, run_verify
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 PROTECTED = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
 
@@ -120,7 +125,7 @@ def test_rules_can_disable_a_specific_status(tmp_path: Path) -> None:
     assert failed_diagnostics[0].severity == "warn"
 
 
-def test_baseline_suppresses_active_entries_and_rejects_expired(tmp_path: Path) -> None:
+def test_baseline_suppresses_active_entries_and_rejects_expired() -> None:
     raw = {
         "schema": "pyprove.baseline.v1",
         "entries": [
@@ -231,7 +236,7 @@ def test_vacuity_rejects_false_requires_trivial_ensures_and_contradiction(tmp_pa
 
 
 def test_mutation_probe_reports_caught_and_uncaught_mutants() -> None:
-    results = run_mutation_probe({"good": "return x + 1", "bad": "return x"}, lambda name, source: name == "good")
+    results = run_mutation_probe({"good": "return x + 1", "bad": "return x"}, lambda name, _source: name == "good")
     assert [result.caught for result in results] == [False, True]
     assert results[0].name == "bad"
 

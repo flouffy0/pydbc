@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from pyprove.adapters._harness import HarnessError, build_harness
+from pyprove.adapters._harness import HarnessError, StructuralInfo, build_harness
 
 PROTOCOL = "pyprove-adapter/1"
 
@@ -62,7 +62,7 @@ def _evidence(
     }
 
 
-def _scope(info: Any) -> dict[str, str]:
+def _scope(info: StructuralInfo) -> dict[str, str]:
     return {
         "termination": "proved" if info.structurally_total else "unknown",
         "exceptions": "modeled",
@@ -90,7 +90,7 @@ def _parse_json(stdout: str) -> dict[str, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
-def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
+def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:  # noqa: C901, PLR0911, PLR0912 - fail-closed adapter stage dispatch
     options = params.get("options", {}) if isinstance(params.get("options"), dict) else {}
     command = options.get("touchstone_command", ["touchstone"])
     if not isinstance(command, list) or not all(isinstance(item, str) for item in command):
@@ -139,7 +139,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
     if isinstance(budget, str):
         args += ["--budget", budget]
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: S603 - backend command is explicit project configuration
             args, cwd=root, text=True, capture_output=True, timeout=(timeout_ms / 1000.0) + 30.0, check=False
         )
     except FileNotFoundError:
@@ -213,6 +213,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
 
 
 def main() -> int:
+    """Serve pyprove-adapter/1 JSON Lines requests on stdin and stdout."""
     for line in sys.stdin:
         if not line.strip():
             continue

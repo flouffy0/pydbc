@@ -1,3 +1,5 @@
+"""Hermetic structural contract tests for the cache benchmark."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -15,6 +17,7 @@ SPEC.loader.exec_module(MODULE)
 
 
 def test_benchmark_structural_contracts() -> None:
+    """Check structural cache invariants across all benchmark scenarios."""
     records = {record.scenario: record for record in MODULE.run_benchmark()}
     cold = records["cold_proved_fresh"]
     assert cold.adapter_spawns == 2

@@ -1,6 +1,8 @@
+"""Tests for adapter protocol parsing and errors."""
+
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from tests.conftest import MOCK_ADAPTER
@@ -17,16 +19,22 @@ from pyprove.protocol import (
     run_adapter_requests,
 )
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pyprove.manifest import Manifest
+    from pyprove.models import FunctionRecord
+
 COMMAND = ("{python}", str(MOCK_ADAPTER))
 
 
-def _record(tmp_path: Path, source: str):
+def _record(tmp_path: Path, source: str) -> tuple[Manifest, FunctionRecord]:
     (tmp_path / "app.py").write_text(source, encoding="utf-8")
     manifest = build_manifest(extract_project(tmp_path))
     return manifest, manifest.obligations[0]
 
 
-def _raw_result(record, status: str = "proved", **overrides: object) -> dict[str, object]:
+def _raw_result(record: FunctionRecord, status: str = "proved", **overrides: object) -> dict[str, object]:
     result: dict[str, object] = {
         "obligation_id": record.obligation_id,
         "contract_id": record.obligation_id,

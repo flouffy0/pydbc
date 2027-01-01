@@ -1,7 +1,9 @@
+"""Tests for conservative proof cache behavior."""
+
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from tests.conftest import MOCK_ADAPTER, write_project
 
@@ -12,6 +14,9 @@ from pyprove.manifest import build_manifest
 from pyprove.protocol import describe_adapter
 from pyprove.status import Evidence, Status
 from pyprove.verify import VerifyOptions, run_verify
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 TWO = (
     "from pyprove import requires\n\n"

@@ -1,3 +1,5 @@
+"""Deterministic cache benchmark scenarios and report generation."""
+
 from __future__ import annotations
 
 import json
@@ -38,6 +40,7 @@ def _toml_value(value: object) -> str:
 
 
 def make_fixture(root: Path, *, modular: bool = False, failed: bool = False) -> Path:
+    """Create a mock-adapter benchmark project with the requested options."""
     root.mkdir(parents=True, exist_ok=True)
     (root / "app.py").write_text(TWO, encoding="utf-8")
     command = ["{python}", str(ADAPTER), *(["--modular"] if modular else [])]
@@ -57,6 +60,8 @@ def make_fixture(root: Path, *, modular: bool = False, failed: bool = False) -> 
 
 @dataclass(frozen=True, slots=True)
 class BenchmarkRecord:
+    """One benchmark scenario observation and structural counts."""
+
     scenario: str
     wall_ms: float
     adapter_spawns: int
@@ -67,6 +72,7 @@ class BenchmarkRecord:
 
 
 def run_benchmark() -> tuple[BenchmarkRecord, ...]:
+    """Run all cache benchmark scenarios and return their records."""
     records: list[BenchmarkRecord] = []
     with tempfile.TemporaryDirectory(prefix="pyprove-bench-") as raw:
         base = Path(raw)
@@ -99,7 +105,9 @@ def run_benchmark() -> tuple[BenchmarkRecord, ...]:
         )
 
         modular_root = make_fixture(base / "modular", modular=True)
-        assert run_verify(VerifyOptions(root=modular_root, fresh=True)).passed is True
+        if run_verify(VerifyOptions(root=modular_root, fresh=True)).passed is not True:
+            msg = "modular benchmark fixture did not pass"
+            raise RuntimeError(msg)
         text = (modular_root / "app.py").read_text(encoding="utf-8").replace("return 2 * x", "return x + x")
         (modular_root / "app.py").write_text(text, encoding="utf-8")
         started = time.perf_counter()
@@ -136,7 +144,9 @@ def run_benchmark() -> tuple[BenchmarkRecord, ...]:
         )
 
         option_root = make_fixture(base / "options")
-        assert run_verify(VerifyOptions(root=option_root, fresh=True)).passed is True
+        if run_verify(VerifyOptions(root=option_root, fresh=True)).passed is not True:
+            msg = "options benchmark fixture did not pass"
+            raise RuntimeError(msg)
         started = time.perf_counter()
         options = run_verify(VerifyOptions(root=option_root, options={"unwind": 4}, all=True))
         records.append(
@@ -153,7 +163,9 @@ def run_benchmark() -> tuple[BenchmarkRecord, ...]:
 
         failed_root = make_fixture(base / "failed", failed=True)
         first = run_verify(VerifyOptions(root=failed_root, fresh=True, all=True))
-        assert first.passed is False
+        if first.passed is not False:
+            msg = "failed benchmark fixture unexpectedly passed"
+            raise RuntimeError(msg)
         started = time.perf_counter()
         non_proved = run_verify(VerifyOptions(root=failed_root, all=True))
         records.append(
@@ -169,7 +181,9 @@ def run_benchmark() -> tuple[BenchmarkRecord, ...]:
         )
 
         corrupt_root = make_fixture(base / "corrupt")
-        assert run_verify(VerifyOptions(root=corrupt_root, fresh=True)).passed is True
+        if run_verify(VerifyOptions(root=corrupt_root, fresh=True)).passed is not True:
+            msg = "corrupt-cache benchmark fixture did not pass"
+            raise RuntimeError(msg)
         for entry in (corrupt_root / ".pyprove" / "cache" / "entries").rglob("*.json"):
             entry.write_text("{broken", encoding="utf-8")
         started = time.perf_counter()
@@ -189,6 +203,7 @@ def run_benchmark() -> tuple[BenchmarkRecord, ...]:
 
 
 def render_report(records: tuple[BenchmarkRecord, ...]) -> str:
+    """Render benchmark records as a Markdown report."""
     lines = [
         "# Cache benchmark results",
         "",
@@ -226,15 +241,17 @@ def render_report(records: tuple[BenchmarkRecord, ...]) -> str:
 
 
 def write_report(records: tuple[BenchmarkRecord, ...]) -> Path:
+    """Write the rendered benchmark report to the results directory."""
     RESULTS.parent.mkdir(parents=True, exist_ok=True)
     RESULTS.write_text(render_report(records), encoding="utf-8")
     return RESULTS
 
 
 def main() -> int:
+    """Run the benchmark, write the report and return success."""
     records = run_benchmark()
     path = write_report(records)
-    print(f"wrote {path}")
+    sys.stdout.write(f"wrote {path}\n")
     return 0
 
 

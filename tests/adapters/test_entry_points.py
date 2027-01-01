@@ -1,14 +1,19 @@
+"""Tests for installed adapter console entry points."""
+
 from __future__ import annotations
 
 import shutil
 import subprocess
 import sys
 from importlib.metadata import entry_points
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from pyprove.protocol import describe_adapter
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 EXPECTED_ENTRY_POINTS = {
     "pyprove-adapter-mock": "pyprove.adapters.mock:main",

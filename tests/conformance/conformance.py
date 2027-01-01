@@ -1,5 +1,8 @@
+"""Shared conformance checks for adapter executables."""
+
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 from tests.conftest import write_project
@@ -29,13 +32,12 @@ def check_adapter(
     result = run_adapter_requests(command, root, [request], timeout_ms=5000)[0]
     evidences = parse_verify_result(result, [record], descriptor, backend_id, options or {})
     if evidences[0].status.value == "proved" and descriptor.backend(backend_id).proof_strength != "unbounded":
-        raise ProtocolError("adapter returned proved without unbounded proof strength")
+        msg = "adapter returned proved without unbounded proof strength"
+        raise ProtocolError(msg)
     return descriptor
 
 
 def tmp_run_dir() -> Path:
-    import tempfile
-
     return Path(tempfile.mkdtemp(prefix="pyprove-conformance-run-"))
 
 

@@ -98,6 +98,7 @@ def build_cache_key(  # noqa: PLR0913 - cache key inputs are explicit keyword AP
             "solver_id": backend.solver_id,
             "solver_version": backend.solver_version,
             "translation_id": capabilities.get("translation_id"),
+            "v2_features": capabilities.get("v2_features"),
             "modular_callee_contracts": capabilities.get("modular_callee_contracts"),
             "reports_assumptions": capabilities.get("reports_assumptions"),
             "reports_trusted_items": capabilities.get("reports_trusted_items"),

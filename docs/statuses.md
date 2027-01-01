@@ -11,7 +11,7 @@ Every obligation result has one closed status:
 | `uncontracted` | Function without a contract | No |
 | `failed` | Counterexample or violated obligation | No |
 | `unknown` | Inconclusive, timeout or incomplete evidence | No |
-| `unsupported` | Outside the adapter or v0 subset | No |
+| `unsupported` | Outside the v2 subset or adapter capability set | No |
 | `error` | Protocol, tool, configuration or infrastructure failure | No |
 
 ## Python guarantee scope

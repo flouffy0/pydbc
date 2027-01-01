@@ -85,13 +85,7 @@ def run_cli(*args: str, cwd: Path | None = None, env: dict[str, str] | None = No
 
 @pytest.fixture
 def simple_source() -> str:
-    return (
-        "from pyprove import ensures, requires\n\n"
-        '@requires("x >= 0")\n'
-        '@ensures("result >= x")\n'
-        "def double(x: int) -> int:\n"
-        "    return 2 * x\n"
-    )
+    return "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    ensures(lambda: result() >= x)\n    return 2 * x\n"
 
 
 @pytest.fixture

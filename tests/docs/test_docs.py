@@ -12,10 +12,15 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
     required = [
         "README.md",
+        "LICENSE-MIT",
+        "LICENSE-APACHE",
         "AGENTS.md",
         "CHANGELOG.md",
         "SECURITY.md",
         "docs/contracts.md",
+        "docs/grammar.md",
+        "docs/v2-coverage.md",
+        "docs/research/backend-corpus-matrix-v2.md",
         "docs/statuses.md",
         "docs/cli.md",
         "docs/cache.md",
@@ -64,3 +69,80 @@ def test_source_is_ascii() -> None:
         for path in (REPO_ROOT / directory).rglob("*.py"):
             text = path.read_text(encoding="utf-8")
             assert all(ord(character) < 128 for character in text), str(path)
+
+
+def _readme_python_blocks() -> list[str]:
+    text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    lines = text.splitlines()
+    blocks: list[str] = []
+    current: list[str] | None = None
+    for line in lines:
+        if line.startswith("```python"):
+            current = []
+            continue
+        if line.startswith("```"):
+            if current is not None:
+                blocks.append("\n".join(current) + "\n")
+            current = None
+            continue
+        if current is not None:
+            current.append(line)
+    return blocks
+
+
+def test_readme_python_examples_are_valid_v2_targets(tmp_path: Path) -> None:
+    from pyprove.extract import extract_project  # noqa: PLC0415 - docs test imports extraction lazily
+
+    blocks = _readme_python_blocks()
+    assert len(blocks) >= 2
+    for index, block in enumerate(blocks):
+        root = tmp_path / f"block{index}"
+        root.mkdir()
+        (root / "app.py").write_text(block, encoding="utf-8")
+        result = extract_project(root)
+        assert result.has_errors is False, [diagnostic.to_dict() for diagnostic in result.diagnostics]
+        assert result.functions
+        assert any(record.has_contracts for record in result.functions)
+
+
+def test_quickstart_and_struct_examples_extract_without_errors() -> None:
+    from pyprove.extract import extract_project  # noqa: PLC0415 - docs test imports extraction lazily
+
+    for relative in ("examples/quickstart", "examples/struct_return"):
+        result = extract_project(REPO_ROOT / relative)
+        assert result.has_errors is False, [diagnostic.to_dict() for diagnostic in result.diagnostics]
+        assert any(record.has_contracts for record in result.functions)
+
+
+def test_license_files_exist_and_are_ascii() -> None:
+    for relative in ("LICENSE-MIT", "LICENSE-APACHE", "CONTRIBUTING.md"):
+        path = REPO_ROOT / relative
+        assert path.is_file(), relative
+        text = path.read_text(encoding="utf-8")
+        assert all(ord(character) < 128 for character in text), relative
+
+
+def test_manifest_schema_matches_v2_versions() -> None:
+    schema = json.loads((REPO_ROOT / "schemas" / "manifest.schema.json").read_text(encoding="utf-8"))
+    assert schema["title"] == "pyprove.manifest.v2"
+    assert schema["properties"]["schema"]["const"] == "pyprove.manifest.v2"
+    assert schema["properties"]["contract_version"]["const"] == "pyprove.contract.v2"
+    assert schema["properties"]["canonical_version"]["const"] == "pyprove.canonical.v2"
+    assert "classes" in schema["required"]
+
+
+def test_markdown_relative_links_exist() -> None:
+    import re  # noqa: PLC0415 - docs test regex helper
+
+    pattern = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+    for relative in ("README.md", "docs/grammar.md", "docs/contracts.md", "docs/backends.md"):
+        path = REPO_ROOT / relative
+        text = path.read_text(encoding="utf-8")
+        for target in pattern.findall(text):
+            if target.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            clean = target.split("#", 1)[0].strip()
+            if not clean:
+                continue
+            candidate = (path.parent / clean).resolve()
+            assert candidate.exists(), f"{relative}: missing link target {target!r}"

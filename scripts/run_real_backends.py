@@ -14,16 +14,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = textwrap.dedent(
     """
-    from pyprove import requires, ensures
+    from pyprove import ensures, pyprove, requires, result
 
-    @requires("x >= 0")
-    @ensures("result >= x")
+    @pyprove
     def double(x: int) -> int:
+        requires(lambda: x >= 0)
+        ensures(lambda: result() >= x)
         return 2 * x
 
-    @requires("x >= 0")
-    @ensures("result > x")
+    @pyprove
     def bad(x: int) -> int:
+        requires(lambda: x >= 0)
+        ensures(lambda: result() > x)
         return x
     """
 )

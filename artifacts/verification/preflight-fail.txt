@@ -1,25 +1,25 @@
 pyprove error [PYPROVE-PREFLIGHT-001]: PYPROVE-PREFLIGHT-RUFF-FAIL: I001 [*] Import block is un-sorted or un-formatted
  --> app.py:1:1
   |
-1 | from pyprove import requires
-  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1 | from pyprove import pyprove, requires
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 2 |
-3 | @requires('abs(x)')
+3 | @pyprove
   |
 help: Organize imports
   |
 2 |
 3 +
-4 | @requires('abs(x)')
+4 | @pyprove
   |
 
 Found 1 error.
 [*] 1 fixable with `--fix`.; PYPROVE-PREFLIGHT-TY-FAIL: error[invalid-explicit-return]: Return type does not match returned value
- --> <generated>/app_bad.py:9:12
-  |
-8 | def _pyprove_app_bad_requires_0(x: int) -> bool:
-  |                                            ---- Expected `bool` because of return type
-9 |     return abs(x)
-  |            ^^^^^^ expected `bool`, found `int`
+  --> <generated>/app_bad.py:35:12
+   |
+34 | def _pyprove_app_bad_requires_0(x: int) -> bool:
+   |                                            ---- Expected `bool` because of return type
+35 |     return abs(x)
+   |            ^^^^^^ expected `bool`, found `int`
 
 Found 1 diagnostic

@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import ast
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, override
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-_ALLOWED_CALLS = frozenset({"abs", "min", "max"})
+_ALLOWED_CALLS = frozenset({"abs", "min", "max", "len", "range"})
 _MIN_MAX_ARITY = 2
+_TYPED_ARITY = 2
+_QUANTIFIER_ARITY = 2
+_CONNECTIVE_ARITY = 2
+_LET_ARITY = 3
 
 
 class HarnessError(Exception):
@@ -37,7 +41,7 @@ class _ReturnRewriter(ast.NodeTransformer):
 
 @dataclass(frozen=True, slots=True)
 class StructuralInfo:
-    """Structural facts derived from a target function and its contracts."""
+    """Structural facts derived from a target function/method and its clauses."""
 
     name: str
     requires: tuple[str, ...]
@@ -52,6 +56,83 @@ class StructuralInfo:
     has_true_division: bool = False
     nagini_unsafe_arithmetic: bool = False
     nagini_unsafe_min_max: bool = False
+    has_old_expr: bool = False
+    has_quantifiers: bool = False
+    has_typed: bool = False
+    has_loops: bool = False
+    has_invariants: bool = False
+    has_variants: bool = False
+    has_methods: bool = False
+    has_classes: bool = False
+    has_structs: bool = False
+    has_pure_calls: bool = False
+    features: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class _Clauses:
+    requires: tuple[str, ...]
+    ensures: tuple[str, ...]
+    class_invariants: tuple[str, ...]
+    invariants: dict[int, tuple[str, ...]]
+    loop_variants: dict[int, tuple[str, ...]]
+    prologue_variants: tuple[str, ...]
+
+
+def _parse_clauses(obligation: dict[str, Any]) -> _Clauses:
+    requires: list[str] = []
+    ensures: list[str] = []
+    class_invariants: list[str] = []
+    invariants: dict[int, list[str]] = {}
+    loop_variants: dict[int, list[str]] = {}
+    prologue_variants: list[str] = []
+    for contract in obligation.get("contracts", []):
+        if not isinstance(contract, dict):
+            continue
+        canonical = str(contract.get("canonical", ""))
+        kind = contract.get("kind")
+        raw_loop = contract.get("loop")
+        loop = raw_loop if isinstance(raw_loop, int) and not isinstance(raw_loop, bool) else None
+        if kind == "requires":
+            requires.append(canonical)
+        elif kind == "ensures":
+            ensures.append(canonical)
+        elif kind == "class_invariant":
+            class_invariants.append(canonical)
+        elif kind == "invariant" and loop is not None:
+            invariants.setdefault(loop, []).append(canonical)
+        elif kind == "variant":
+            if loop is not None:
+                loop_variants.setdefault(loop, []).append(canonical)
+            else:
+                prologue_variants.append(canonical)
+    return _Clauses(
+        requires=tuple(requires),
+        ensures=tuple(ensures),
+        class_invariants=tuple(class_invariants),
+        invariants={key: tuple(value) for key, value in invariants.items()},
+        loop_variants={key: tuple(value) for key, value in loop_variants.items()},
+        prologue_variants=tuple(prologue_variants),
+    )
+
+
+def obligation_features(obligation: dict[str, Any]) -> frozenset[str]:
+    """Return all clause kinds and feature flags used by one obligation."""
+    features: set[str] = set()
+    raw_features = obligation.get("features", [])
+    if isinstance(raw_features, list):
+        features.update(item for item in raw_features if isinstance(item, str))
+    for contract in obligation.get("contracts", []):
+        if isinstance(contract, dict) and isinstance(contract.get("kind"), str):
+            features.add(str(contract["kind"]))
+    if obligation.get("item_kind") == "method":
+        features.update({"methods", "classes"})
+    return frozenset(features)
+
+
+def missing_features(obligation: dict[str, Any], supported: frozenset[str]) -> tuple[str, ...]:
+    """Return sorted obligation features not advertised by an adapter."""
+    return tuple(sorted(obligation_features(obligation) - supported))
 
 
 def _contract_name(node: ast.expr) -> str | None:
@@ -475,7 +556,61 @@ def _lower_nagini_expression(expression: ast.expr) -> ast.expr:
     return ast.fix_missing_locations(lowered)
 
 
-def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> StructuralInfo:
+def _has_old_call(expressions: tuple[str, ...]) -> bool:
+    for expression in expressions:
+        for node in ast.walk(_parse_expression(expression)):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "old":
+                return True
+    return False
+
+
+def _has_old_expr_call(expressions: tuple[str, ...]) -> bool:
+    for expression in expressions:
+        for node in ast.walk(_parse_expression(expression)):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "old"
+                and (len(node.args) != 1 or not isinstance(node.args[0], ast.Name))
+            ):
+                return True
+    return False
+
+
+def _has_named_call(expressions: tuple[str, ...], names: frozenset[str]) -> bool:
+    return any(
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in names
+        for expression in expressions
+        for node in ast.walk(_parse_expression(expression))
+    )
+
+
+def _all_expressions(clauses: _Clauses) -> tuple[str, ...]:
+    values: list[str] = [
+        *clauses.requires,
+        *clauses.ensures,
+        *clauses.class_invariants,
+        *clauses.prologue_variants,
+    ]
+    for items in clauses.invariants.values():
+        values.extend(items)
+    for items in clauses.loop_variants.values():
+        values.extend(items)
+    return tuple(values)
+
+
+def old_expr_used(obligation: dict[str, Any]) -> bool:
+    """Return whether any ensures clause uses old(...) on a non-parameter expression."""
+    return _has_old_expr_call(_all_expressions(_parse_clauses(obligation)))
+
+
+def _structural_info(  # noqa: C901 - structural gate aggregation
+    node: ast.FunctionDef, clauses: _Clauses, obligation: dict[str, Any]
+) -> StructuralInfo:
+    features = set(obligation_features(obligation))
+    class_invariants = clauses.class_invariants
+    effective_requires = clauses.requires + (class_invariants if node.name != "__init__" else ())
+    effective_ensures = clauses.ensures + class_invariants
     annotations = [*(arg.annotation for arg in node.args.args), node.returns]
     has_float = any(
         isinstance(annotation, ast.Name) and annotation.id == "float"
@@ -484,7 +619,14 @@ def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: 
     )
     body_clone = copy.deepcopy(node)
     body_clone.decorator_list = []
-    contract_exprs = _contract_expressions(requires, ensures)
+    body_clone.body = _strip_clauses_in_body(body_clone.body)
+    all_expr_strings = _all_expressions(clauses)
+    contract_exprs: list[ast.expr] = []
+    for expression in all_expr_strings:
+        try:
+            contract_exprs.append(_parse_expression(expression))
+        except HarnessError:
+            continue
     sources: list[ast.AST] = [body_clone, *contract_exprs]
     for source in sources:
         for child in ast.walk(source):
@@ -505,62 +647,254 @@ def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: 
     int_params = frozenset(
         arg.arg for arg in node.args.args if isinstance(arg.annotation, ast.Name) and arg.annotation.id == "int"
     )
-    guarded_params = _positive_guarded_params(requires, int_params)
+    guarded_params = _positive_guarded_params(clauses.requires, int_params)
     rebound_names = _rebound_names(node) | _nested_argument_names(node)
+    has_old = _has_old_call(all_expr_strings)
+    has_old_expr = _has_old_expr_call(all_expr_strings)
+    has_quantifiers = _has_named_call(all_expr_strings, frozenset({"forall", "exists"})) or ("quantifiers" in features)
+    has_typed = _has_named_call(all_expr_strings, frozenset({"typed"})) or "typed_literals" in features
+    has_invariants = bool(clauses.invariants or clauses.class_invariants or "loop_invariants" in features)
+    has_variants = bool(clauses.loop_variants or clauses.prologue_variants or "variants" in features)
+    has_methods = "methods" in features
+    has_classes = "classes" in features
+    has_structs = "structs" in features
+    has_pure_calls = "pure_calls" in features
+    if loops:
+        features.add("loops")
+    if recursive:
+        features.add("recursion")
     return StructuralInfo(
         name=node.name,
-        requires=requires,
-        ensures=ensures,
-        has_old=_uses_old(ensures),
+        requires=effective_requires,
+        ensures=effective_ensures,
+        has_old=has_old,
         has_float=has_float,
         has_imports=False,
-        structurally_total=not loops and not recursive and not unknown_call,
+        structurally_total=not unknown_call,
         has_division=has_division,
         has_string=_uses_strings(node, sources),
         has_min_max=_uses_min_max(sources),
         has_true_division=_uses_true_division(sources),
         nagini_unsafe_arithmetic=_nagini_unsafe_arithmetic(sources, guarded_params, rebound_names),
         nagini_unsafe_min_max=_nagini_unsafe_min_max(sources, int_params),
+        has_old_expr=has_old_expr,
+        has_quantifiers=has_quantifiers,
+        has_typed=has_typed,
+        has_loops=loops or "loops" in features,
+        has_invariants=has_invariants,
+        has_variants=has_variants,
+        has_methods=has_methods,
+        has_classes=has_classes,
+        has_structs=has_structs,
+        has_pure_calls=has_pure_calls,
+        features=tuple(sorted(features)),
     )
 
 
-def _old_names_in_ensures(ensures: tuple[str, ...]) -> list[str]:
-    return sorted(
-        {
-            arg.id
-            for expression in ensures
-            for call in ast.walk(_parse_expression(expression))
-            if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "old"
-            for arg in call.args
-            if isinstance(arg, ast.Name)
-        }
-    )
+def _substitute_name(node: ast.expr, name: str, replacement: ast.expr) -> ast.expr:
+    class Substituter(ast.NodeTransformer):
+        @override
+        def visit_Name(self, node: ast.Name) -> ast.AST:
+            if node.id == name and isinstance(node.ctx, ast.Load):
+                return copy.deepcopy(replacement)
+            return node
+
+    substituted = Substituter().visit(copy.deepcopy(node))
+    if not isinstance(substituted, ast.expr):
+        msg = "let substitution produced a non-expression"
+        raise HarnessError(msg)
+    return ast.fix_missing_locations(substituted)
 
 
-def _apply_crosshair(
+class _V2ExpressionLowerer(ast.NodeTransformer):
+    def __init__(self, mode: str) -> None:
+        self.mode = mode
+
+    @override
+    def visit_Call(self, node: ast.Call) -> ast.AST:  # noqa: C901, PLR0911, PLR0912, PLR0915 - v2 lowering
+        if isinstance(node.func, ast.Name):
+            name = node.func.id
+            if name == "result":
+                if node.keywords or len(node.args) > 1:
+                    msg = "result(...) takes zero or one type argument"
+                    raise HarnessError(msg)
+                return ast.copy_location(ast.Name(id="result", ctx=ast.Load()), node)
+            if name == "typed":
+                if node.keywords or len(node.args) != _TYPED_ARITY:
+                    msg = "typed(...) takes exactly two arguments"
+                    raise HarnessError(msg)
+                lowered = self.visit(copy.deepcopy(node.args[0]))
+                if not isinstance(lowered, ast.expr):
+                    msg = "typed(...) lowering produced a non-expression"
+                    raise HarnessError(msg)
+                return ast.copy_location(lowered, node)
+            if name == "old":
+                if node.keywords or len(node.args) != 1:
+                    msg = "old(...) takes exactly one argument"
+                    raise HarnessError(msg)
+                lowered_arg = self.visit(copy.deepcopy(node.args[0]))
+                if not isinstance(lowered_arg, ast.expr):
+                    msg = "old(...) lowering produced a non-expression"
+                    raise HarnessError(msg)
+                target = "Old" if self.mode == "nagini" else "old"
+                return ast.copy_location(
+                    ast.Call(func=ast.Name(id=target, ctx=ast.Load()), args=[lowered_arg], keywords=[]), node
+                )
+            if name in {"forall", "exists"}:
+                if node.keywords or len(node.args) != _QUANTIFIER_ARITY:
+                    msg = f"{name}(...) takes exactly two arguments"
+                    raise HarnessError(msg)
+                domain = copy.deepcopy(node.args[0])
+                lam = node.args[1]
+                if not isinstance(lam, ast.Lambda) or len(lam.args.args) != 1:
+                    msg = f"{name}(...) requires a single-binder lambda"
+                    raise HarnessError(msg)
+                body = self.visit(copy.deepcopy(lam.body))
+                if not isinstance(body, ast.expr):
+                    msg = f"{name}(...) lowering produced a non-expression body"
+                    raise HarnessError(msg)
+                new_lam = ast.Lambda(args=copy.deepcopy(lam.args), body=body)
+                target = ("Forall" if name == "forall" else "Exists") if self.mode == "nagini" else name
+                return ast.copy_location(
+                    ast.Call(func=ast.Name(id=target, ctx=ast.Load()), args=[domain, new_lam], keywords=[]), node
+                )
+            if name in {"implies", "iff"}:
+                if node.keywords or len(node.args) != _QUANTIFIER_ARITY:
+                    msg = f"{name}(...) takes exactly two arguments"
+                    raise HarnessError(msg)
+                left = self.visit(copy.deepcopy(node.args[0]))
+                right = self.visit(copy.deepcopy(node.args[1]))
+                if not isinstance(left, ast.expr) or not isinstance(right, ast.expr):
+                    msg = f"{name}(...) lowering produced a non-expression"
+                    raise HarnessError(msg)
+                if name == "implies":
+                    result: ast.expr = ast.BoolOp(op=ast.Or(), values=[ast.UnaryOp(op=ast.Not(), operand=left), right])
+                else:
+                    result = ast.Compare(left=left, ops=[ast.Eq()], comparators=[right])
+                return ast.copy_location(ast.fix_missing_locations(result), node)
+            if name == "let":
+                if node.keywords or len(node.args) != _LET_ARITY:
+                    msg = "let(...) takes exactly three arguments"
+                    raise HarnessError(msg)
+                value = self.visit(copy.deepcopy(node.args[0]))
+                if not isinstance(value, ast.expr):
+                    msg = "let(...) lowering produced a non-expression value"
+                    raise HarnessError(msg)
+                lam = node.args[2]
+                if not isinstance(lam, ast.Lambda) or len(lam.args.args) != 1:
+                    msg = "let(...) requires a single-binder lambda"
+                    raise HarnessError(msg)
+                body = self.visit(copy.deepcopy(lam.body))
+                if not isinstance(body, ast.expr):
+                    msg = "let(...) lowering produced a non-expression body"
+                    raise HarnessError(msg)
+                binder = lam.args.args[0].arg
+                return ast.copy_location(_substitute_name(body, binder, value), node)
+        return self.generic_visit(node)
+
+
+def _translate_expression(expression: str, mode: str) -> ast.expr:
+    parsed = _parse_expression(expression)
+    lowered = _V2ExpressionLowerer(mode).visit(copy.deepcopy(parsed))
+    if not isinstance(lowered, ast.expr):
+        msg = "v2 expression lowering produced a non-expression"
+        raise HarnessError(msg)
+    return ast.fix_missing_locations(lowered)
+
+
+def _translate_expressions(expressions: tuple[str, ...], mode: str) -> list[ast.expr]:
+    return [_translate_expression(expression, mode) for expression in expressions]
+
+
+def _apply_loop_constructs(clone: ast.FunctionDef, clauses: _Clauses, mode: str) -> ast.FunctionDef:
+    if mode != "nagini":
+        return clone
+    if clauses.loop_variants or clauses.prologue_variants:
+        msg = "Nagini does not encode termination variants; obligation is unsupported"
+        raise HarnessError(msg)
+    counter = [0]
+
+    def add_loop_contracts(loop: ast.While | ast.For) -> None:
+        index = counter[0]
+        counter[0] += 1
+        head: list[ast.stmt] = []
+        for expression in clauses.invariants.get(index, ()):
+            lowered = _lower_nagini_expression(_translate_expression(expression, "nagini"))
+            head.append(
+                ast.Expr(
+                    value=ast.Call(
+                        func=ast.Name(id="Invariant", ctx=ast.Load()),
+                        args=[lowered],
+                        keywords=[],
+                    )
+                )
+            )
+        loop.body = head + loop.body
+        walk_statements(loop.body[len(head) :])
+        walk_statements(loop.orelse)
+
+    def walk_statements(statements: list[ast.stmt]) -> None:
+        for statement in statements:
+            if isinstance(statement, (ast.While, ast.For)):
+                add_loop_contracts(statement)
+            elif isinstance(statement, ast.If):
+                walk_statements(statement.body)
+                walk_statements(statement.orelse)
+
+    walk_statements(clone.body)
+    return clone
+
+
+def _apply_crosshair(  # noqa: C901 - snapshot and rewrite
     clone: ast.FunctionDef,
     requires: tuple[str, ...],
     ensures: tuple[str, ...],
     params: set[str],
 ) -> ast.FunctionDef:
-    prefix: list[ast.stmt] = [ast.Assert(test=_parse_expression(expression), msg=None) for expression in requires]
+    require_exprs = _translate_expressions(requires, "crosshair")
+    ensure_exprs = _translate_expressions(ensures, "crosshair")
+    prefix: list[ast.stmt] = [ast.Assert(test=expr, msg=None) for expr in require_exprs]
+    old_nodes: dict[str, ast.expr] = {}
+    old_order: list[str] = []
+
+    class CrosshairRewriter(ast.NodeTransformer):
+        @override
+        def visit_Name(self, node: ast.Name) -> ast.AST:
+            if node.id == "result":
+                return ast.copy_location(ast.Name(id="_pyprove_result", ctx=ast.Load()), node)
+            return node
+
+        @override
+        def visit_Call(self, node: ast.Call) -> ast.AST:
+            if isinstance(node.func, ast.Name) and node.func.id == "old" and len(node.args) == 1:
+                key = ast.unparse(node.args[0])
+                if key not in old_nodes:
+                    old_nodes[key] = copy.deepcopy(node.args[0])
+                    old_order.append(key)
+                name = f"_pyprove_old_{old_order.index(key)}"
+                return ast.copy_location(ast.Name(id=name, ctx=ast.Load()), node)
+            return self.generic_visit(node)
+
+    rewriter = CrosshairRewriter()
+    ensure_nodes: list[ast.expr] = []
+    for expression in ensure_exprs:
+        rewritten = rewriter.visit(copy.deepcopy(expression))
+        if not isinstance(rewritten, ast.expr):
+            msg = "crosshair ensures lowering produced a non-expression"
+            raise HarnessError(msg)
+        ensure_nodes.append(ast.fix_missing_locations(rewritten))
     prefix.extend(
         ast.Assign(
-            targets=[ast.Name(id=f"_pyprove_old_{old_name}", ctx=ast.Store())],
-            value=ast.Name(id=old_name, ctx=ast.Load()),
+            targets=[ast.Name(id=f"_pyprove_old_{index}", ctx=ast.Store())],
+            value=old_nodes[key],
         )
-        for old_name in _old_names_in_ensures(ensures)
+        for index, key in enumerate(old_order)
     )
-    ensures_nodes = [
-        _replace_result_and_old(
-            _parse_expression(expression), result_name="_pyprove_result", old_style="snapshot", params=params
-        )
-        for expression in ensures
-    ]
-    rewriter = _ReturnRewriter(ensures_nodes)
+    del params
+    return_rewriter = _ReturnRewriter(ensure_nodes)
     rewritten_body: list[ast.stmt] = []
     for statement in clone.body:
-        rewritten = rewriter.visit(statement)
+        rewritten = return_rewriter.visit(statement)
         if isinstance(rewritten, list):
             rewritten_body.extend(rewritten)
         elif rewritten is not None:
@@ -575,15 +909,17 @@ def _apply_esbmc(
     ensures: tuple[str, ...],
     params: set[str],
 ) -> ast.FunctionDef:
+    require_exprs = _translate_expressions(requires, "esbmc")
+    ensure_exprs = _translate_expressions(ensures, "esbmc")
     prefix = [
         ast.Expr(
             value=ast.Call(
                 func=ast.Name(id="__ESBMC_requires", ctx=ast.Load()),
-                args=[_parse_expression(expression)],
+                args=[expression],
                 keywords=[],
             )
         )
-        for expression in requires
+        for expression in require_exprs
     ]
     prefix.extend(
         ast.Expr(
@@ -591,7 +927,7 @@ def _apply_esbmc(
                 func=ast.Name(id="__ESBMC_ensures", ctx=ast.Load()),
                 args=[
                     _replace_result_and_old(
-                        _parse_expression(expression),
+                        expression,
                         result_name="__ESBMC_return_value",
                         old_style="plain",
                         params=params,
@@ -600,20 +936,26 @@ def _apply_esbmc(
                 keywords=[],
             )
         )
-        for expression in ensures
+        for expression in ensure_exprs
     )
     clone.body = prefix + clone.body
     return clone
 
 
 def _apply_touchstone(clone: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> ast.FunctionDef:
+    require_exprs = _translate_expressions(requires, "touchstone")
+    ensure_exprs = _translate_expressions(ensures, "touchstone")
     decorators: list[ast.expr] = [
-        ast.Call(func=ast.Name(id="require", ctx=ast.Load()), args=[ast.Constant(value=expression)], keywords=[])
-        for expression in requires
+        ast.Call(
+            func=ast.Name(id="require", ctx=ast.Load()), args=[ast.Constant(value=ast.unparse(expression))], keywords=[]
+        )
+        for expression in require_exprs
     ]
     decorators.extend(
-        ast.Call(func=ast.Name(id="ensure", ctx=ast.Load()), args=[ast.Constant(value=expression)], keywords=[])
-        for expression in ensures
+        ast.Call(
+            func=ast.Name(id="ensure", ctx=ast.Load()), args=[ast.Constant(value=ast.unparse(expression))], keywords=[]
+        )
+        for expression in ensure_exprs
     )
     clone.decorator_list = decorators
     return clone
@@ -630,32 +972,19 @@ def _apply_nagini(
         msg = "Nagini lowering produced an invalid function"
         raise HarnessError(msg)
     clone = lowered_clone
-    prefix = [
-        ast.Expr(
-            value=ast.Call(
-                func=ast.Name(id="Requires", ctx=ast.Load()),
-                args=[_lower_nagini_expression(_parse_expression(expression))],
-                keywords=[],
-            )
+    prefix: list[ast.stmt] = []
+    for expression in requires:
+        lowered = _lower_nagini_expression(_translate_expression(expression, "nagini"))
+        prefix.append(
+            ast.Expr(value=ast.Call(func=ast.Name(id="Requires", ctx=ast.Load()), args=[lowered], keywords=[]))
         )
-        for expression in requires
-    ]
-    prefix.extend(
-        ast.Expr(
-            value=ast.Call(
-                func=ast.Name(id="Ensures", ctx=ast.Load()),
-                args=[
-                    _lower_nagini_expression(
-                        _replace_result_and_old(
-                            _parse_expression(expression), result_name="Result", old_style="call", params=params
-                        )
-                    )
-                ],
-                keywords=[],
-            )
+    for expression in ensures:
+        translated = _translate_expression(expression, "nagini")
+        replaced = _replace_result_and_old(translated, result_name="Result", old_style="call", params=params)
+        lowered = _lower_nagini_expression(replaced)
+        prefix.append(
+            ast.Expr(value=ast.Call(func=ast.Name(id="Ensures", ctx=ast.Load()), args=[lowered], keywords=[]))
         )
-        for expression in ensures
-    )
     clone.body = prefix + clone.body
     return clone
 
@@ -682,59 +1011,115 @@ def _apply_mode(
     raise HarnessError(msg)
 
 
-def _clean_module(
+def _decorator_name(node: ast.expr) -> str | None:
+    target = node.func if isinstance(node, ast.Call) else node
+    if isinstance(target, ast.Name):
+        return target.id
+    if isinstance(target, ast.Attribute):
+        return target.attr
+    return None
+
+
+def _strip_clause_expression(node: ast.stmt) -> bool:
+    if not isinstance(node, ast.Expr) or not isinstance(node.value, ast.Call):
+        return False
+    func = node.value.func
+    name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
+    return name in {"requires", "ensures", "invariant", "variant"}
+
+
+def _strip_clauses_in_body(body: list[ast.stmt]) -> list[ast.stmt]:
+    kept: list[ast.stmt] = []
+    for statement in body:
+        if _strip_clause_expression(statement):
+            continue
+        if isinstance(statement, (ast.While, ast.For, ast.If)):
+            statement.body = _strip_clauses_in_body(statement.body)
+            statement.orelse = _strip_clauses_in_body(statement.orelse)
+        elif isinstance(statement, (ast.FunctionDef, ast.ClassDef)):
+            statement.body = _strip_clauses_in_body(statement.body)
+        kept.append(statement)
+    return kept
+
+
+def _clean_module(  # noqa: C901, PLR0912, PLR0913, PLR0915 - module cleanup
     tree: ast.Module,
     *,
     target_name: str,
+    class_name: str | None,
+    method_kind: str | None,
     mode: str,
-    requires: tuple[str, ...],
-    ensures: tuple[str, ...],
-) -> tuple[ast.Module, StructuralInfo]:
-    target = _find_function(tree, target_name)
-    info = _structural_info(target, requires, ensures)
-    params = {arg.arg for arg in target.args.args}
+    clauses: _Clauses,
+) -> tuple[ast.Module, bool]:
+    if class_name is not None and (mode != "nagini" or method_kind != "instance"):
+        msg = f"method obligations are unsupported for {mode} harnesses"
+        raise HarnessError(msg)
+    if class_name is not None and clauses.class_invariants and mode != "nagini":
+        msg = f"class invariants are unsupported for {mode} harnesses"
+        raise HarnessError(msg)
     new_body: list[ast.stmt] = []
     has_imports = False
-    for node in tree.body:
-        if isinstance(node, ast.ImportFrom):
-            if node.module in {"pyprove", "__future__"}:
+    for raw_node in tree.body:
+        if isinstance(raw_node, ast.ImportFrom):
+            if raw_node.module in {"pyprove", "__future__"}:
                 continue
             has_imports = True
-            new_body.append(copy.deepcopy(node))
+            new_body.append(copy.deepcopy(raw_node))
             continue
-        if isinstance(node, ast.Import):
-            if any(alias.name == "pyprove" or alias.name.startswith("pyprove.") for alias in node.names):
+        if isinstance(raw_node, ast.Import):
+            if any(alias.name == "pyprove" or alias.name.startswith("pyprove.") for alias in raw_node.names):
                 continue
             has_imports = True
-            new_body.append(copy.deepcopy(node))
+            new_body.append(copy.deepcopy(raw_node))
             continue
-        if not isinstance(node, ast.FunctionDef):
-            new_body.append(copy.deepcopy(node))
+        if isinstance(raw_node, ast.FunctionDef):
+            clone = copy.deepcopy(raw_node)
+            clone.decorator_list = [
+                decorator
+                for decorator in clone.decorator_list
+                if _decorator_name(decorator) not in {"pyprove", "requires", "ensures"}
+            ]
+            clone.body = _strip_clauses_in_body(clone.body)
+            if class_name is None and clone.name == target_name:
+                requires = clauses.requires
+                ensures = clauses.ensures
+                params = {arg.arg for arg in clone.args.args}
+                clone = _apply_mode(clone, mode=mode, requires=requires, ensures=ensures, params=params)
+                clone = _apply_loop_constructs(clone, clauses, mode)
+            new_body.append(clone)
             continue
-        clone = copy.deepcopy(node)
-        clone.decorator_list = [
-            decorator for decorator in clone.decorator_list if _contract_name(decorator) not in {"requires", "ensures"}
-        ]
-        if clone.name == target_name:
-            clone = _apply_mode(clone, mode=mode, requires=requires, ensures=ensures, params=params)
-        new_body.append(clone)
+        if isinstance(raw_node, ast.ClassDef):
+            clone_class = copy.deepcopy(raw_node)
+            clone_class.decorator_list = [
+                decorator
+                for decorator in clone_class.decorator_list
+                if _decorator_name(decorator) not in {"pyprove", "requires", "ensures"}
+            ]
+            clone_class.body = _strip_clauses_in_body(clone_class.body)
+            if class_name is not None and clone_class.name == class_name:
+                for index, member in enumerate(clone_class.body):
+                    if not isinstance(member, ast.FunctionDef) or member.name != target_name:
+                        continue
+                    method = copy.deepcopy(member)
+                    method.decorator_list = [
+                        decorator
+                        for decorator in method.decorator_list
+                        if _decorator_name(decorator) not in {"pyprove", "requires", "ensures"}
+                    ]
+                    requires = clauses.requires + (clauses.class_invariants if target_name != "__init__" else ())
+                    ensures = clauses.ensures + clauses.class_invariants
+                    params = {arg.arg for arg in method.args.args}
+                    method = _apply_mode(method, mode=mode, requires=requires, ensures=ensures, params=params)
+                    method = _apply_loop_constructs(method, clauses, mode)
+                    clone_class.body[index] = method
+            new_body.append(clone_class)
+            continue
+        if isinstance(raw_node, ast.AsyncFunctionDef):
+            continue
+        new_body.append(copy.deepcopy(raw_node))
     module = ast.Module(body=new_body, type_ignores=[])
     ast.fix_missing_locations(module)
-    return module, StructuralInfo(
-        name=info.name,
-        requires=requires,
-        ensures=ensures,
-        has_old=info.has_old,
-        has_float=info.has_float,
-        has_imports=has_imports,
-        structurally_total=info.structurally_total,
-        has_division=info.has_division,
-        has_string=info.has_string,
-        has_min_max=info.has_min_max,
-        has_true_division=info.has_true_division,
-        nagini_unsafe_arithmetic=info.nagini_unsafe_arithmetic,
-        nagini_unsafe_min_max=info.nagini_unsafe_min_max,
-    )
+    return module, has_imports
 
 
 def _source_from_obligation(obligation: dict[str, Any], project_root: Path) -> tuple[str, ast.Module]:
@@ -754,6 +1139,31 @@ def _source_from_obligation(obligation: dict[str, Any], project_root: Path) -> t
     return text, tree
 
 
+def _find_target_node(
+    tree: ast.Module,
+    *,
+    target_name: str,
+    class_name: str | None,
+) -> ast.FunctionDef:
+    if class_name is None:
+        return _find_function(tree, target_name)
+    classes = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == class_name]
+    if not classes:
+        msg = f"class {class_name!r} was not found in the source module"
+        raise HarnessError(msg)
+    if len(classes) > 1:
+        msg = f"class {class_name!r} is ambiguous in the source module"
+        raise HarnessError(msg)
+    methods = [node for node in classes[0].body if isinstance(node, ast.FunctionDef) and node.name == target_name]
+    if not methods:
+        msg = f"method {class_name}.{target_name} was not found in the source module"
+        raise HarnessError(msg)
+    if len(methods) > 1:
+        msg = f"method {class_name}.{target_name} is ambiguous in the source module"
+        raise HarnessError(msg)
+    return methods[0]
+
+
 def build_harness(
     obligation: dict[str, Any],
     project_root: Path,
@@ -764,14 +1174,34 @@ def build_harness(
     _text, tree = _source_from_obligation(obligation, project_root)
     item_path = str(obligation.get("item_path", ""))
     target_name = item_path.rsplit(".", 1)[-1]
-    requires, ensures = _contract_kinds(obligation)
-    module, info = _clean_module(tree, target_name=target_name, mode=mode, requires=requires, ensures=ensures)
+    raw_class = obligation.get("class_name")
+    class_name = raw_class if isinstance(raw_class, str) else None
+    raw_method_kind = obligation.get("method_kind")
+    method_kind = raw_method_kind if isinstance(raw_method_kind, str) else None
+    clauses = _parse_clauses(obligation)
+    target_node = _find_target_node(tree, target_name=target_name, class_name=class_name)
+    info = _structural_info(target_node, clauses, obligation)
+    if mode != "nagini" and (clauses.invariants or clauses.loop_variants or clauses.prologue_variants):
+        msg = f"loops, invariants and variants are unsupported for {mode} harnesses"
+        raise HarnessError(msg)
+    module, has_imports = _clean_module(
+        tree,
+        target_name=target_name,
+        class_name=class_name,
+        method_kind=method_kind,
+        mode=mode,
+        clauses=clauses,
+    )
+    info = replace(info, has_imports=has_imports)
     if mode == "nagini":
         module.body.insert(
             0,
             ast.ImportFrom(
                 module="nagini_contracts.contracts",
-                names=[ast.alias(name=name) for name in ("Requires", "Ensures", "Result", "Old")],
+                names=[
+                    ast.alias(name=name)
+                    for name in ("Requires", "Ensures", "Result", "Old", "Forall", "Exists", "Invariant")
+                ],
                 level=0,
             ),
         )

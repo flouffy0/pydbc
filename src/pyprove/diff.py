@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pyprove.diagnostics import Diagnostic
 from pyprove.errors import ConfigError
+from pyprove.manifest import MANIFEST_SCHEMA
 from pyprove.models import ContractRecord, FunctionRecord, Param
 
 APPROVALS_SCHEMA = "pyprove.approvals.v1"
@@ -92,12 +93,17 @@ def load_manifest_functions(path: str | Path) -> tuple[FunctionRecord, ...]:
     except (OSError, json.JSONDecodeError) as exc:
         msg = f"cannot read manifest {target}: {exc}"
         raise ConfigError(msg, code="PYPROVE-DIFF-001") from exc
+    if isinstance(raw, dict) and raw.get("schema") == "pyprove.manifest.v1":
+        msg = "pyprove.manifest.v1 is no longer supported; regenerate manifests with pyprove.manifest.v2"
+        raise ConfigError(msg, code="PYPROVE-MIGRATION-V1")
     if (
         not isinstance(raw, dict)
-        or raw.get("schema") != "pyprove.manifest.v1"
+        or raw.get("schema") != MANIFEST_SCHEMA
+        or raw.get("canonical_version") != "pyprove.canonical.v2"
+        or raw.get("contract_version") != "pyprove.contract.v2"
         or not isinstance(raw.get("functions"), list)
     ):
-        msg = "manifest must be pyprove.manifest.v1 with functions"
+        msg = f"manifest must be {MANIFEST_SCHEMA} with pyprove.canonical.v2 and pyprove.contract.v2"
         raise ConfigError(msg, code="PYPROVE-DIFF-001")
     functions: list[FunctionRecord] = []
     for item in raw["functions"]:
@@ -121,6 +127,7 @@ def load_manifest_functions(path: str | Path) -> tuple[FunctionRecord, ...]:
                     file=str(source.get("file", item.get("path", ""))),
                     line=int(source.get("line", 0)),
                     column=int(source.get("column", 0)),
+                    loop=int(contract_raw["loop"]) if contract_raw.get("loop") is not None else None,
                 )
             )
         signature = item.get("signature", {})

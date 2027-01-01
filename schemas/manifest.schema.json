@@ -1,12 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://pyprove.invalid/schemas/manifest.schema.json",
-  "title": "pyprove.manifest.v1",
+  "title": "pyprove.manifest.v2",
   "type": "object",
   "required": [
     "schema",
+    "contract_version",
     "canonical_version",
     "functions",
+    "classes",
     "diagnostics",
     "files",
     "closure_digest",
@@ -15,12 +17,18 @@
   ],
   "properties": {
     "schema": {
-      "const": "pyprove.manifest.v1"
+      "const": "pyprove.manifest.v2"
+    },
+    "contract_version": {
+      "const": "pyprove.contract.v2"
     },
     "canonical_version": {
-      "const": "pyprove.canonical.v1"
+      "const": "pyprove.canonical.v2"
     },
     "functions": {
+      "type": "array"
+    },
+    "classes": {
       "type": "array"
     },
     "diagnostics": {

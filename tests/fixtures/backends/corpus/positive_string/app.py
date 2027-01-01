@@ -1,7 +1,8 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires('x == "a"')
-@ensures('result == "ab"')
+@pyprove
 def append_b(x: str) -> str:
+    requires(lambda: x == "a")
+    ensures(lambda: result() == "ab")
     return x + "b"

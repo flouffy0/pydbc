@@ -102,7 +102,7 @@ def test_protocol_timeout_is_an_error(tmp_path: Path) -> None:
 
 
 def test_parse_verify_result_downgrades_bound_and_trusted_evidence(tmp_path: Path) -> None:
-    source = "from pyprove import requires\n\n@requires('x >= 0')\ndef f(x: int) -> int:\n    return x\n"
+    source = "from pyprove import pyprove, requires\n\n@pyprove\ndef f(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x\n"
     _, record = _record(tmp_path, source)
     descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
     scope = {
@@ -143,7 +143,7 @@ def test_parse_verify_result_downgrades_bound_and_trusted_evidence(tmp_path: Pat
 
 
 def test_parse_verify_result_rejects_mismatched_digest_and_ids(tmp_path: Path) -> None:
-    source = "from pyprove import requires\n\n@requires('x >= 0')\ndef f(x: int) -> int:\n    return x\n"
+    source = "from pyprove import pyprove, requires\n\n@pyprove\ndef f(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x\n"
     _, record = _record(tmp_path, source)
     descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
     with pytest.raises(ProtocolError) as digest_error:
@@ -164,13 +164,7 @@ def test_parse_verify_result_rejects_mismatched_digest_and_ids(tmp_path: Path) -
 
 
 def test_verify_request_and_batch_response_round_trip(tmp_path: Path) -> None:
-    source = (
-        "from pyprove import ensures, requires\n\n"
-        "@requires('x >= 0')\n"
-        "@ensures('result >= 0')\n"
-        "def f(x: int) -> int:\n"
-        "    return x\n"
-    )
+    source = "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef f(x: int) -> int:\n    requires(lambda: x >= 0)\n    ensures(lambda: result() >= 0)\n    return x\n"
     manifest, record = _record(tmp_path, source)
     descriptor = describe_adapter(COMMAND, tmp_path, timeout_ms=5000)
     request = build_verify_request([record], root=tmp_path, options={}, fresh=True, run_dir=tmp_path / "run")
@@ -185,3 +179,32 @@ def test_expand_command_substitutes_python_and_root(tmp_path: Path) -> None:
     expanded = expand_command(("{python}", "{root}/adapter.py"), tmp_path)
     assert expanded[0].endswith("python") or "python" in expanded[0]
     assert expanded[1] == f"{tmp_path}/adapter.py"
+
+
+def test_describe_rejects_missing_v2_features(tmp_path: Path) -> None:
+    script = tmp_path / "adapter.py"
+    descriptor = {
+        "adapter": {"id": "x", "version": "1"},
+        "backends": [{"id": "x", "version": "1", "proof_strength": "unbounded"}],
+        "capabilities": {
+            "contract_features": ["requires"],
+            "item_kinds": ["function"],
+            "proof_strength": {"contract": "unbounded"},
+            "reports_assumptions": True,
+            "reports_trusted_items": True,
+            "modular_callee_contracts": False,
+            "translation_id": "x.v1",
+            "supports_fresh": True,
+        },
+    }
+    script.write_text(
+        "import json, sys\n"
+        f"descriptor = {descriptor!r}\n"
+        "for line in sys.stdin:\n"
+        "    request = json.loads(line)\n"
+        "    frame = {'protocol': 'pyprove-adapter/1', 'id': request['id'], 'result': descriptor}\n"
+        "    print(json.dumps(frame))\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ProtocolError, match="v2_features"):
+        describe_adapter(("python", str(script)), tmp_path, timeout_ms=5000)

@@ -8,7 +8,7 @@
 
 ## Scenarios and observed results
 
-- manifest command returned pyprove.manifest.v1 with two contracted functions
+- manifest command returned pyprove.manifest.v2 with two contracted functions
 - cold verify passed with fresh proved evidence
 - warm verify reused cache and started zero adapter processes
 - body-only change re-proved app.double and reused app.square

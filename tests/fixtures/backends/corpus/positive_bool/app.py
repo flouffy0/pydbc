@@ -1,7 +1,8 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("flag")
-@ensures("result == flag")
+@pyprove
 def identity_bool(flag: bool) -> bool:
+    requires(lambda: flag)
+    ensures(lambda: result() == flag)
     return flag

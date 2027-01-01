@@ -1,7 +1,8 @@
-from pyprove import ensures, requires
+from pyprove import ensures, old, pyprove, requires, result
 
 
-@requires("x >= 0")
-@ensures("result > old(x)")
+@pyprove
 def unchanged(x: int) -> int:
+    requires(lambda: x >= 0)
+    ensures(lambda: result() > old(x))
     return x

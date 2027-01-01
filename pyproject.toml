@@ -3,6 +3,8 @@ name = "pyprove"
 version = "0.1.0"
 description = "Design-by-contract extraction and proof orchestration for typed Python"
 readme = "README.md"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 requires-python = ">=3.12"
 dependencies = []
 
@@ -52,7 +54,7 @@ ignore = [
 # and pytest puts the directory on sys.path rather than making it a package.
 "tests/**" = ["D103", "INP001", "PLR2004", "S101", "SLF001", "S603"]
 # Corpus fixtures are minimal contract inputs, not public library modules.
-"tests/fixtures/**" = ["D100"]
+"tests/fixtures/**" = ["D100", "D101", "D102"]
 # The bool fixture deliberately takes a positional bool to exercise bool
 # contracts; the import fixture deliberately imports inside the function to
 # exercise an out-of-subset local import without changing fixture bytes.

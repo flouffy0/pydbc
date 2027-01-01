@@ -15,7 +15,7 @@ from pyprove.preflight import run_preflight
 if TYPE_CHECKING:
     from pathlib import Path
 
-SOURCE = "from pyprove import requires\n\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+SOURCE = "from pyprove import pyprove, requires\n\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    return 2 * x\n"
 
 
 def test_valid_contract_passes_ty_and_ruff_preflight(tmp_path: Path) -> None:
@@ -35,7 +35,7 @@ def test_valid_contract_passes_ty_and_ruff_preflight(tmp_path: Path) -> None:
 
 
 def test_ill_typed_generated_predicate_fails_ty_preflight(tmp_path: Path) -> None:
-    source = "from pyprove import requires\n@requires('abs(x)')\ndef bad(x: int) -> int:\n    return x\n"
+    source = "from pyprove import pyprove, requires\n\n\n@pyprove\ndef bad(x: int) -> int:\n    requires(lambda: abs(x))\n    return x\n"
     root = write_project(
         tmp_path,
         source,

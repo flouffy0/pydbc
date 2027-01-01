@@ -6,14 +6,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from pyprove.digest import canonical_json, digest_obj
+from pyprove.grammar import CANONICAL_VERSION, CONTRACT_VERSION
 
 if TYPE_CHECKING:
     from pyprove.diagnostics import Diagnostic
     from pyprove.extract import ExtractionResult
-    from pyprove.models import FunctionRecord
+    from pyprove.models import ClassRecord, FunctionRecord
 
-MANIFEST_SCHEMA = "pyprove.manifest.v1"
-CANONICAL_VERSION = "pyprove.canonical.v1"
+MANIFEST_SCHEMA = "pyprove.manifest.v2"
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +28,8 @@ class Manifest:
     closure_digest: str
     declarations_digest: str
     static_closed: bool
+    classes: tuple[ClassRecord, ...] = ()
+    contract_version: str = CONTRACT_VERSION
 
     @property
     def has_errors(self) -> bool:
@@ -68,12 +70,14 @@ class Manifest:
         """Return the JSON-serializable manifest mapping."""
         return {
             "schema": self.schema,
+            "contract_version": self.contract_version,
             "canonical_version": self.canonical_version,
             "files": list(self.files),
             "closure_digest": self.closure_digest,
             "declarations_digest": self.declarations_digest,
             "static_closed": self.static_closed,
             "functions": [record.to_dict() for record in self.functions],
+            "classes": [record.to_dict() for record in self.classes],
             "diagnostics": [diagnostic.to_dict() for diagnostic in self.diagnostics],
         }
 
@@ -93,4 +97,6 @@ def build_manifest(result: ExtractionResult) -> Manifest:
         closure_digest=result.closure_digest,
         declarations_digest=result.declarations_digest,
         static_closed=result.static_closed,
+        classes=result.classes,
+        contract_version=CONTRACT_VERSION,
     )

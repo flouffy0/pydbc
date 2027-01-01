@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, NoReturn, overload
+from typing import TYPE_CHECKING, Any, NoReturn, overload
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -252,14 +252,14 @@ def typed[T](_value: T, _ty: object, /) -> T:
 
 
 @overload
-def result() -> object: ...
+def result() -> Any: ...  # noqa: ANN401 - untyped placeholder in specifications
 
 
 @overload
 def result[T](type_: type[T], /) -> T: ...
 
 
-def result(_ty: object | None = None, /) -> object:
+def result(_ty: object | None = None, /) -> Any:
     """Refer to the return value inside a deferred ensures lambda."""
     _raise_spec_only("result")
     raise AssertionError

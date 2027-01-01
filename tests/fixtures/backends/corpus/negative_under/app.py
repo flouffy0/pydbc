@@ -1,7 +1,8 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("x >= 0")
-@ensures("result >= 2 * x")
+@pyprove
 def under(x: int) -> int:
+    requires(lambda: x >= 0)
+    ensures(lambda: result() >= 2 * x)
     return x

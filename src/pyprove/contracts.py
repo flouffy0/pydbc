@@ -1,99 +1,61 @@
-"""Runtime contract metadata only; no proof work happens here."""
+"""Runtime contract literal helpers and v2 clause metadata."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal, overload
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 CONTRACT_ATTR = "__pyprove__"
-type ClauseKind = Literal["requires", "ensures"]
+type ClauseKind = Literal["requires", "ensures", "invariant", "variant", "class_invariant"]
 
 
 @dataclass(frozen=True, slots=True)
 class ContractClause:
-    """One attached requires or ensures clause string."""
+    """One extracted v2 clause used by opt-in runtime checking."""
 
     kind: ClauseKind
     expression: str
     ordinal: int
+    loop: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class ContractBundle:
-    """Ordered collection of contract clauses attached to a callable."""
+    """Ordered collection of extracted v2 clauses for a callable."""
 
     clauses: tuple[ContractClause, ...]
 
 
-def _validate_expression(kind: ClauseKind, expression: str) -> None:
-    if not isinstance(expression, str):
-        msg = f"{kind} contract must be a string, got {type(expression).__name__}"
+def _reject_legacy_string(name: str, value: object) -> None:
+    if isinstance(value, str):
+        msg = f"{name}(...) requires a lazy lambda in v2; v0.1 string contracts are not supported"
         raise TypeError(msg)
-    if not expression.strip():
-        msg = f"{kind} contract must not be empty"
-        raise ValueError(msg)
 
 
-def _record[F: Callable[..., Any]](func: F, kind: ClauseKind, expression: str) -> F:
-    _validate_expression(kind, expression)
-    existing = getattr(func, CONTRACT_ATTR, None)
-    bundle = existing if isinstance(existing, ContractBundle) else ContractBundle(())
-    clauses = list(bundle.clauses)
-    ordinal = sum(1 for clause in clauses if clause.kind == kind)
-    clauses.append(ContractClause(kind=kind, expression=expression, ordinal=ordinal))
-    setattr(func, CONTRACT_ATTR, ContractBundle(tuple(clauses)))
-    return func
+def requires(predicate: Callable[[], object], /) -> None:
+    """Accept a deferred v2 precondition lambda without evaluating it."""
+    _reject_legacy_string("requires", predicate)
+    if not callable(predicate):
+        msg = "requires(...) requires a lazy lambda argument"
+        raise TypeError(msg)
 
 
-@overload
-def requires[F: Callable[..., Any]](expression: str) -> Callable[[F], F]: ...
-
-
-@overload
-def requires(expression: Callable[[], object]) -> None: ...
-
-
-def requires[F: Callable[..., Any]](expression: str | Callable[[], object]) -> Callable[[F], F] | None:
-    """Attach a legacy string or accept a deferred v2 lambda precondition."""
-    if callable(expression):
-        return None
-    _validate_expression("requires", expression)
-
-    def decorate(func: F) -> F:
-        """Attach the validated requires expression to the decorated function."""
-        return _record(func, "requires", expression)
-
-    return decorate
-
-
-@overload
-def ensures[F: Callable[..., Any]](expression: str) -> Callable[[F], F]: ...
-
-
-@overload
-def ensures(expression: Callable[[], object]) -> None: ...
-
-
-def ensures[F: Callable[..., Any]](expression: str | Callable[[], object]) -> Callable[[F], F] | None:
-    """Attach a legacy string or accept a deferred v2 lambda postcondition."""
-    if callable(expression):
-        return None
-    _validate_expression("ensures", expression)
-
-    def decorate(func: F) -> F:
-        """Attach the validated ensures expression to the decorated function."""
-        return _record(func, "ensures", expression)
-
-    return decorate
+def ensures(predicate: Callable[[], object], /) -> None:
+    """Accept a deferred v2 postcondition lambda without evaluating it."""
+    _reject_legacy_string("ensures", predicate)
+    if not callable(predicate):
+        msg = "ensures(...) requires a lazy lambda argument"
+        raise TypeError(msg)
 
 
 def get_contracts(func: object) -> ContractBundle:
-    """Return attached contracts in decorator application order."""
-    bundle = getattr(func, CONTRACT_ATTR, None)
-    if isinstance(bundle, ContractBundle):
-        return bundle
-    return ContractBundle(())
+    """Extract v2 clauses from a callable's source AST without evaluating them."""
+    from pyprove.runtime import extract_contract_bundle  # noqa: PLC0415 - avoid runtime module cycle
+
+    return extract_contract_bundle(func)
 
 
 __all__ = ["CONTRACT_ATTR", "ContractBundle", "ContractClause", "ensures", "get_contracts", "requires"]

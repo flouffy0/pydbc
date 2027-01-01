@@ -44,7 +44,7 @@ UTC, branch-protection-rule events and manual dispatch. Every action is pinned
 to a full commit SHA; jobs have explicit least-privilege permissions and
 timeouts:
 
-- `zizmor`: pinned `zizmorcore/zizmor-action` v0.9.2 with zizmor 1.34.0,
+- `zizmor`: pinned `zizmorcore/zizmor-action` v0.9.2 with zizmor 1.33.1,
   collection of all workflows/actions/dependabot config, strict collection,
   online audits and SARIF upload to code scanning.
 - `codeql`: CodeQL Python analysis with `security-events: write`.
@@ -56,7 +56,7 @@ timeouts:
 Local workflow validation uses the same pinned tooling:
 
 ```sh
-uvx --from zizmor==1.34.0 zizmor --persona=regular --format=plain .github/workflows
+uvx --from zizmor==1.33.1 zizmor --persona=regular --format=plain .github/workflows
 actionlint
 ```
 
@@ -161,7 +161,7 @@ The local equivalents are:
 scripts/check-gates.sh
 uv run --frozen python scripts/check_production_install.py --dist dist
 actionlint
-uvx --from zizmor==1.34.0 zizmor --persona=regular --format=plain .github/workflows
+uvx --from zizmor==1.33.1 zizmor --persona=regular --format=plain .github/workflows
 scripts/install-dev-backends.sh --check
 scripts/check-gates.sh --real-backends
 ```

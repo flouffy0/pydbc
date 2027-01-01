@@ -43,12 +43,21 @@ def test_verification_artifacts_exist_and_match_scenarios() -> None:
     sarif = _load("verify.sarif")
     assert sarif["version"] == "2.1.0"
     human = (ARTIFACTS / "verify-human.txt").read_text(encoding="utf-8")
-    assert "pyprove verify [PASS]" in human
-    assert "gate: require=proved passed=passed total=2 unsatisfied=0" in human
+    assert "proof session starts" in human
+    assert "collected 2 obligations" in human
+    assert "app.py .." in human
     assert "cache: hits=2 fresh=0 adapter_spawns=0" in human
-    assert "clauses:" in human
-    assert "location: app.py:" in human
+    assert "2 proved" in human
+    assert "FAILURES" not in human
+    assert "\x1b" not in human
     assert all(ord(character) < 128 for character in human)
+    detailed = (ARTIFACTS / "verify-detailed.txt").read_text(encoding="utf-8")
+    assert "pyprove verify [PASS]" in detailed
+    assert "gate: require=proved passed=passed total=2 unsatisfied=0" in detailed
+    assert "cache: hits=2 fresh=0 adapter_spawns=0" in detailed
+    assert "clauses:" in detailed
+    assert "location: app.py:" in detailed
+    assert all(ord(character) < 128 for character in detailed)
     assert "FAIL" in (ARTIFACTS / "preflight-fail.txt").read_text(encoding="utf-8")
     lines = (ARTIFACTS / "cli-transcript.jsonl").read_text(encoding="utf-8").splitlines()
     assert lines

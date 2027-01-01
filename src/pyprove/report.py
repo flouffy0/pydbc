@@ -8,6 +8,7 @@ import shutil
 import sys
 from typing import TYPE_CHECKING, Any
 
+from pyprove import __version__
 from pyprove.status import ALL_STATUSES, Status
 
 if TYPE_CHECKING:
@@ -59,6 +60,28 @@ _PREFIX_HINTS = (
     ("PYPROVE-PROTOCOL-", "check adapter configuration and JSON Lines protocol responses"),
     ("PYPROVE-RULE-", "adjust [tool.pyprove.rules]/overrides or fix the reported obligation"),
     ("PYPROVE-MIGRATION-", "rewrite v0.1 contracts with @pyprove and lazy body calls"),
+)
+_PROGRESS_SYMBOLS = {
+    Status.PROVED: ".",
+    Status.FAILED: "F",
+    Status.ERROR: "E",
+    Status.UNSUPPORTED: "s",
+    Status.UNKNOWN: "?",
+    Status.BOUNDED_PROVED: "b",
+    Status.RUNTIME_ONLY: "r",
+    Status.TRUSTED: "t",
+    Status.UNCONTRACTED: "u",
+}
+_FINAL_STATUS_ORDER = (
+    Status.FAILED,
+    Status.ERROR,
+    Status.UNSUPPORTED,
+    Status.UNKNOWN,
+    Status.BOUNDED_PROVED,
+    Status.RUNTIME_ONLY,
+    Status.TRUSTED,
+    Status.UNCONTRACTED,
+    Status.PROVED,
 )
 _STATUS_HINTS = {
     Status.FAILED: "backend reported a counterexample or violated obligation; inspect witness/details and fix the code or contract",
@@ -263,22 +286,28 @@ def _render_diagnostic(diagnostic: Diagnostic, width: int, *, color: bool, inden
     return lines
 
 
-def _render_clauses(record: FunctionRecord | None, width: int) -> list[str]:
+def _render_clauses(record: FunctionRecord | None, width: int, *, indent: str = "  ") -> list[str]:
     if record is None or not record.contracts:
         return []
-    lines = ["  clauses:"]
+    lines = [f"{indent}clauses:"]
     for contract in record.contracts:
         location = _format_location(contract.file, contract.line, contract.column)
         kind = contract.kind if contract.loop is None else f"{contract.kind}[loop={contract.loop}]"
         clause = f"{kind} {contract.contract_id(record.item_path)} at {location}: {contract.canonical}"
-        lines.extend(_wrap_prefixed("    ", clause, width, continuation="      "))
+        lines.extend(_wrap_prefixed(f"{indent}  ", clause, width, continuation=f"{indent}    "))
     return lines
 
 
-def _render_attempts(evidence: Any, width: int, *, color: bool) -> list[str]:  # noqa: ANN401 - Evidence is imported lazily
+def _render_attempts(
+    evidence: Any,  # noqa: ANN401 - Evidence is imported lazily
+    width: int,
+    *,
+    color: bool,
+    indent: str = "  ",
+) -> list[str]:
     if not evidence.attempts:
         return []
-    lines = ["  attempts:"]
+    lines = [f"{indent}attempts:"]
     for index, attempt in enumerate(evidence.attempts, start=1):
         text = (
             f"[{index}] backend={attempt.backend_id} status={attempt.status.value} "
@@ -286,10 +315,10 @@ def _render_attempts(evidence: Any, width: int, *, color: bool) -> list[str]:  #
         )
         if attempt.solver_id is not None:
             text += f" solver={attempt.solver_id}@{attempt.solver_version or 'unknown'}"
-        lines.extend(_wrap_prefixed("    ", text, width, continuation="      "))
+        lines.extend(_wrap_prefixed(f"{indent}  ", text, width, continuation=f"{indent}    "))
         if len(evidence.attempts) > 1:
             for diagnostic in attempt.diagnostics:
-                lines.extend(_render_diagnostic(diagnostic, width, color=color, indent="      "))
+                lines.extend(_render_diagnostic(diagnostic, width, color=color, indent=f"{indent}    "))
     return lines
 
 
@@ -372,14 +401,14 @@ def _render_section(
     return lines
 
 
-def render_human(
+def render_detailed(
     result: VerifyResult,
     *,
     view: str = "unsatisfied",
     color: bool = False,
     width: int | None = None,
 ) -> str:
-    """Render a verification result as an explanatory human-readable report."""
+    """Render a verification result as the detailed explanatory human report."""
     line_width = _terminal_width(width)
     lines: list[str] = []
     verdict = "PASS" if result.passed else "FAIL"
@@ -446,6 +475,237 @@ def render_human(
             )
     if result.manifest.diagnostics:
         lines.extend(_render_section("extraction:", result.manifest.diagnostics, line_width, color=color, indent="  "))
+    return "\n".join(lines) + "\n"
+
+
+def _banner(title: str, width: int) -> str:
+    text = f" {title} "
+    if len(text) >= width:
+        return text[:width]
+    remaining = width - len(text)
+    left = remaining // 2
+    right = remaining - left
+    return f"{'=' * left}{text}{'=' * right}"
+
+
+def _obligation_heading(obligation_id: str, width: int) -> str:
+    text = f" {obligation_id} "
+    if len(text) >= width:
+        return f"_{obligation_id[: max(1, width - 2)]}_"[:width]
+    remaining = width - len(text)
+    left = remaining // 2
+    right = remaining - left
+    return f"{'_' * left}{text}{'_' * right}"
+
+
+def _progress_fragment(statuses: list[Status], *, color: bool) -> tuple[str, int]:
+    if not color:
+        plain = "".join(_PROGRESS_SYMBOLS[status] for status in statuses)
+        return plain, len(plain)
+    rendered = "".join(
+        _paint(_PROGRESS_SYMBOLS[status], _STATUS_COLORS.get(status, "white"), enabled=True) for status in statuses
+    )
+    return rendered, len(statuses)
+
+
+def _progress_lines(result: VerifyResult, width: int, *, color: bool) -> list[str]:
+    evidences = tuple(result.evidences)
+    total = len(evidences)
+    if total == 0:
+        return []
+    records = {function.obligation_id: function for function in result.manifest.functions}
+    groups: dict[str, list[Any]] = {}
+    for evidence in evidences:
+        record = records.get(evidence.obligation_id)
+        path = record.path if record is not None and record.path else (evidence.item_path or "-")
+        groups.setdefault(path, []).append(evidence)
+    lines: list[str] = []
+    processed = 0
+    for path, group in groups.items():
+        processed += len(group)
+        percent = int(processed * 100 / total)
+        percent_text = f"[{percent:3d}%]"
+        statuses = [evidence.status for evidence in group]
+        display_path = path
+        if len(display_path) > width - len(percent_text) - 4:
+            display_path = display_path[: max(1, width - len(percent_text) - 6)] + ".."
+        index = 0
+        first_chunk = True
+        while index < len(statuses):
+            prefix = f"{display_path} " if first_chunk else "  "
+            available = max(1, width - len(prefix) - len(percent_text) - 1)
+            chunk = statuses[index : index + available]
+            index += len(chunk)
+            rendered, visible = _progress_fragment(chunk, color=color)
+            is_last = index >= len(statuses)
+            if is_last:
+                padding = max(1, width - len(prefix) - visible - len(percent_text))
+                lines.append(f"{prefix}{rendered}{' ' * padding}{percent_text}")
+            else:
+                lines.append(f"{prefix}{rendered}")
+            first_chunk = False
+    return lines
+
+
+def _short_reason(evidence: Any) -> str:  # noqa: ANN401 - Evidence is imported lazily
+    if evidence.diagnostics:
+        return str(evidence.diagnostics[0].message)
+    if evidence.assumptions:
+        return "assumptions=" + ", ".join(str(item) for item in evidence.assumptions)
+    if evidence.trusted_items:
+        return "trusted_items=" + ", ".join(str(item) for item in evidence.trusted_items)
+    return f"status={evidence.status.value}"
+
+
+def _render_failure_block(
+    evidence: Any,  # noqa: ANN401 - Evidence is imported lazily
+    record: FunctionRecord | None,
+    width: int,
+    *,
+    color: bool,
+) -> list[str]:
+    status_color = _STATUS_COLORS.get(evidence.status, "white")
+    status = _paint(evidence.status.value, status_color, enabled=color)
+    provenance_color = "cyan" if evidence.provenance == "cache" else "white"
+    provenance = _paint(f"provenance={evidence.provenance}", provenance_color, enabled=color)
+    lines = _wrap_prefixed("", f"{status}  {evidence.obligation_id}  {provenance}", width, continuation="  ")
+    item = evidence.item_path or (record.item_path if record is not None else "-")
+    lines.extend(_wrap_prefixed("item: ", item, width, continuation="      "))
+    if record is not None:
+        lines.extend(
+            _wrap_prefixed(
+                "location: ",
+                _format_location(record.path, record.line, record.column),
+                width,
+                continuation="          ",
+            )
+        )
+    lines.extend(_render_clauses(record, width, indent=""))
+    if evidence.bounds:
+        lines.extend(_wrap_prefixed("bounds: ", _inline_json(evidence.bounds), width, continuation="        "))
+    if evidence.assumptions:
+        lines.extend(
+            _wrap_prefixed("assumptions: ", ", ".join(evidence.assumptions), width, continuation="             ")
+        )
+    if evidence.trusted_items:
+        lines.extend(
+            _wrap_prefixed("trusted_items: ", ", ".join(evidence.trusted_items), width, continuation="               ")
+        )
+    if evidence.diagnostics:
+        lines.append("diagnostics:")
+        for diagnostic in evidence.diagnostics:
+            lines.extend(_render_diagnostic(diagnostic, width, color=color, indent="  "))
+    lines.extend(_render_attempts(evidence, width, color=color, indent=""))
+    conflict = next(
+        (diagnostic for diagnostic in evidence.diagnostics if diagnostic.code == BACKEND_CONFLICT_CODE), None
+    )
+    if conflict is not None:
+        lines.extend(_wrap_prefixed("conflict: ", conflict.message, width, continuation="          "))
+    all_diagnostics = list(evidence.diagnostics)
+    for attempt in evidence.attempts:
+        all_diagnostics.extend(attempt.diagnostics)
+    for hint in _hints_for_evidence(evidence.status, tuple(all_diagnostics)):
+        lines.extend(_wrap_prefixed("hint: ", hint, width, continuation="      "))
+    return lines
+
+
+def _pytest_diagnostics_section(
+    title: str, diagnostics: tuple[Diagnostic, ...], width: int, *, color: bool
+) -> list[str]:
+    lines = [_banner(title, width)]
+    for diagnostic in diagnostics:
+        lines.extend(_render_diagnostic(diagnostic, width, color=color, indent="  "))
+    for hint in _hints_for_diagnostics(diagnostics):
+        lines.extend(_wrap_prefixed("  hint: ", hint, width, continuation="        "))
+    return lines
+
+
+def _final_summary_text(result: VerifyResult) -> str:
+    pieces = [
+        f"{result.gate.counts.get(status.value, 0)} {status.value}"
+        for status in _FINAL_STATUS_ORDER
+        if result.gate.counts.get(status.value, 0)
+    ]
+    if not pieces:
+        pieces.append("no obligations")
+    if not result.rules.passed:
+        pieces.append("rules failed")
+    if result.preflight is not None and not result.preflight.ok:
+        pieces.append("preflight failed")
+    return ", ".join(pieces)
+
+
+def render_human(  # noqa: C901 - pytest-like report layout
+    result: VerifyResult,
+    *,
+    view: str = "unsatisfied",
+    color: bool = False,
+    width: int | None = None,
+) -> str:
+    """Render a verification result in the pytest-like default human format."""
+    if view not in {"all", "unsatisfied"}:
+        msg = f"unknown view: {view!r}"
+        raise ValueError(msg)
+    line_width = _terminal_width(width)
+    lines = [_banner("proof session starts", line_width)]
+    platform_line = f"platform {sys.platform} -- Python {sys.version.split()[0]}, pyprove {__version__}"
+    lines.extend(_wrap_prefixed("", platform_line, line_width, continuation="  "))
+    count = len(result.evidences)
+    noun = "obligation" if count == 1 else "obligations"
+    lines.extend(_wrap_prefixed("", f"collected {count} {noun}", line_width))
+    if count:
+        lines.append("")
+        lines.extend(_progress_lines(result, line_width, color=color))
+    cache_summary = f"hits={result.cache_hits} fresh={result.fresh_obligations} adapter_spawns={result.adapter_spawns}"
+    lines.extend(_wrap_prefixed("cache: ", cache_summary, line_width, continuation="       "))
+    records = {function.obligation_id: function for function in result.manifest.functions}
+    non_proved = [evidence for evidence in result.evidences if evidence.status is not Status.PROVED]
+    if non_proved:
+        lines.append("")
+        lines.append(_banner("FAILURES", line_width))
+        for evidence in non_proved:
+            lines.append("")
+            lines.append(_obligation_heading(evidence.obligation_id, line_width))
+            lines.extend(_render_failure_block(evidence, records.get(evidence.obligation_id), line_width, color=color))
+    if result.rules.diagnostics:
+        lines.append("")
+        lines.extend(_pytest_diagnostics_section("RULES", result.rules.diagnostics, line_width, color=color))
+    if (
+        result.preflight is not None
+        and result.preflight.version != "disabled"
+        and (not result.preflight.ok or bool(result.preflight.diagnostics))
+    ):
+        lines.append("")
+        lines.append(_banner("PREFLIGHT", line_width))
+        state = "ok" if result.preflight.ok else "failed"
+        lines.extend(
+            _wrap_prefixed(
+                "preflight: ",
+                f"{state} version={result.preflight.version}",
+                line_width,
+                continuation="           ",
+            )
+        )
+        for diagnostic in result.preflight.diagnostics:
+            lines.extend(_render_diagnostic(diagnostic, line_width, color=color, indent="  "))
+        for hint in _hints_for_diagnostics(result.preflight.diagnostics):
+            lines.extend(_wrap_prefixed("  hint: ", hint, line_width, continuation="        "))
+        if not result.preflight.ok and not result.preflight.diagnostics:
+            lines.extend(
+                _wrap_prefixed("  hint: ", "fix the preflight failure and rerun", line_width, continuation="        ")
+            )
+    if result.manifest.diagnostics:
+        lines.append("")
+        lines.extend(_pytest_diagnostics_section("EXTRACTION", result.manifest.diagnostics, line_width, color=color))
+    if non_proved:
+        lines.append("")
+        lines.append(_banner("short proof summary info", line_width))
+        for evidence in non_proved:
+            summary = f"{evidence.status.value.upper()} {evidence.obligation_id} - {_short_reason(evidence)}"
+            lines.extend(_wrap_prefixed("", summary, line_width, continuation="  "))
+    lines.append("")
+    final_banner = _banner(_final_summary_text(result), line_width)
+    lines.append(_paint(final_banner, "green" if result.passed else "red", enabled=color))
     return "\n".join(lines) + "\n"
 
 

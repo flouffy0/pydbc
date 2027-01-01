@@ -201,5 +201,65 @@ def test_verify_human_output_respects_columns_width(tmp_path: Path) -> None:
     )
     code, out, _ = run_cli("verify", str(root), "--fresh", "--all", "--format", "human", env={"COLUMNS": "40"})
     assert code == 1
-    assert "pyprove verify [FAIL]" in out
+    assert "proof session starts" in out
+    assert "FAILURES" in out
     assert max(len(line) for line in out.splitlines()) <= 40
+
+
+def test_bare_pyprove_runs_verify_in_current_directory(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE)
+    code, out, err = run_cli(cwd=root)
+    assert code == 0, err
+    assert err == ""
+    assert "proof session starts" in out
+    assert "collected 1 obligation" in out
+    assert "app.py ." in out
+    assert "1 proved" in out
+
+
+def test_bare_pyprove_accepts_path_options_and_complete_view(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE)
+    code, out, err = run_cli(str(root), "--fresh", "--format", "json")
+    assert code == 0, err
+    payload = json.loads(out)
+    assert payload["view"] == "all"
+    assert len(payload["obligations"]) == 1
+    assert payload["obligations"][0]["provenance"] == "fresh"
+    explicit_code, explicit_out, _ = run_cli("verify", str(root), "--fresh", "--format", "json")
+    assert explicit_code == 0
+    explicit = json.loads(explicit_out)
+    assert explicit["view"] == "unsatisfied"
+    assert explicit["obligations"] == []
+
+
+def test_pyprove_format_detailed_keeps_detailed_human_output(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE)
+    human_code, human_out, _ = run_cli(str(root), "--fresh", "--format", "human")
+    assert human_code == 0
+    assert "proof session starts" in human_out
+    assert "obligations: 1 shown of 1" not in human_out
+    detailed_code, detailed_out, _ = run_cli(str(root), "--fresh", "--format", "detailed")
+    assert detailed_code == 0
+    assert "pyprove verify [PASS]" in detailed_out
+    assert "gate: require=proved passed=passed total=1 unsatisfied=0" in detailed_out
+    assert "obligations: 1 shown of 1" in detailed_out
+
+
+def test_top_level_help_version_and_subcommands_still_work(tmp_path: Path) -> None:
+    help_code, help_out, help_err = run_cli("--help")
+    assert help_code == 0
+    assert help_err == ""
+    assert "without a subcommand" in " ".join(help_out.split())
+    for command in ("manifest", "verify", "diff", "retirement"):
+        assert command in help_out
+    version_code, version_out, version_err = run_cli("--version")
+    assert version_code == 0
+    assert version_err == ""
+    assert version_out.strip() == "pyprove 0.1.0"
+    verify_help_code, verify_help_out, _ = run_cli("verify", "--help")
+    assert verify_help_code == 0
+    assert "detailed" in verify_help_out
+    root = write_project(tmp_path, SIMPLE)
+    manifest_code, manifest_out, _ = run_cli("manifest", str(root), "--format", "json")
+    assert manifest_code == 0
+    assert json.loads(manifest_out)["schema"] == "pyprove.manifest.v2"

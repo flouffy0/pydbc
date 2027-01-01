@@ -13,7 +13,8 @@
 - warm verify reused cache and started zero adapter processes
 - body-only change re-proved app.double and reused app.square
 - contract change invalidated dependent obligations
-- human output saved for the warm proved fixture
+- pytest-like default human output saved for the warm proved fixture
+- detailed human output saved for the warm proved fixture
 - protected rule failure returned exit 1 with PYPROVE-RULE-FAILED
 - unchanged non-proved obligation re-ran and did not use cache skip
 - SARIF output saved and parsed with version 2.1.0
@@ -27,6 +28,7 @@
 - verify-change.json
 - verify-contract-change.json
 - verify-human.txt
+- verify-detailed.txt
 - rules-fail.json
 - verify-nonproved.json
 - verify.sarif

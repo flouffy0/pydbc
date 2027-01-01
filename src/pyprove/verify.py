@@ -27,7 +27,7 @@ from pyprove.protocol import (
     parse_verify_result,
     run_adapter_requests,
 )
-from pyprove.report import build_report_dict, render_human, render_json, render_sarif
+from pyprove.report import build_report_dict, render_detailed, render_human, render_json, render_sarif
 from pyprove.rules import RuleEvaluation, evaluate_rules
 from pyprove.status import Evidence, GateResult, Status, evaluate_gate
 from pyprove.vacuity import spec_strength_diagnostics
@@ -97,6 +97,8 @@ class VerifyResult:
             return render_sarif(self, view=view)
         if fmt == "human":
             return render_human(self, view=view, color=color, width=width)
+        if fmt == "detailed":
+            return render_detailed(self, view=view, color=color, width=width)
         msg = f"unknown output format {fmt!r}"
         raise ConfigError(msg, code="PYPROVE-CONFIG-007")
 

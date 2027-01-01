@@ -1,5 +1,8 @@
+"""JSON, human and SARIF report rendering for verification results."""
+
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Any
 
 from pyprove.status import ALL_STATUSES, Status
@@ -11,14 +14,17 @@ REPORT_SCHEMA = "pyprove.report.v1"
 
 
 def selected_evidences(result: VerifyResult, view: str) -> tuple[Any, ...]:
+    """Select all or unsatisfied evidences for the requested view."""
     if view == "all":
         return result.evidences
     if view == "unsatisfied":
         return tuple(evidence for evidence in result.evidences if evidence.status is not Status.PROVED)
-    raise ValueError(f"unknown view: {view!r}")
+    msg = f"unknown view: {view!r}"
+    raise ValueError(msg)
 
 
 def build_report_dict(result: VerifyResult, *, view: str = "unsatisfied") -> dict[str, Any]:
+    """Build the JSON-serializable verification report."""
     evidence_rows = selected_evidences(result, view)
     return {
         "schema": REPORT_SCHEMA,
@@ -44,12 +50,12 @@ def build_report_dict(result: VerifyResult, *, view: str = "unsatisfied") -> dic
 
 
 def render_json(result: VerifyResult, *, view: str = "unsatisfied") -> str:
-    import json
-
+    """Render a verification result as canonical JSON."""
     return json.dumps(build_report_dict(result, view=view), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
 
 def render_human(result: VerifyResult, *, view: str = "unsatisfied") -> str:
+    """Render a verification result as a human-readable summary."""
     lines: list[str] = []
     lines.append(f"pyprove verify ({'PASS' if result.passed else 'FAIL'})")
     lines.append(f"require={result.gate.require} view={view} total={result.gate.total}")
@@ -68,8 +74,7 @@ def render_human(result: VerifyResult, *, view: str = "unsatisfied") -> str:
                 line += f" trusted={list(evidence.trusted_items)}"
             line += f" provenance={evidence.provenance}"
             lines.append(line)
-            for diagnostic in evidence.diagnostics:
-                lines.append(f"    {diagnostic.code}: {diagnostic.message}")
+            lines.extend(f"    {diagnostic.code}: {diagnostic.message}" for diagnostic in evidence.diagnostics)
     else:
         lines.append("obligations: none")
     if result.rules.diagnostics:
@@ -80,16 +85,14 @@ def render_human(result: VerifyResult, *, view: str = "unsatisfied") -> str:
             lines.append(f"  {diagnostic.severity:5s} {diagnostic.code} {location}{suffix}: {diagnostic.message}")
     if result.manifest.diagnostics:
         lines.append("extraction:")
-        for diagnostic in result.manifest.diagnostics:
-            lines.append(f"  {diagnostic.code}: {diagnostic.message}")
+        lines.extend(f"  {diagnostic.code}: {diagnostic.message}" for diagnostic in result.manifest.diagnostics)
     if result.preflight is not None and result.preflight.version != "disabled":
         lines.append(f"preflight: {'ok' if result.preflight.ok else 'failed'} {result.preflight.version}")
     return "\n".join(lines) + "\n"
 
 
 def render_sarif(result: VerifyResult, *, view: str = "unsatisfied") -> str:
-    import json
-
+    """Render rule and obligation findings as a SARIF 2.1.0 document."""
     rules: dict[str, dict[str, Any]] = {}
     results: list[dict[str, Any]] = []
     for diagnostic in result.rules.diagnostics:
@@ -102,7 +105,7 @@ def render_sarif(result: VerifyResult, *, view: str = "unsatisfied") -> str:
             },
         )
         location: dict[str, Any] = {}
-        if diagnostic.path:
+        if diagnostic.path is not None and diagnostic.path != "":
             region: dict[str, Any] = {}
             if diagnostic.line is not None:
                 region["startLine"] = diagnostic.line

@@ -1,3 +1,5 @@
+"""Smoke tests for the public pyprove package surface."""
+
 from __future__ import annotations
 
 import pyprove

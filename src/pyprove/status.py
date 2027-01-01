@@ -1,3 +1,5 @@
+"""Statuses, guarantee scopes, evidence and gate evaluation."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,6 +10,8 @@ from pyprove.diagnostics import Diagnostic
 
 
 class Status(StrEnum):
+    """Supported verification status tokens."""
+
     PROVED = "proved"
     BOUNDED_PROVED = "bounded_proved"
     RUNTIME_ONLY = "runtime_only"
@@ -24,14 +28,18 @@ _STATUS_BY_VALUE = {status.value: status for status in Status}
 
 
 def parse_status(value: str) -> Status:
+    """Parse a status token or raise ValueError."""
     try:
         return _STATUS_BY_VALUE[value]
     except KeyError as exc:
-        raise ValueError(f"unknown status token: {value!r}") from exc
+        msg = f"unknown status token: {value!r}"
+        raise ValueError(msg) from exc
 
 
 @dataclass(frozen=True, slots=True)
 class GuaranteeScope:
+    """Declared guarantee scope of a backend verdict."""
+
     termination: str = "unknown"
     exceptions: str = "unknown"
     integers: str = "unknown"
@@ -44,6 +52,7 @@ class GuaranteeScope:
 
     @classmethod
     def from_dict(cls, value: dict[str, Any] | None) -> GuaranteeScope | None:
+        """Parse and validate a guarantee scope mapping."""
         if value is None:
             return None
         fields: dict[str, str] = {}
@@ -55,9 +64,11 @@ class GuaranteeScope:
         return cls(**fields)
 
     def to_dict(self) -> dict[str, str]:
+        """Return the JSON-serializable guarantee scope mapping."""
         return {name: getattr(self, name) for name in self.__dataclass_fields__}
 
     def is_complete(self) -> bool:
+        """Return whether every guarantee dimension is complete and proved."""
         return (
             self.termination == "proved"
             and self.exceptions in {"modeled", "none"}
@@ -73,6 +84,8 @@ class GuaranteeScope:
 
 @dataclass(frozen=True, slots=True)
 class Evidence:
+    """Evidence record attached to one proof obligation."""
+
     obligation_id: str
     contract_id: str
     contract_ids: tuple[str, ...]
@@ -95,6 +108,7 @@ class Evidence:
     options: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
+        """Return the JSON-serializable evidence mapping."""
         return {
             "obligation_id": self.obligation_id,
             "contract_id": self.contract_id,
@@ -120,6 +134,7 @@ class Evidence:
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> Evidence:
+        """Parse and validate an evidence mapping."""
         diagnostics = tuple(
             Diagnostic(
                 code=item.get("code", "PYPROVE-DIAG"),
@@ -160,7 +175,7 @@ class Evidence:
         )
 
 
-def downgrade_status(
+def downgrade_status(  # noqa: PLR0913 - all guarantee dimensions are explicit inputs
     *,
     status: Status,
     proof_strength: str,
@@ -169,25 +184,30 @@ def downgrade_status(
     assumptions: tuple[str, ...],
     trusted_items: tuple[str, ...],
 ) -> Status:
+    """Downgrade a proved claim to the strongest honest status."""
     if status is not Status.PROVED:
         return status
     if proof_strength == "bounded":
-        return Status.BOUNDED_PROVED
-    if proof_strength == "runtime":
-        return Status.RUNTIME_ONLY
-    if proof_strength != "unbounded":
-        return Status.UNKNOWN
-    if bounds:
-        return Status.BOUNDED_PROVED
-    if scope is None or not scope.is_complete():
-        return Status.UNKNOWN
-    if assumptions or trusted_items:
-        return Status.TRUSTED
-    return Status.PROVED
+        result = Status.BOUNDED_PROVED
+    elif proof_strength == "runtime":
+        result = Status.RUNTIME_ONLY
+    elif proof_strength != "unbounded":
+        result = Status.UNKNOWN
+    elif bounds is not None and bounds != {}:
+        result = Status.BOUNDED_PROVED
+    elif scope is None or not scope.is_complete():
+        result = Status.UNKNOWN
+    elif assumptions or trusted_items:
+        result = Status.TRUSTED
+    else:
+        result = Status.PROVED
+    return result
 
 
 @dataclass(frozen=True, slots=True)
 class GateResult:
+    """Aggregated gate result for a set of evidences."""
+
     require: str
     passed: bool
     total: int
@@ -196,8 +216,10 @@ class GateResult:
 
 
 def evaluate_gate(evidences: tuple[Evidence, ...] | list[Evidence], *, require: str = "proved") -> GateResult:
+    """Evaluate whether every evidence satisfies the requested gate."""
     if require != "proved":
-        raise ValueError(f"unsupported require value: {require!r}")
+        msg = f"unsupported require value: {require!r}"
+        raise ValueError(msg)
     counts = {status.value: 0 for status in ALL_STATUSES}
     unsatisfied: list[Evidence] = []
     for evidence in evidences:

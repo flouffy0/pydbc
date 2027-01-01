@@ -1,3 +1,5 @@
+"""Conservative on-disk cache for proved evidence and adapter descriptors."""
+
 from __future__ import annotations
 
 import contextlib
@@ -15,7 +17,10 @@ DESCRIPTOR_SCHEMA = "pyprove.adapter-descriptor.v1"
 
 
 class CacheStore:
+    """Read and write cache entries below a configured cache root."""
+
     def __init__(self, root: str | Path) -> None:
+        """Initialize the cache directory layout under root."""
         self.root = Path(root)
         self.entries = self.root / "entries"
         self.adapters = self.root / "adapters"
@@ -33,10 +38,10 @@ class CacheStore:
                 handle.write(encoded)
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.replace(temporary, path)
+            Path(temporary).replace(path)
         except BaseException:
             with contextlib.suppress(OSError):
-                os.unlink(temporary)
+                Path(temporary).unlink()
             raise
 
     def _read_json(self, path: Path) -> dict[str, Any] | None:
@@ -47,14 +52,16 @@ class CacheStore:
         return raw if isinstance(raw, dict) else None
 
     def read_entry(self, key: str) -> Evidence | None:
+        """Return cached proved evidence for key, or None when absent or invalid."""
         filename = self._key_filename(key)
         path = self.entries / filename[:2] / f"{filename}.json"
         payload = self._read_json(path)
-        if payload is None:
-            return None
-        if payload.get("schema") != CACHE_ENTRY_SCHEMA or payload.get("key_schema") != CACHE_KEY_SCHEMA:
-            return None
-        if payload.get("key") != key:
+        if (
+            payload is None
+            or payload.get("schema") != CACHE_ENTRY_SCHEMA
+            or payload.get("key_schema") != CACHE_KEY_SCHEMA
+            or payload.get("key") != key
+        ):
             return None
         evidence_raw = payload.get("evidence")
         if not isinstance(evidence_raw, dict):
@@ -68,6 +75,7 @@ class CacheStore:
         return evidence
 
     def write_entry(self, key: str, evidence: Evidence) -> bool:
+        """Persist evidence for key unless it is an error result."""
         if evidence.status.value == "error":
             return False
         filename = self._key_filename(key)
@@ -86,6 +94,7 @@ class CacheStore:
         return True
 
     def read_descriptor(self, fingerprint: str) -> dict[str, Any] | None:
+        """Return the cached adapter descriptor for a fingerprint, if valid."""
         filename = self._key_filename(fingerprint)
         payload = self._read_json(self.adapters / f"{filename}.json")
         if payload is None or payload.get("schema") != DESCRIPTOR_SCHEMA:
@@ -94,6 +103,7 @@ class CacheStore:
         return descriptor if isinstance(descriptor, dict) else None
 
     def write_descriptor(self, fingerprint: str, descriptor: dict[str, Any]) -> bool:
+        """Persist an adapter descriptor for a fingerprint."""
         filename = self._key_filename(fingerprint)
         payload = {"schema": DESCRIPTOR_SCHEMA, "fingerprint": fingerprint, "descriptor": descriptor}
         try:

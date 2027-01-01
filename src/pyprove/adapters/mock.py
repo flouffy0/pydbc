@@ -26,7 +26,7 @@ PROVED_SCOPE = {
 
 def _log(method: str) -> None:
     target = os.environ.get("PYPROVE_MOCK_LOG")
-    if not target:
+    if target is None or target == "":
         return
     with Path(target).open("a", encoding="utf-8") as handle:
         handle.write(json.dumps({"method": method, "pid": os.getpid()}, sort_keys=True) + "\n")
@@ -94,7 +94,7 @@ def _evidence(obligation: dict[str, Any], status: str, options: dict[str, Any]) 
     return evidence
 
 
-def _describe(backend: str, strength: str, modular: bool, solver: str) -> dict[str, Any]:
+def _describe(backend: str, strength: str, solver: str, *, modular: bool) -> dict[str, Any]:
     return {
         "adapter": {"id": "mock", "version": "0.1.0"},
         "backends": [
@@ -120,6 +120,7 @@ def _describe(backend: str, strength: str, modular: bool, solver: str) -> dict[s
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Serve pyprove-adapter/1 JSON Lines requests on stdin and stdout."""
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--strength", default="unbounded", choices=("unbounded", "bounded", "runtime", "none"))
     parser.add_argument("--backend", default="mock")
@@ -144,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.flush()
             continue
         if method == "describe":
-            result = _describe(args.backend, args.strength, args.modular, args.solver)
+            result = _describe(args.backend, args.strength, args.solver, modular=args.modular)
         elif method == "verify":
             params = request.get("params", {})
             options = params.get("options", {}) if isinstance(params, dict) else {}

@@ -1,14 +1,20 @@
+"""Generate standalone predicate modules for extracted contracts."""
+
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from pyprove.manifest import Manifest
-from pyprove.models import ContractRecord, FunctionRecord
+if TYPE_CHECKING:
+    from pyprove.manifest import Manifest
+    from pyprove.models import ContractRecord, FunctionRecord
 
 
 @dataclass(frozen=True, slots=True)
 class GeneratedPredicate:
+    """Generated predicate source file name and content."""
+
     filename: str
     source: str
 
@@ -25,6 +31,7 @@ def _signature(function: FunctionRecord, *, ensures: bool) -> str:
 
 
 def generate_predicate_module(function: FunctionRecord) -> GeneratedPredicate:
+    """Generate predicate functions for one contracted function."""
     safe = _safe_name(function.item_path)
     lines = ["from __future__ import annotations", "", ""]
     lines += ["def old[T](value: T) -> T:", "    return value", "", ""]
@@ -38,12 +45,14 @@ def generate_predicate_module(function: FunctionRecord) -> GeneratedPredicate:
 
 
 def generate_for_manifest(manifest: Manifest) -> tuple[GeneratedPredicate, ...]:
-    generated: list[GeneratedPredicate] = []
-    for function in manifest.functions:
-        if function.supported and function.has_contracts:
-            generated.append(generate_predicate_module(function))
-    return tuple(generated)
+    """Generate predicate modules for all supported contracted functions."""
+    return tuple(
+        generate_predicate_module(function)
+        for function in manifest.functions
+        if function.supported and function.has_contracts
+    )
 
 
 def contract_predicate_name(function: FunctionRecord, contract: ContractRecord) -> str:
+    """Return the generated predicate name for a contract clause."""
     return f"_pyprove_{_safe_name(function.item_path)}_{contract.kind}_{contract.ordinal}"

@@ -16,9 +16,11 @@ scripts/check-gates.sh
 ```
 
 The workflow has no step that downloads ESBMC, Nagini, Java or any external
-proof binary. The gate itself runs `uv sync --locked`, ruff format/check, ty,
-pytest, the benchmark contract test, `scripts/run_verification.py`, `uv build`
-and `scripts/check_production_install.py`. The production-install check builds
+proof binary. The gate itself runs `uv sync --locked`, verifies exact pinned
+ruff 0.17.6 and ty 0.0.110, runs `ruff format --check`, `ruff check --no-fix`,
+`ty check --error-on-warning`, pytest, the benchmark contract test,
+`scripts/run_verification.py`, `uv build` and
+`scripts/check_production_install.py`. The production-install check builds
 the wheel and verifies an isolated offline venv contains only the
 `pyprove` distribution, no backend or solver distribution, and all
 five lazy adapter entry points.

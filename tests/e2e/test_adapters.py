@@ -1,14 +1,15 @@
+"""End-to-end adapter tests using fake proof tools."""
+
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from tests.conftest import write_project
 
 from pyprove.extract import extract_project
 from pyprove.manifest import build_manifest
-from pyprove.models import FunctionRecord
 from pyprove.protocol import (
     AdapterDescriptor,
     build_verify_request,
@@ -16,7 +17,10 @@ from pyprove.protocol import (
     parse_verify_result,
     run_adapter_requests,
 )
-from pyprove.status import Evidence
+
+if TYPE_CHECKING:
+    from pyprove.models import FunctionRecord
+    from pyprove.status import Evidence
 
 SOURCE = "from pyprove import ensures, requires\n\n@requires('x >= 0')\n@ensures('result >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
 ROOT = Path(__file__).resolve().parents[2]

@@ -196,7 +196,9 @@ console script in this package.
 ## Local gate
 
 Run the hermetic local gate with `scripts/check-gates.sh`; it runs
-`uv sync --locked`, ruff format/check, ty, the pytest suite, the benchmark
+`uv sync --locked`, verifies pinned ruff 0.17.6 and ty 0.0.110, runs
+`ruff format --check`, `ruff check --no-fix`, `ty check --error-on-warning`,
+the pytest suite, the benchmark
 contract test, `scripts/run_verification.py`, `uv build` and
 `scripts/check_production_install.py`. Add `--real-backends` to also run
 `scripts/install-dev-backends.sh --check`, `scripts/run_real_backends.py` and

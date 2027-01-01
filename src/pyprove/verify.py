@@ -1,10 +1,12 @@
+"""End-to-end verification orchestration over extraction, preflight and adapters."""
+
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pyprove.cache import CacheStore
 from pyprove.config import Config, load_config
@@ -13,7 +15,6 @@ from pyprove.errors import ConfigError, ExtractionError, PreflightError, Protoco
 from pyprove.extract import extract_project
 from pyprove.key import adapter_fingerprint, build_cache_key
 from pyprove.manifest import Manifest, build_manifest
-from pyprove.models import FunctionRecord
 from pyprove.policy import apply_baseline, load_baseline
 from pyprove.preflight import PreflightResult, run_preflight
 from pyprove.protocol import (
@@ -28,10 +29,15 @@ from pyprove.rules import RuleEvaluation, evaluate_rules
 from pyprove.status import Evidence, GateResult, Status, evaluate_gate
 from pyprove.vacuity import spec_strength_diagnostics
 
+if TYPE_CHECKING:
+    from pyprove.models import FunctionRecord
+
 
 @dataclass(frozen=True, slots=True)
 class VerifyOptions:
-    root: Path = Path(".")
+    """Inputs controlling one verify invocation."""
+
+    root: Path = Path()
     backend: str | None = None
     fresh: bool = False
     no_cache: bool = False
@@ -48,6 +54,8 @@ class VerifyOptions:
 
 @dataclass(slots=True)
 class VerifyResult:
+    """Complete result of one verification invocation."""
+
     config: Config
     manifest: Manifest
     evidences: tuple[Evidence, ...]
@@ -60,25 +68,30 @@ class VerifyResult:
 
     @property
     def passed(self) -> bool:
+        """Return whether gate, rules and preflight all passed."""
         return self.gate.passed and self.rules.passed and (self.preflight is None or self.preflight.ok)
 
     @property
     def exit_code(self) -> int:
+        """Return 0 for a passing result and 1 otherwise."""
         return 0 if self.passed else 1
 
     def report_dict(self, *, view: str | None = None) -> dict[str, Any]:
+        """Return the report mapping for the requested view."""
         return build_report_dict(
             self, view=view or ("all" if self.gate.total and not self.gate.unsatisfied else "unsatisfied")
         )
 
     def render(self, fmt: str, *, view: str = "unsatisfied") -> str:
+        """Render the result in json, sarif or human format."""
         if fmt == "json":
             return render_json(self, view=view)
         if fmt == "sarif":
             return render_sarif(self, view=view)
         if fmt == "human":
             return render_human(self, view=view)
-        raise ConfigError(f"unknown output format {fmt!r}", code="PYPROVE-CONFIG-007")
+        msg = f"unknown output format {fmt!r}"
+        raise ConfigError(msg, code="PYPROVE-CONFIG-007")
 
 
 def _error_evidence(
@@ -155,12 +168,13 @@ def _today_from(options: VerifyOptions) -> date:
     if options.today is not None:
         return options.today
     raw = os.environ.get("PYPROVE_TODAY")
-    if raw:
+    if raw is not None and raw != "":
         try:
             return date.fromisoformat(raw)
         except ValueError as exc:
-            raise ConfigError("PYPROVE_TODAY must be YYYY-MM-DD", code="PYPROVE-CONFIG-008") from exc
-    return date.today()
+            msg = "PYPROVE_TODAY must be YYYY-MM-DD"
+            raise ConfigError(msg, code="PYPROVE-CONFIG-008") from exc
+    return datetime.now(UTC).date()
 
 
 def _select_functions(manifest: Manifest, filters: tuple[str, ...]) -> tuple[FunctionRecord, ...]:
@@ -172,32 +186,17 @@ def _select_functions(manifest: Manifest, filters: tuple[str, ...]) -> tuple[Fun
         available = (
             ", ".join(sorted(record.item_path for record in manifest.functions if record.has_contracts)) or "(none)"
         )
+        msg = f"unknown function(s): {', '.join(unknown)}; available contracted functions: {available}"
         raise ConfigError(
-            f"unknown function(s): {', '.join(unknown)}; available contracted functions: {available}",
+            msg,
             code="PYPROVE-CONFIG-009",
         )
     selected = set(filters)
     return tuple(record for record in manifest.functions if record.item_path in selected)
 
 
-def run_verify(options: VerifyOptions) -> VerifyResult:
-    config = load_config(
-        options.root,
-        cli_backend=options.backend,
-        cli_cache_dir=options.cache_dir,
-        cli_timeout_ms=options.timeout_ms,
-        cli_options=options.options,
-    )
-    if not options.preflight:
-        config = replace(config, preflight=False)
-    extraction = extract_project(config.root, paths=config.paths)
-    manifest = build_manifest(extraction)
-    if manifest.has_errors:
-        message = "; ".join(f"{diagnostic.code}: {diagnostic.message}" for diagnostic in manifest.diagnostics)
-        raise ExtractionError(message)
-    selected_records = _select_functions(manifest, options.functions)
-    selected_ids = tuple(record.item_path for record in selected_records)
-    scoped_manifest = Manifest(
+def _scope_manifest(manifest: Manifest, selected_records: tuple[FunctionRecord, ...]) -> Manifest:
+    return Manifest(
         schema=manifest.schema,
         canonical_version=manifest.canonical_version,
         functions=selected_records,
@@ -207,117 +206,225 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
         declarations_digest=manifest.declarations_digest,
         static_closed=manifest.static_closed,
     )
-    preflight: PreflightResult | None = None
-    if config.preflight:
-        preflight = run_preflight(scoped_manifest, config)
-        if not preflight.ok:
-            message = "; ".join(f"{diagnostic.code}: {diagnostic.message}" for diagnostic in preflight.diagnostics)
-            raise PreflightError(message or "ty/ruff preflight failed")
-    backend_id = config.backend_config(options.backend).id
-    backend_config = config.backend_config(backend_id)
+
+
+def _run_preflight_if_enabled(scoped_manifest: Manifest, config: Config) -> PreflightResult | None:
+    if not config.preflight:
+        return None
+    preflight = run_preflight(scoped_manifest, config)
+    if not preflight.ok:
+        message = "; ".join(f"{diagnostic.code}: {diagnostic.message}" for diagnostic in preflight.diagnostics)
+        raise PreflightError(message or "ty/ruff preflight failed")
+    return preflight
+
+
+@dataclass(slots=True)
+class _AdapterContext:
+    config: Config
+    options: VerifyOptions
+    backend_id: str
+    backend_command: tuple[str, ...]
+    effective_options: dict[str, Any]
+    timeout_ms: int
+    cache: CacheStore
+    cache_reads: bool
+    cache_writes: bool
+    fingerprint: str
+    adapter_spawns: int = 0
+
+
+def _adapter_context(config: Config, options: VerifyOptions) -> _AdapterContext:
+    backend_config = config.backend_config(options.backend)
+    backend_id = backend_config.id
     effective_options = config.effective_options(backend_id, options.options)
     timeout_ms = config.effective_timeout(backend_id, options.timeout_ms)
-    cache = CacheStore(config.cache_dir)
-    cache_reads = not options.no_cache and not options.fresh
-    cache_writes = not options.no_cache
-    fingerprint = adapter_fingerprint(backend_config.command, config.root)
-    descriptor: AdapterDescriptor | None = None
-    descriptor_error: str | None = None
-    adapter_spawns = 0
-    if cache_reads:
-        cached_descriptor = cache.read_descriptor(fingerprint)
+    return _AdapterContext(
+        config=config,
+        options=options,
+        backend_id=backend_id,
+        backend_command=backend_config.command,
+        effective_options=effective_options,
+        timeout_ms=timeout_ms,
+        cache=CacheStore(config.cache_dir),
+        cache_reads=not options.no_cache and not options.fresh,
+        cache_writes=not options.no_cache,
+        fingerprint=adapter_fingerprint(backend_config.command, config.root),
+    )
+
+
+def _resolve_descriptor(ctx: _AdapterContext) -> tuple[AdapterDescriptor | None, str | None]:
+    if ctx.cache_reads:
+        cached_descriptor = ctx.cache.read_descriptor(ctx.fingerprint)
         if cached_descriptor is not None:
             try:
-                descriptor = AdapterDescriptor.from_dict(cached_descriptor)
+                return AdapterDescriptor.from_dict(cached_descriptor), None
             except ProtocolError:
-                descriptor = None
-    if descriptor is None:
-        try:
-            descriptor = describe_adapter(backend_config.command, config.root, timeout_ms=timeout_ms)
-            adapter_spawns += 1
-            if cache_writes:
-                cache.write_descriptor(fingerprint, descriptor.to_dict())
-        except PyproveError as exc:
-            descriptor_error = str(exc)
+                pass
+    try:
+        descriptor = describe_adapter(ctx.backend_command, ctx.config.root, timeout_ms=ctx.timeout_ms)
+    except PyproveError as exc:
+        return None, str(exc)
+    ctx.adapter_spawns += 1
+    if ctx.cache_writes:
+        ctx.cache.write_descriptor(ctx.fingerprint, descriptor.to_dict())
+    return descriptor, None
+
+
+def _cached_hit(cached: Evidence | None, record: FunctionRecord) -> Evidence | None:
+    if (
+        cached is None
+        or cached.obligation_id != record.obligation_id
+        or cached.contract_digest != record.bundle_digest
+        or cached.status is not Status.PROVED
+        or cached.guarantee_scope is None
+        or not cached.guarantee_scope.is_complete()
+        or cached.assumptions
+        or cached.trusted_items
+    ):
+        return None
+    return replace(cached, provenance="cache")
+
+
+def _collect_cache_hits(
+    ctx: _AdapterContext,
+    manifest: Manifest,
+    descriptor: AdapterDescriptor,
+    supported: list[FunctionRecord],
+    ty_version: str,
+) -> tuple[dict[str, Evidence], dict[str, str], list[FunctionRecord]]:
+    evidences: dict[str, Evidence] = {}
+    keys: dict[str, str] = {}
+    misses: list[FunctionRecord] = []
+    modular_capability = bool(descriptor.capability("modular_callee_contracts"))
+    for record in supported:
+        key = build_cache_key(
+            record,
+            manifest,
+            descriptor,
+            ctx.backend_id,
+            ctx.effective_options,
+            modular=modular_capability,
+            static_closed=manifest.static_closed,
+            adapter_digest=ctx.fingerprint,
+            ty_version=ty_version,
+        )
+        keys[record.obligation_id] = key
+        hit = _cached_hit(ctx.cache.read_entry(key), record) if ctx.cache_reads else None
+        if hit is not None:
+            evidences[record.obligation_id] = hit
+        else:
+            misses.append(record)
+    return evidences, keys, misses
+
+
+def _run_fresh_batch(
+    ctx: _AdapterContext,
+    misses: list[FunctionRecord],
+    descriptor: AdapterDescriptor,
+) -> tuple[list[Evidence], str | None]:
+    request = build_verify_request(
+        misses,
+        root=ctx.config.root,
+        options=ctx.effective_options,
+        fresh=ctx.options.fresh,
+        run_dir=ctx.config.cache_dir / "run",
+    )
+    try:
+        ctx.adapter_spawns += 1
+        raw_results = run_adapter_requests(
+            ctx.backend_command,
+            ctx.config.root,
+            [request],
+            timeout_ms=ctx.timeout_ms,
+        )
+        fresh = parse_verify_result(
+            raw_results[0],
+            misses,
+            descriptor,
+            ctx.backend_id,
+            ctx.effective_options,
+        )
+    except PyproveError as exc:
+        return [], str(exc)
+    return fresh, None
+
+
+def _verify_selected(
+    ctx: _AdapterContext,
+    manifest: Manifest,
+    descriptor: AdapterDescriptor,
+    preflight: PreflightResult | None,
+    selected_records: tuple[FunctionRecord, ...],
+) -> dict[str, Evidence]:
+    evidences: dict[str, Evidence] = {}
+    for record in selected_records:
+        if record.has_contracts and not record.supported:
+            evidences[record.obligation_id] = _unsupported_evidence(
+                record, descriptor, ctx.backend_id, ctx.effective_options
+            )
     supported = [record for record in selected_records if record.has_contracts and record.supported]
-    unsupported = [record for record in selected_records if record.has_contracts and not record.supported]
-    all_obligations = [record for record in selected_records if record.has_contracts]
-    evidences_by_id: dict[str, Evidence] = {}
+    ty_version = preflight.version if preflight is not None else "disabled"
+    hits, keys, misses = _collect_cache_hits(ctx, manifest, descriptor, supported, ty_version)
+    evidences.update(hits)
+    if not misses:
+        return evidences
+    fresh, error = _run_fresh_batch(ctx, misses, descriptor)
+    if error is not None:
+        for record in misses:
+            evidences[record.obligation_id] = _error_evidence(record, error, descriptor, ctx.backend_id)
+        return evidences
+    for evidence in fresh:
+        evidences[evidence.obligation_id] = evidence
+        if ctx.cache_writes and evidence.status is not Status.ERROR:
+            ctx.cache.write_entry(keys[evidence.obligation_id], evidence)
+    return evidences
+
+
+def _apply_baseline_if_configured(
+    config: Config,
+    options: VerifyOptions,
+    diagnostics: tuple[Diagnostic, ...],
+) -> tuple[tuple[Diagnostic, ...], tuple[Diagnostic, ...]]:
+    if config.baseline is None or config.baseline == "":
+        return diagnostics, ()
+    baseline_path = Path(config.baseline)
+    if not baseline_path.is_absolute():
+        baseline_path = config.root / baseline_path
+    entries = load_baseline(baseline_path)
+    remaining, suppressed = apply_baseline(diagnostics, entries, _today_from(options))
+    return tuple(remaining), tuple(suppressed)
+
+
+def run_verify(options: VerifyOptions) -> VerifyResult:
+    """Run extraction, preflight, adapter verification, rules and gating."""
+    config = load_config(
+        options.root,
+        cli_backend=options.backend,
+        cli_cache_dir=options.cache_dir,
+        cli_timeout_ms=options.timeout_ms,
+        cli_options=options.options,
+    )
+    if not options.preflight:
+        config = replace(config, preflight=False)
+    manifest = build_manifest(extract_project(config.root, paths=config.paths))
+    if manifest.has_errors:
+        message = "; ".join(f"{diagnostic.code}: {diagnostic.message}" for diagnostic in manifest.diagnostics)
+        raise ExtractionError(message)
+    selected_records = _select_functions(manifest, options.functions)
+    selected_ids = tuple(record.item_path for record in selected_records)
+    scoped_manifest = _scope_manifest(manifest, selected_records)
+    preflight = _run_preflight_if_enabled(scoped_manifest, config)
+    ctx = _adapter_context(config, options)
+    descriptor, descriptor_error = _resolve_descriptor(ctx)
     if descriptor_error is not None or descriptor is None:
         message = descriptor_error or "adapter describe failed"
-        for record in all_obligations:
-            evidences_by_id[record.obligation_id] = _error_evidence(record, message, descriptor, backend_id)
+        evidences_by_id = {
+            record.obligation_id: _error_evidence(record, message, descriptor, ctx.backend_id)
+            for record in selected_records
+            if record.has_contracts
+        }
     else:
-        for record in unsupported:
-            evidences_by_id[record.obligation_id] = _unsupported_evidence(
-                record, descriptor, backend_id, effective_options
-            )
-        ty_version = preflight.version if preflight is not None else "disabled"
-        modular_capability = bool(descriptor.capability("modular_callee_contracts"))
-        keys: dict[str, str] = {}
-        misses: list[FunctionRecord] = []
-        for record in supported:
-            key = build_cache_key(
-                record,
-                manifest,
-                descriptor,
-                backend_id,
-                effective_options,
-                modular=modular_capability,
-                static_closed=manifest.static_closed,
-                adapter_digest=fingerprint,
-                ty_version=ty_version,
-            )
-            keys[record.obligation_id] = key
-            hit: Evidence | None = None
-            if cache_reads:
-                cached = cache.read_entry(key)
-                if (
-                    cached is not None
-                    and cached.obligation_id == record.obligation_id
-                    and cached.contract_digest == record.bundle_digest
-                    and cached.status is Status.PROVED
-                    and cached.guarantee_scope is not None
-                    and cached.guarantee_scope.is_complete()
-                    and not cached.assumptions
-                    and not cached.trusted_items
-                ):
-                    hit = replace(cached, provenance="cache")
-            if hit is not None:
-                evidences_by_id[record.obligation_id] = hit
-            else:
-                misses.append(record)
-        if misses:
-            request = build_verify_request(
-                misses,
-                root=config.root,
-                options=effective_options,
-                fresh=options.fresh,
-                run_dir=config.cache_dir / "run",
-            )
-            try:
-                adapter_spawns += 1
-                raw_results = run_adapter_requests(
-                    backend_config.command,
-                    config.root,
-                    [request],
-                    timeout_ms=timeout_ms,
-                )
-                fresh_evidences = parse_verify_result(
-                    raw_results[0],
-                    misses,
-                    descriptor,
-                    backend_id,
-                    effective_options,
-                )
-            except PyproveError as exc:
-                for record in misses:
-                    evidences_by_id[record.obligation_id] = _error_evidence(record, str(exc), descriptor, backend_id)
-            else:
-                for evidence in fresh_evidences:
-                    evidences_by_id[evidence.obligation_id] = evidence
-                    if cache_writes and evidence.status is not Status.ERROR:
-                        cache.write_entry(keys[evidence.obligation_id], evidence)
+        evidences_by_id = _verify_selected(ctx, manifest, descriptor, preflight, selected_records)
     evidences = tuple(sorted(evidences_by_id.values(), key=lambda evidence: evidence.obligation_id))
     gate = evaluate_gate(evidences, require=options.require)
     rule_eval = evaluate_rules(scoped_manifest, evidences, config)
@@ -328,15 +435,7 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
             key=lambda diagnostic: diagnostic.sort_key(),
         )
     )
-    baseline_suppressed: tuple[Diagnostic, ...] = ()
-    if config.baseline:
-        baseline_path = Path(config.baseline)
-        if not baseline_path.is_absolute():
-            baseline_path = config.root / baseline_path
-        entries = load_baseline(baseline_path)
-        remaining, suppressed = apply_baseline(combined_diagnostics, entries, _today_from(options))
-        combined_diagnostics = tuple(remaining)
-        baseline_suppressed = tuple(suppressed)
+    combined_diagnostics, baseline_suppressed = _apply_baseline_if_configured(config, options, combined_diagnostics)
     final_rules = RuleEvaluation(diagnostics=combined_diagnostics)
     return VerifyResult(
         config=config,
@@ -346,6 +445,6 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
         rules=final_rules,
         preflight=preflight,
         selected_functions=selected_ids,
-        adapter_spawns=adapter_spawns,
+        adapter_spawns=ctx.adapter_spawns,
         baseline_suppressed=baseline_suppressed,
     )

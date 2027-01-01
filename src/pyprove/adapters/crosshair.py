@@ -56,7 +56,7 @@ def _evidence(obligation: dict[str, Any], status: str, diagnostic: dict[str, Any
     }
 
 
-def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
+def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:  # noqa: PLR0911 - fail-closed adapter stage dispatch
     options = params.get("options", {}) if isinstance(params.get("options"), dict) else {}
     command = options.get("crosshair_command", ["crosshair", "check"])
     if not isinstance(command, list) or not all(isinstance(item, str) for item in command):
@@ -81,7 +81,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
     target = scratch / "harness.py"
     target.write_text(harness, encoding="utf-8")
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: S603 - backend command is explicit project configuration
             [*command, "--analysis_kind=asserts", str(target)],
             cwd=root,
             text=True,
@@ -122,6 +122,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
 
 
 def main() -> int:
+    """Serve pyprove-adapter/1 JSON Lines requests on stdin and stdout."""
     for line in sys.stdin:
         if not line.strip():
             continue

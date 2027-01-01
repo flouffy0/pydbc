@@ -20,13 +20,45 @@ proof binary. The gate itself runs `uv sync --locked`, verifies exact pinned
 ruff 0.17.6 and ty 0.0.110, runs `ruff format --check`, `ruff check --no-fix`,
 `ty check --error-on-warning`, pytest, the benchmark contract test,
 `scripts/run_verification.py`, `uv build` and
-`scripts/check_production_install.py`. The production-install check builds
-the wheel and verifies an isolated offline venv contains only the
-`pyprove` distribution, no backend or solver distribution, and all
-five lazy adapter entry points.
+`scripts/check_production_install.py --dist dist`. The production-install
+check installs the exact built wheel in an isolated offline venv, verifies it
+contains only the `pyprove` distribution and no backend or solver
+distribution, probes all five lazy adapter entry points, checks the installed
+CLI version, and runs a real mock-adapter `pyprove verify` smoke test.
+
+A separate `package` job builds the sdist and wheel once with `uv build`,
+runs `uvx --from twine==7.0.0 twine check dist/*`, installs that exact wheel
+through `scripts/check_production_install.py --dist dist`, and uploads the
+`python-dist` artifact. CI uses a concurrency group with cancellation for
+superseded runs and `require-checksums: true` on `setup-uv`.
 
 Required checks on pull requests to `dev` are the two matrix jobs:
-`hermetic gate (Python 3.12)` and `hermetic gate (Python 3.13)`.
+`hermetic gate (Python 3.12)` and `hermetic gate (Python 3.13)`. The
+`package` job and security jobs below are available to promote in the
+versioned rulesets after rollout.
+
+## Security workflows (`.github/workflows/security.yml`)
+
+Runs on pull requests and pushes for `dev`/`main`, weekly on Monday 04:00
+UTC, branch-protection-rule events and manual dispatch. Every action is pinned
+to a full commit SHA; jobs have explicit least-privilege permissions and
+timeouts:
+
+- `zizmor`: pinned `zizmorcore/zizmor-action` v0.9.2 with zizmor 1.34.0,
+  collection of all workflows/actions/dependabot config, strict collection,
+  online audits and SARIF upload to code scanning.
+- `codeql`: CodeQL Python analysis with `security-events: write`.
+- `dependency-review`: pull-request dependency review failing on high
+  severity vulnerabilities.
+- `scorecard`: OpenSSF Scorecard on schedule, branch-protection-rule, manual
+  dispatch and main pushes; publishes results and uploads SARIF.
+
+Local workflow validation uses the same pinned tooling:
+
+```sh
+uvx --from zizmor==1.34.0 zizmor --persona=regular --format=plain .github/workflows
+actionlint
+```
 
 ## Real backend job (`.github/workflows/real-backends.yml`)
 
@@ -64,20 +96,33 @@ Runs on pull requests targeting `main` for `opened`, `reopened`,
 ## Release workflow (`.github/workflows/release.yml`)
 
 Runs on pushes to `main` after a dedicated `dev -> main` release pull request
-is rebase-merged, plus manual `workflow_dispatch` on `main`. The job uses
-the GitHub environment `pypi` and requests `contents: write` and
-`id-token: write` only for the release job. It:
+is rebase-merged, plus manual `workflow_dispatch` on `main`. It keeps the
+workflow filename `release.yml` required by PyPI Trusted Publishing and
+splits least-privilege jobs:
 
-1. reads `project.version` from `pyproject.toml`;
-2. builds the `pyprove` wheel and sdist with `uv build`;
-3. creates annotated tag `v<version>` if absent, fails if it points to a
-   different commit, and treats an existing matching tag as idempotent;
-4. creates the GitHub Release with the wheel and sdist assets if absent;
-5. publishes to PyPI with `pypa/gh-action-pypi-publish@release/v1` and
-   Trusted Publishing only when that version is not already on PyPI;
-6. resets `dev` to the `main` release commit after the release attempt so
-   both branches stay on the same linear history; this uses the
-   `pyprove-dev-sync` deploy-key bypass on the `dev` ruleset only.
+1. `build` (contents read, no `id-token`, cache disabled, checksum-verified
+   `setup-uv`): reads `project.version`, builds wheel and sdist with
+   `uv build`, runs `twine check`, installs the exact built wheel through
+   `scripts/check_production_install.py --dist dist`, and uploads the
+   `python-dist` artifact.
+2. `github-release` (contents write only): downloads the built artifact,
+   creates annotated tag `v<version>` through the GitHub API if absent, fails
+   if an existing tag points to a different commit, and creates the GitHub
+   Release with both assets idempotently.
+3. `publish-to-pypi` (environment `pypi`, `id-token: write` and
+   `actions: read` only): downloads the exact `python-dist` artifact, checks
+   whether the PyPI version already exists, and publishes with
+   `pypa/gh-action-pypi-publish` (Trusted Publishing; PEP 740 attestations
+   are produced by the action) only when missing.
+4. `sync-dev` (contents read, deploy key secret): resets `dev` to the
+   `main` release commit after a successful build even if publishing failed,
+   using the `pyprove-dev-sync` deploy-key bypass on the `dev` ruleset only.
+5. `verify-release` (contents read): retries against GitHub and PyPI APIs to
+   confirm tag `v<version>`, GitHub Release wheel/sdist assets, PyPI version
+   `<version>`, both published files and empty runtime `requires_dist`.
+
+The GitHub `pypi` environment remains restricted to the `main` branch and
+release tags.
 
 Trusted Publishing prerequisites on PyPI for project `pyprove`:
 
@@ -89,13 +134,24 @@ Trusted Publishing prerequisites on PyPI for project `pyprove`:
 No PyPI token or password secret is stored in the repository. The GitHub
 `pypi` environment is restricted to the `main` branch and release tags.
 
+## Branch policy checks
+
+`.github/workflows/branch-policy.yml` runs on `main` pull requests with
+concurrency, timeouts, checksum-verified `setup-uv` and non-persisted checkout
+credentials. It keeps `source-branch` (only same-repository `dev` heads) and
+`release-metadata` (version greater than latest tag, absent tag, changelog
+heading).
+
 ## Supply-chain hardening
 
-GitHub Actions are pinned to full commit SHAs with version comments.
-`.github/dependabot.yml` monitors `uv` dependencies and GitHub Actions weekly
-against `dev`. Vulnerability alerts, Dependabot security updates, secret
-scanning, secret scanning push protection and private vulnerability reporting
-are enabled on the public repository.
+GitHub Actions are pinned to full commit SHAs with version comments,
+including zizmor via `zizmorcore/zizmor-action` with its exact zizmor version
+input. Every `setup-uv` use requests checksum verification, and release
+builds disable the uv cache explicitly. `.github/dependabot.yml` monitors
+`uv` dependencies and GitHub Actions weekly against `dev` with grouped
+update pull requests. Vulnerability alerts, Dependabot security updates,
+secret scanning, secret scanning push protection and private vulnerability
+reporting are enabled on the public repository.
 
 ## Local verification and limitations
 
@@ -103,9 +159,14 @@ The local equivalents are:
 
 ```sh
 scripts/check-gates.sh
+uv run --frozen python scripts/check_production_install.py --dist dist
+actionlint
+uvx --from zizmor==1.34.0 zizmor --persona=regular --format=plain .github/workflows
 scripts/install-dev-backends.sh --check
 scripts/check-gates.sh --real-backends
 ```
 
 Remote GitHub Actions execution is verified separately in the release
-verification evidence under `artifacts/github/`.
+verification evidence under `artifacts/github/`. CodeQL, Scorecard and
+dependency review run on GitHub; their first-run results and ruleset
+promotion happen on the remote repository after the workflow changes land.

@@ -255,7 +255,7 @@ def test_top_level_help_version_and_subcommands_still_work(tmp_path: Path) -> No
     version_code, version_out, version_err = run_cli("--version")
     assert version_code == 0
     assert version_err == ""
-    assert version_out.strip() == "pyprove 0.1.0"
+    assert version_out.strip() == "pyprove 0.2.0"
     verify_help_code, verify_help_out, _ = run_cli("verify", "--help")
     assert verify_help_code == 0
     assert "detailed" in verify_help_out

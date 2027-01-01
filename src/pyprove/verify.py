@@ -69,6 +69,8 @@ class VerifyResult:
     preflight: PreflightResult | None
     selected_functions: tuple[str, ...]
     adapter_spawns: int = 0
+    cache_hits: int = 0
+    fresh_obligations: int = 0
     baseline_suppressed: tuple[Diagnostic, ...] = ()
 
     @property
@@ -87,14 +89,14 @@ class VerifyResult:
             self, view=view or ("all" if self.gate.total and not self.gate.unsatisfied else "unsatisfied")
         )
 
-    def render(self, fmt: str, *, view: str = "unsatisfied") -> str:
+    def render(self, fmt: str, *, view: str = "unsatisfied", color: bool = False, width: int | None = None) -> str:
         """Render the result in json, sarif or human format."""
         if fmt == "json":
             return render_json(self, view=view)
         if fmt == "sarif":
             return render_sarif(self, view=view)
         if fmt == "human":
-            return render_human(self, view=view)
+            return render_human(self, view=view, color=color, width=width)
         msg = f"unknown output format {fmt!r}"
         raise ConfigError(msg, code="PYPROVE-CONFIG-007")
 
@@ -534,6 +536,17 @@ def _run_candidates(
     return evidences_by_id, total_spawns
 
 
+def _cache_summary(evidences: tuple[Evidence, ...]) -> tuple[int, int]:
+    cache_hits = 0
+    fresh_obligations = 0
+    for evidence in evidences:
+        attempts = evidence.attempts or (evidence,)
+        cache_hits += sum(1 for attempt in attempts if attempt.provenance == "cache")
+        if evidence.provenance == "fresh":
+            fresh_obligations += 1
+    return cache_hits, fresh_obligations
+
+
 def _apply_baseline_if_configured(
     config: Config,
     options: VerifyOptions,
@@ -594,6 +607,7 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
     )
     combined_diagnostics, baseline_suppressed = _apply_baseline_if_configured(config, options, combined_diagnostics)
     final_rules = RuleEvaluation(diagnostics=combined_diagnostics)
+    cache_hits, fresh_obligations = _cache_summary(evidences)
     return VerifyResult(
         config=config,
         manifest=manifest,
@@ -603,5 +617,7 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
         preflight=preflight,
         selected_functions=selected_ids,
         adapter_spawns=total_spawns,
+        cache_hits=cache_hits,
+        fresh_obligations=fresh_obligations,
         baseline_suppressed=baseline_suppressed,
     )

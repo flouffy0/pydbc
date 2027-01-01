@@ -272,7 +272,7 @@ def main() -> int:
         if old.is_file():
             old.unlink()
     env = os.environ.copy()
-    env.update({"PYTHONHASHSEED": "0", "TZ": "UTC", "LC_ALL": "C.UTF-8", "PYPROVE_TODAY": TODAY})
+    env.update({"PYTHONHASHSEED": "0", "TZ": "UTC", "LC_ALL": "C.UTF-8", "PYPROVE_TODAY": TODAY, "COLUMNS": "80"})
     checks: list[str] = []
     with tempfile.TemporaryDirectory(prefix="pyprove-verification-") as raw:
         base = Path(raw)

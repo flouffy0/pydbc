@@ -165,3 +165,35 @@ def test_verify_sarif_output_is_valid_and_clean(tmp_path: Path) -> None:
     assert payload["version"] == "2.1.0"
     assert payload["runs"][0]["results"]
     assert payload["runs"][0]["tool"]["driver"]["name"] == "pyprove"
+
+
+def test_verify_color_modes_and_environment_policy(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SIMPLE, options={"status_map": {"app.double": "failed"}})
+    base = ("verify", str(root), "--fresh", "--all", "--format", "human")
+    code, always_out, _ = run_cli(*base, "--color", "always")
+    assert code == 1
+    assert "\x1b[31m" in always_out
+    code, never_out, _ = run_cli(*base, "--color", "never", env={"FORCE_COLOR": "1"})
+    assert code == 1
+    assert "\x1b" not in never_out
+    code, auto_pipe_out, _ = run_cli(*base)
+    assert code == 1
+    assert "\x1b" not in auto_pipe_out
+    code, forced_out, _ = run_cli(*base, env={"FORCE_COLOR": "1", "NO_COLOR": ""})
+    assert code == 1
+    assert "\x1b[31m" in forced_out
+    code, no_color_out, _ = run_cli(*base, env={"FORCE_COLOR": "1", "NO_COLOR": "1"})
+    assert code == 1
+    assert "\x1b" not in no_color_out
+
+
+def test_verify_human_output_respects_columns_width(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        SIMPLE,
+        options={"status_map": {"app.double": "failed"}},
+    )
+    code, out, _ = run_cli("verify", str(root), "--fresh", "--all", "--format", "human", env={"COLUMNS": "40"})
+    assert code == 1
+    assert "pyprove verify [FAIL]" in out
+    assert max(len(line) for line in out.splitlines()) <= 40

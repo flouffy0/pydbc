@@ -103,6 +103,14 @@ keeps all other variable divisor shapes fail-closed; the fresh 29-case real
 matrix details are in `docs/research/backend-corpus-matrix.md` and
 `docs/v0-6-coverage.md`.
 
+The fresh v0.6 29 cases x 4 backends x 2 runs matrix
+(232 observations through the direct CLI) recorded
+0 mismatches, 0 forbidden `proved`,
+0 invalid witness replays, 0 invalid diagnostic replays and
+0 unstable statuses across runs (1960.43 s total wall time,
+each run <= 900 s); details are in `docs/research/backend-corpus-matrix.md` and
+`docs/v0-6-coverage.md`.
+
 ## Decision
 
 - Ship CrossHair as falsification only.

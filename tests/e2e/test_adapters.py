@@ -69,14 +69,14 @@ VARIABLE_DIVISOR_SOURCE = (
     "    return x // y\n"
 )
 UNGUARDED_VARIABLE_DIVISOR_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x >= 0')\n"
     "@ensures('result >= 0')\n"
     "def half(x: int, y: int) -> int:\n"
     "    return x // y\n"
 )
 GUARDED_VARIABLE_MODULO_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x == -7')\n"
     "@requires('y >= 1')\n"
     "@ensures('result >= 0')\n"
@@ -85,7 +85,7 @@ GUARDED_VARIABLE_MODULO_SOURCE = (
     "    return x % y\n"
 )
 REBOUND_VARIABLE_DIVISOR_SOURCE = (
-    "from pydbc import ensures, requires\n\n"
+    "from pyprove import ensures, requires\n\n"
     "@requires('x == -7')\n"
     "@requires('y > 0')\n"
     "@ensures('result == -7')\n"

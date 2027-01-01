@@ -43,6 +43,12 @@ uv run pytest
 Configure any external adapter that speaks `pyprove-adapter/1` for actual
 proofs (see [Backends](#backends)).
 
+`pyprove verify` checks every contracted target under the configured `paths`
+(or exact `--function` filters). It never generates, updates, deletes or
+rewrites test files. `--fresh` skips cache reads and re-proves while still
+writing fresh cache entries; `--no-cache` disables both cache reads and
+writes.
+
 ## Specification grammar
 
 The v2 surface uses `@pyprove(opts...)` as the only target decorator and
@@ -128,7 +134,10 @@ command = ["path/to/secondary-adapter"]
   candidates with `@pyprove(backends=("a", "b"))` or the single-backend
   shorthand `@pyprove(backend="a")`; using both on one target is rejected,
   and method options override class defaults. Unknown, empty or duplicate
-  backend names fail closed.
+  backend names fail closed. Backend identifiers are named keys; numeric slot
+  tables such as `[tool.pyprove.backends.0]` and implicit 0..9 ordering are
+  rejected, and digits are ordinary named ids only when an adapter descriptor
+  advertises them.
 - **Capability gates**: each candidate's adapter descriptor is checked
   against the obligation's required `v2_features` before `verify` is
   invoked. A missing capability becomes an `unsupported` attempt without
@@ -169,6 +178,161 @@ isolated environment, never a `pyprove` dependency. See
 [docs/backends.md](docs/backends.md) and
 [docs/research/backend-bakeoff.md](docs/research/backend-bakeoff.md).
 
+## Incremental proof and cache reuse
+
+`examples/incremental` contains two Nagini-provable targets. `counting.py`
+combines a finite `for` loop invariant, `let`, `typed` and result clauses:
+
+```python
+from pyprove import ensures, invariant, let, pyprove, requires, result, typed
+
+
+@pyprove
+def sum_first(n: int) -> int:
+    requires(lambda: n >= 0)
+    ensures(lambda: result() >= typed(0, int))
+    ensures(lambda: let(0, int, lambda zero: result() >= zero))
+    total = 0
+    for _ in range(n):
+        invariant(lambda: total >= 0)
+        total += 1
+    return total
+```
+
+`ranges.py` combines a finite `forall`/`implies` quantifier with `old`,
+`result` and `typed`:
+
+```python
+from pyprove import ensures, forall, implies, old, pyprove, requires, result, typed
+
+
+@pyprove
+def increment(x: int) -> int:
+    requires(lambda: x >= 0)
+    requires(lambda: x <= 100)
+    requires(lambda: forall(range(x), lambda i: implies(i >= 0, typed(i + 1, int) > 0)))
+    ensures(lambda: result() > old(x))
+    ensures(lambda: result() == old(x) + typed(1, int))
+    return x + 1
+```
+
+Nagini 1.3.1 is required for this measurement (development setup:
+`scripts/install-dev-backends.sh`; see [docs/backends.md](docs/backends.md)).
+The example uses `pyprove-adapter-nagini` from the local `uv` environment and
+the repository cache directory `.pyprove/cache`. Strings and termination
+variants are outside the Nagini proved subset, so the example has no string
+literals and uses finite `for range(...)` loops where no variant is needed.
+
+Cold run (cache reads skipped, fresh evidence written) and warm run (cache
+reused):
+
+```sh
+time uv run --frozen pyprove verify examples/incremental --fresh --all
+time uv run --frozen pyprove verify examples/incremental --all
+```
+
+Recorded on 2027-01-01 on Linux-7.3.11-arch1-2-x86_64-with-glibc2.44 with Python 3.13.13
+and backend nagini (version nagini-1.3.1,
+viper-silicon), measured with external bash `time`
+(`TIMEFORMAT=%R`): cold 48.43 s, warm
+0.13 s. Wall-clock timings are host-dependent;
+deterministic JSON and human reports contain cache and spawn counters without
+wall-clock values. See `artifacts/verification/incremental-timing.json` and
+`scripts/run_incremental_timing.py` for the recorded artifact and measurement
+script.
+
+Cold output (`provenance: fresh`, `cache: hits=0
+fresh=2 adapter_spawns=2`):
+
+```text
+pyprove verify [PASS]
+gate: require=proved passed=passed total=2 unsatisfied=0
+counts: proved=2 bounded_proved=0 runtime_only=0 trusted=0 uncontracted=0
+        failed=0 unknown=0 unsupported=0 error=0
+cache: hits=0 fresh=2 adapter_spawns=2
+obligations: 2 shown of 2
+obligation: counting.sum_first:contract
+  status: proved
+  item: counting.sum_first
+  provenance: fresh
+  location: counting.py:5:1
+  clauses:
+    requires counting.sum_first:requires:0 at counting.py:6:5: n >= 0
+    ensures counting.sum_first:ensures:0 at counting.py:7:5: result() >=
+      typed(0, int)
+    ensures counting.sum_first:ensures:1 at counting.py:8:5: let(0, int, lambda
+      zero: result() >= zero)
+    invariant[loop=0] counting.sum_first:invariant:0 at counting.py:11:9: total
+      >= 0
+  attempts:
+    [1] backend=nagini status=proved provenance=fresh version=nagini-1.3.1
+      solver=viper-silicon@nagini-1.3.1
+obligation: ranges.increment:contract
+  status: proved
+  item: ranges.increment
+  provenance: fresh
+  location: ranges.py:5:1
+  clauses:
+    requires ranges.increment:requires:0 at ranges.py:6:5: x >= 0
+    requires ranges.increment:requires:1 at ranges.py:7:5: x <= 100
+    requires ranges.increment:requires:2 at ranges.py:8:5: forall(range(x),
+      lambda i: implies(i >= 0, typed(i + 1, int) > 0))
+    ensures ranges.increment:ensures:0 at ranges.py:9:5: result() > old(x)
+    ensures ranges.increment:ensures:1 at ranges.py:10:5: result() == old(x) +
+      typed(1, int)
+  attempts:
+    [1] backend=nagini status=proved provenance=fresh version=nagini-1.3.1
+      solver=viper-silicon@nagini-1.3.1
+rules: ok
+preflight: not run
+```
+
+Warm output (`provenance: cache`, `cache: hits=2
+fresh=0 adapter_spawns=0`):
+
+```text
+pyprove verify [PASS]
+gate: require=proved passed=passed total=2 unsatisfied=0
+counts: proved=2 bounded_proved=0 runtime_only=0 trusted=0 uncontracted=0
+        failed=0 unknown=0 unsupported=0 error=0
+cache: hits=2 fresh=0 adapter_spawns=0
+obligations: 2 shown of 2
+obligation: counting.sum_first:contract
+  status: proved
+  item: counting.sum_first
+  provenance: cache
+  location: counting.py:5:1
+  clauses:
+    requires counting.sum_first:requires:0 at counting.py:6:5: n >= 0
+    ensures counting.sum_first:ensures:0 at counting.py:7:5: result() >=
+      typed(0, int)
+    ensures counting.sum_first:ensures:1 at counting.py:8:5: let(0, int, lambda
+      zero: result() >= zero)
+    invariant[loop=0] counting.sum_first:invariant:0 at counting.py:11:9: total
+      >= 0
+  attempts:
+    [1] backend=nagini status=proved provenance=cache version=nagini-1.3.1
+      solver=viper-silicon@nagini-1.3.1
+obligation: ranges.increment:contract
+  status: proved
+  item: ranges.increment
+  provenance: cache
+  location: ranges.py:5:1
+  clauses:
+    requires ranges.increment:requires:0 at ranges.py:6:5: x >= 0
+    requires ranges.increment:requires:1 at ranges.py:7:5: x <= 100
+    requires ranges.increment:requires:2 at ranges.py:8:5: forall(range(x),
+      lambda i: implies(i >= 0, typed(i + 1, int) > 0))
+    ensures ranges.increment:ensures:0 at ranges.py:9:5: result() > old(x)
+    ensures ranges.increment:ensures:1 at ranges.py:10:5: result() == old(x) +
+      typed(1, int)
+  attempts:
+    [1] backend=nagini status=proved provenance=cache version=nagini-1.3.1
+      solver=viper-silicon@nagini-1.3.1
+rules: ok
+preflight: not run
+```
+
 ## How it works
 
 1. **Extraction**: CPython's AST parses targets and clauses without executing
@@ -206,7 +370,8 @@ isolated environment, never a `pyprove` dependency. See
   built-in/container literals, declared pure/predicate calls, `old`/`result`
   and safe builtins; it fails closed on type domains, heap/struct access,
   methods/classes and loop invariants/variants.
-- It does not replace tests in bulk; retirement requires explicit evidence.
+- It never generates, updates or deletes tests; retirement validation only
+  checks explicit evidence records.
 - It does not treat local cache hits as portable proof certificates.
 - It does not install proof backends automatically.
 
@@ -233,6 +398,7 @@ uv sync --locked
 scripts/check-gates.sh
 uv run pytest
 uv run python scripts/run_verification.py
+uv run --frozen python scripts/run_incremental_timing.py   # optional Nagini timing
 scripts/check-gates.sh --real-backends   # optional pinned development backends
 ```
 

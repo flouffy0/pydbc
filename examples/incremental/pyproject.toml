@@ -1,0 +1,8 @@
+[tool.pyprove]
+backend = "nagini"
+cache_dir = ".pyprove/cache"
+preflight = false
+paths = ["."]
+
+[tool.pyprove.backends.nagini]
+command = ["pyprove-adapter-nagini"]

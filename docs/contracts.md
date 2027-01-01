@@ -118,6 +118,17 @@ each obligation's required features with that list. A missing feature produces
 features can never be upgraded to `proved`. See
 [adapter-protocol.md](adapter-protocol.md) and [backends.md](backends.md).
 
+## Diagnostics and evidence
+
+Diagnostics carry a stable code, message, severity and optional source
+location (`path`, `line`, `column`, `function_id`, `obligation_id`).
+When an adapter omits location fields, the core fills them from the extracted
+obligation record. Diagnostics may also carry optional structured `witness`
+and `details` objects; they are preserved in JSON, validated by the report
+schema, rendered in human output, and never required for `proved`. Older
+payloads without those fields remain valid. Evidence stays fail-closed and
+strict-gate semantics are unchanged.
+
 ## Typed preflight
 
 Before a backend is invoked, `pyprove` generates typed shadow predicate modules

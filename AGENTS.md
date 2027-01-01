@@ -5,7 +5,7 @@
 - Distribution: PyPI `pyprove`; Python import package `pyprove`.
 - Runtime contract surface: `pyprove` v2 `@pyprove` targets with lazy body helpers (`requires`, `ensures`, `invariant`, `variant`, quantifiers, `typed`, `result`, `old`, `let`); zero third-party dependencies.
 - CLI: `uv run pyprove manifest`, `uv run pyprove verify`; tests: `uv run pytest`.
-- Gates: `uv run --frozen ruff check --no-fix .`, `uv run --frozen ruff format --check .`, `uv run --frozen ty check --error-on-warning .`; ruff 0.17.6 and ty 0.0.110 are exact pins checked by `scripts/check-gates.sh`.
+- Gates: `uv run --frozen ruff check --no-fix .`, `uv run --frozen ruff format --check .`, `uv run --frozen ty check --error-on-warning .`; ruff 0.17.8 and ty 1.5.0 are exact pins checked by `scripts/check-gates.sh`.
 - GitHub: public `flouffy0/pyprove`; `dev` integration/default, `main` release-only via PR from `dev`; rulesets in `.github/rulesets/`.
 - Plans live in `~/.opencode/plan/`; current approved plan is the pyprove rename plan.
 - Specification grammar version: `pyprove.contract.v2`; manifest schema `pyprove.manifest.v2`; canonical version `pyprove.canonical.v2`; license `MIT OR Apache-2.0`.

@@ -17,7 +17,7 @@ scripts/check-gates.sh
 
 The workflow has no step that downloads ESBMC, Nagini, Java or any external
 proof binary. The gate itself runs `uv sync --locked`, verifies exact pinned
-ruff 0.17.6 and ty 0.0.110, runs `ruff format --check`, `ruff check --no-fix`,
+ruff 0.17.8 and ty 1.5.0, runs `ruff format --check`, `ruff check --no-fix`,
 `ty check --error-on-warning`, pytest, the benchmark contract test,
 `scripts/run_verification.py`, `uv build` and
 `scripts/check_production_install.py --dist dist`. The production-install

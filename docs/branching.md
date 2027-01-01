@@ -41,7 +41,11 @@ Required checks:
 
 `real-backends` runs only on pull requests targeting `main`, manual
 dispatch and the weekly schedule; it is intentionally not required on
-ordinary `dev` pull requests.
+ordinary `dev` pull requests. CI also runs a `package` job (distribution
+build, twine metadata check, clean-wheel CLI smoke and artifact upload), and
+`.github/workflows/security.yml` adds zizmor, CodeQL, dependency review and
+Scorecard; these jobs can be promoted to required contexts in the versioned
+rulesets after rollout.
 
 ## Maintainers and temporary single-owner approval
 
@@ -79,11 +83,15 @@ Until then, the owner exception is explicit; no bypass actors are configured.
    `release-metadata`, hermetic checks and `real-backends` must pass.
 4. Merge the release pull request with **Rebase and merge**. No squash or
    merge commit is used.
-5. The push to `main` runs `.github/workflows/release.yml`, which builds
-   the wheel and sdist, creates annotated tag `v<version>`, creates the
-   GitHub Release with both artifacts, publishes `pyprove` to PyPI
-   with Trusted Publishing, and then resets `dev` to the `main` release
-   commit so both branches keep linear, aligned histories.
+5. The push to `main` runs `.github/workflows/release.yml`, split into
+   least-privilege `build`, `github-release`, `publish-to-pypi`,
+   `sync-dev` and `verify-release` jobs. `build` builds/checks the wheel
+   and sdist and uploads the exact artifact; `github-release` creates the
+   annotated tag and GitHub Release; `publish-to-pypi` is the only job with
+   `id-token: write` and publishes to PyPI with Trusted Publishing;
+   `sync-dev` resets `dev` to the `main` release commit using the deploy
+   key; `verify-release` confirms tag, release assets, PyPI version/files
+   and empty runtime dependencies.
 6. GitHub's rebase-and-merge rewrites commit SHAs; the final reset step in
    `release.yml` is what restores `dev` to the rebased `main` history. If
    the sync step fails, resynchronize `dev` with `main` before the next

@@ -24,8 +24,8 @@ SCHEMA = "pyprove.incremental-timing.v1"
 TODAY_ENV = "2026-12-31"
 TIMEOUT_SECONDS = 900
 CACHE_LINE = re.compile(r"cache: hits=(\d+) fresh=(\d+) adapter_spawns=(\d+)")
-COLD_ARGS = ["verify", "examples/incremental", "--fresh", "--all"]
-WARM_ARGS = ["verify", "examples/incremental", "--all"]
+COLD_ARGS = ["verify", "examples/incremental", "--fresh", "--all", "--format", "detailed"]
+WARM_ARGS = ["verify", "examples/incremental", "--all", "--format", "detailed"]
 EXPECTED_OBLIGATIONS = 2
 
 
@@ -194,8 +194,8 @@ def main() -> int:
         },
         "timing_method": "bash builtin time (TIMEFORMAT=%R; external wall-clock seconds)",
         "commands": {
-            "cold": "uv run --frozen pyprove verify examples/incremental --fresh --all",
-            "warm": "uv run --frozen pyprove verify examples/incremental --all",
+            "cold": "uv run --frozen pyprove verify examples/incremental --fresh --all --format detailed",
+            "warm": "uv run --frozen pyprove verify examples/incremental --all --format detailed",
         },
         "runs": {
             "cold": {

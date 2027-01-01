@@ -72,14 +72,25 @@ preflight failure.
 
 ## Human verification reports
 
-Human output is an explanatory, width-aware ASCII report (40, 80 or 120
-columns). It starts with a `PASS` or `FAIL` header, gate summary, status
-counts and deterministic counters (`cache: hits=... fresh=... adapter_spawns=...`).
-Each selected obligation is rendered as one block with status, item path,
-provenance, source location, canonical clause text from the manifest,
-diagnostics, per-candidate attempts, conflict summary when candidates
-disagree, and actionable hints derived from the status and diagnostic codes.
-Rule, preflight and extraction diagnostics are rendered separately.
+Default `human` output is a pytest-like, width-aware ASCII session report
+(40, 80 or 120 columns). It starts with a `proof session starts` banner and
+`collected N obligations`, prints per-file progress symbols with cumulative
+percentages (`.` proved, `F` failed, `E` error, `s` unsupported, `?`
+unknown, `b` bounded_proved, `r` runtime_only, `t` trusted, `u`
+uncontracted), and shows deterministic `cache: hits=... fresh=...
+adapter_spawns=...` counters without wall-clock time. Non-proved obligations
+appear in `FAILURES` blocks with status, item path, provenance, source
+location, canonical clause text from the manifest, diagnostics/witness/details,
+per-candidate attempts, conflict summary and actionable hints derived from the
+status and diagnostic codes. Rule, preflight and extraction diagnostics have
+their own sections, followed by `short proof summary info` and a final status
+count line.
+
+`--format detailed` provides the previous explanatory report with a
+`PASS`/`FAIL` header, gate summary, status counts, cache/spawn summary and
+per-obligation blocks including all proved rows with `--all`. Both human
+formats use the same width, ASCII and color policies; defaulted `pyprove`
+invocations use the complete view.
 
 Adapter diagnostics are enriched with the obligation record location
 (`path`, `line`, `column`, `function_id`, `obligation_id`) when the

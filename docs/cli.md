@@ -1,11 +1,49 @@
 # Command-line interface
 
 ```text
+pyprove [PATH] [VERIFY OPTIONS]
 pyprove manifest [PATH] [--format json|human] [--output FILE] [--config FILE]
 pyprove verify [PATH] [OPTIONS]
 pyprove diff [PATH] --base MANIFEST [--approvals FILE] [--format json|human] [--output FILE]
 pyprove retirement validate FILE [--format json|human] [--output FILE]
 ```
+
+## Default command and formats
+
+Running `pyprove` with no subcommand is equivalent to `pyprove verify . --all`:
+it verifies every contracted target under the configured paths with the
+complete obligation view. `pyprove [PATH]` and verify options without a
+subcommand (for example `pyprove examples/demo --fresh`) use the same
+default. Explicit `manifest`, `verify`, `diff` and `retirement`
+subcommands, top-level `--help`/`--version`, and exit codes remain
+unchanged (`0` pass, `1` failed or zero obligations, `2` usage/config/
+extraction/preflight).
+
+`--format human` (default) is a pytest-like session report:
+
+- header `proof session starts`, platform/Python/pyprove line, `collected N
+  obligations`;
+- deterministic per-file progress lines with one symbol per obligation and a
+  cumulative percentage: `.` proved, `F` failed, `E` error, `s`
+  unsupported, `?` unknown, `b` bounded_proved, `r` runtime_only, `t`
+  trusted, `u` uncontracted;
+- `cache: hits=... fresh=... adapter_spawns=...` line;
+- `FAILURES` blocks for non-proved obligations with status, item path,
+  provenance, source location, canonical clauses, diagnostics/witness/details,
+  attempts, conflict summary and actionable hints;
+- `RULES`, `PREFLIGHT` and `EXTRACTION` sections when diagnostics exist;
+- `short proof summary info` lines and a final nonzero status count line.
+
+The pytest-like human view always lists all selected obligations and never
+contains wall-clock durations. It honors 40/80/120-column width wrapping and
+the `--color auto|always|never` policy (8 basic ANSI colors; symbols and words
+remain readable without color). `--format detailed` renders the previous
+detailed human report with the `PASS`/`FAIL` header, gate/cache summary and
+per-obligation blocks; `--format json` and `--format sarif` remain
+deterministic, timestamp-free and color-free. `--all` controls proved rows
+for `detailed`, `json` and `sarif`; defaulted `pyprove [...]` invocations
+use the complete view, while explicit `pyprove verify` keeps the
+`unsatisfied` default for those formats.
 
 ## verify options
 
@@ -21,8 +59,8 @@ pyprove retirement validate FILE [--format json|human] [--output FILE]
 - `--timeout-ms MS`: adapter timeout.
 - `--option KEY=VALUE`: adapter option; repeatable; values parse as JSON scalars otherwise stay strings.
 - `--require proved`: explicit strict gate (the only accepted value).
-- `--all`: include `proved` obligations in the output.
-- `--format human|json|sarif`: output format (default `human`).
+- `--all`: include `proved` obligations in detailed/JSON/SARIF output (pytest-like human always shows all obligations).
+- `--format human|detailed|json|sarif`: output format (default `human` pytest-like; `detailed` is the previous detailed human report).
 - `--color auto|always|never`: human output color policy (default `auto`, TTY-gated, honoring `NO_COLOR` and `FORCE_COLOR`; `NO_COLOR` wins). JSON and SARIF are always color-free.
 - `--diagnostics summary|full`: accepted for CLI compatibility; diagnostics are preserved in JSON and SARIF.
 - `--output FILE`: write the result to a file and leave stdout empty.
@@ -32,7 +70,10 @@ pyprove retirement validate FILE [--format json|human] [--output FILE]
 
 stdout carries only the selected result format; progress, warnings and errors go
 to stderr. JSON is deterministic, sorted, timestamp-free and contains no ANSI
-escapes. Human output uses the default `unsatisfied` view.
+escapes. Default `human` output always shows the full pytest-like session;
+`detailed`, `json` and `sarif` use the `unsatisfied` view for explicit `verify`
+unless `--all` is passed, while defaulted `pyprove [...]` uses the complete
+view.
 
 ## Verify scope, cache and tests
 

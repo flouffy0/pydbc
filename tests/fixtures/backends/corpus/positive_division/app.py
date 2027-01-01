@@ -1,8 +1,9 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("x >= 0")
-@ensures("result >= 0")
-@ensures("result <= x")
+@pyprove
 def half(x: int) -> int:
+    requires(lambda: x >= 0)
+    ensures(lambda: result() >= 0)
+    ensures(lambda: result() <= x)
     return x // 2

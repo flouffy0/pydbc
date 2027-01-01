@@ -10,9 +10,35 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from pyprove.adapters._harness import HarnessError, build_harness
+from pyprove.adapters._harness import HarnessError, build_harness, missing_features
 
 PROTOCOL = "pyprove-adapter/1"
+
+SUPPORTED_FEATURES = frozenset(
+    {
+        "requires",
+        "ensures",
+        "result",
+        "old",
+        "typed_literals",
+        "let",
+        "connectives",
+        "pure",
+        "predicate",
+    }
+)
+CONTRACT_FEATURES = [
+    "connectives",
+    "ensures",
+    "iff",
+    "implies",
+    "let",
+    "old",
+    "requires",
+    "result",
+    "typed",
+    "typed_literals",
+]
 
 
 def _describe() -> dict[str, Any]:
@@ -27,14 +53,15 @@ def _describe() -> dict[str, Any]:
             }
         ],
         "capabilities": {
-            "contract_features": ["requires", "ensures"],
+            "contract_features": CONTRACT_FEATURES,
             "item_kinds": ["function"],
             "proof_strength": {"contract": "none"},
             "reports_assumptions": False,
             "reports_trusted_items": False,
             "modular_callee_contracts": False,
-            "translation_id": "crosshair-assert.v1",
+            "translation_id": "crosshair-assert.v2",
             "supports_fresh": True,
+            "v2_features": sorted(SUPPORTED_FEATURES),
             "no_cheating_mode": {"available": False},
         },
     }
@@ -52,7 +79,7 @@ def _evidence(obligation: dict[str, Any], status: str, diagnostic: dict[str, Any
         "assumptions": [],
         "trusted_items": [],
         "diagnostics": [] if diagnostic is None else [diagnostic],
-        "translation_id": "crosshair-assert.v1",
+        "translation_id": "crosshair-assert.v2",
     }
 
 
@@ -67,6 +94,16 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
     command = [item.replace("{python}", sys.executable).replace("{root}", str(root)) for item in command]
     timeout_ms = params.get("timeout_ms", 60_000)
     timeout_seconds = float(timeout_ms) / 1000.0 if isinstance(timeout_ms, (int, float)) else 60.0
+    missing = missing_features(obligation, SUPPORTED_FEATURES)
+    if missing:
+        return _evidence(
+            obligation,
+            "unsupported",
+            diagnostic={
+                "code": "CROSSHAIR-CAPABILITY",
+                "message": "unsupported v2 feature(s): " + ", ".join(missing),
+            },
+        )
     try:
         harness, info = build_harness(obligation, root, mode="crosshair")
     except HarnessError as exc:

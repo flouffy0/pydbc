@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from pyprove.cache import CacheStore
 from pyprove.config import Config, load_config
 from pyprove.diagnostics import Diagnostic
+from pyprove.digest import canonical_json
 from pyprove.errors import ConfigError, ExtractionError, PreflightError, ProtocolError, PyproveError
 from pyprove.extract import extract_project
 from pyprove.key import adapter_fingerprint, build_cache_key
@@ -130,8 +131,14 @@ def _error_evidence(
     )
 
 
-def _unsupported_evidence(
-    record: FunctionRecord, descriptor: AdapterDescriptor, backend_id: str, options: dict[str, Any]
+def _unsupported_evidence(  # noqa: PLR0913 - evidence context
+    record: FunctionRecord,
+    descriptor: AdapterDescriptor,
+    backend_id: str,
+    options: dict[str, Any],
+    *,
+    code: str = "PYPROVE-UNSUPPORTED",
+    reason: str | None = None,
 ) -> Evidence:
     backend = descriptor.backend(backend_id)
     return Evidence(
@@ -149,8 +156,8 @@ def _unsupported_evidence(
         status=Status.UNSUPPORTED,
         diagnostics=(
             Diagnostic(
-                code="PYPROVE-UNSUPPORTED",
-                message=record.unsupported_reason or "outside the v0 supported subset",
+                code=code,
+                message=reason or record.unsupported_reason or "outside the v2 supported subset",
                 path=record.path,
                 line=record.line,
                 column=record.column,
@@ -205,6 +212,8 @@ def _scope_manifest(manifest: Manifest, selected_records: tuple[FunctionRecord, 
         closure_digest=manifest.closure_digest,
         declarations_digest=manifest.declarations_digest,
         static_closed=manifest.static_closed,
+        classes=manifest.classes,
+        contract_version=manifest.contract_version,
     )
 
 
@@ -233,11 +242,22 @@ class _AdapterContext:
     adapter_spawns: int = 0
 
 
-def _adapter_context(config: Config, options: VerifyOptions) -> _AdapterContext:
-    backend_config = config.backend_config(options.backend)
-    backend_id = backend_config.id
+def _adapter_context(config: Config, options: VerifyOptions, record: FunctionRecord | None = None) -> _AdapterContext:
+    target = record.target if record is not None else None
+    backend_id = (
+        target.backend
+        if target is not None and target.backend is not None
+        else config.backend_config(options.backend).id
+    )
+    backend_config = config.backend_config(backend_id)
     effective_options = config.effective_options(backend_id, options.options)
-    timeout_ms = config.effective_timeout(backend_id, options.timeout_ms)
+    if target is not None:
+        effective_options.update(target.options_dict())
+    timeout_ms = (
+        target.timeout_ms
+        if target is not None and target.timeout_ms is not None
+        else config.effective_timeout(backend_id, options.timeout_ms)
+    )
     return _AdapterContext(
         config=config,
         options=options,
@@ -357,12 +377,29 @@ def _verify_selected(
     selected_records: tuple[FunctionRecord, ...],
 ) -> dict[str, Evidence]:
     evidences: dict[str, Evidence] = {}
+    supported: list[FunctionRecord] = []
+    declared = descriptor.capability("v2_features")
+    declared_features = set(declared) if isinstance(declared, list) else set()
     for record in selected_records:
-        if record.has_contracts and not record.supported:
+        if not record.has_contracts:
+            continue
+        if not record.supported:
             evidences[record.obligation_id] = _unsupported_evidence(
                 record, descriptor, ctx.backend_id, ctx.effective_options
             )
-    supported = [record for record in selected_records if record.has_contracts and record.supported]
+            continue
+        missing = sorted(record.required_features - declared_features)
+        if missing:
+            evidences[record.obligation_id] = _unsupported_evidence(
+                record,
+                descriptor,
+                ctx.backend_id,
+                ctx.effective_options,
+                code="PYPROVE-UNSUPPORTED-CAPABILITY",
+                reason=(f"backend {ctx.backend_id!r} does not declare v2 feature(s): " + ", ".join(missing)),
+            )
+            continue
+        supported.append(record)
     ty_version = preflight.version if preflight is not None else "disabled"
     hits, keys, misses = _collect_cache_hits(ctx, manifest, descriptor, supported, ty_version)
     evidences.update(hits)
@@ -413,18 +450,39 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
     selected_records = _select_functions(manifest, options.functions)
     selected_ids = tuple(record.item_path for record in selected_records)
     scoped_manifest = _scope_manifest(manifest, selected_records)
+    contracted = [record for record in selected_records if record.has_contracts]
+    preflight_needed = any(
+        (
+            record.target.preflight
+            if record.target is not None and record.target.preflight is not None
+            else config.preflight
+        )
+        for record in contracted
+    )
+    if contracted and preflight_needed != config.preflight:
+        config = replace(config, preflight=preflight_needed)
     preflight = _run_preflight_if_enabled(scoped_manifest, config)
-    ctx = _adapter_context(config, options)
-    descriptor, descriptor_error = _resolve_descriptor(ctx)
-    if descriptor_error is not None or descriptor is None:
-        message = descriptor_error or "adapter describe failed"
-        evidences_by_id = {
-            record.obligation_id: _error_evidence(record, message, descriptor, ctx.backend_id)
-            for record in selected_records
-            if record.has_contracts
-        }
-    else:
-        evidences_by_id = _verify_selected(ctx, manifest, descriptor, preflight, selected_records)
+    groups: dict[tuple[str, int, str], tuple[_AdapterContext, list[FunctionRecord]]] = {}
+    default_context = _adapter_context(config, options)
+    for record in contracted:
+        ctx = _adapter_context(config, options, record)
+        key = (ctx.backend_id, ctx.timeout_ms, canonical_json(ctx.effective_options))
+        if key not in groups:
+            groups[key] = (ctx, [])
+        groups[key][1].append(record)
+    if not groups:
+        groups[("default", default_context.timeout_ms, "{}")] = (default_context, [])
+    evidences_by_id: dict[str, Evidence] = {}
+    total_spawns = 0
+    for ctx, records in groups.values():
+        descriptor, descriptor_error = _resolve_descriptor(ctx)
+        if descriptor_error is not None or descriptor is None:
+            message = descriptor_error or "adapter describe failed"
+            for record in records:
+                evidences_by_id[record.obligation_id] = _error_evidence(record, message, descriptor, ctx.backend_id)
+        else:
+            evidences_by_id.update(_verify_selected(ctx, manifest, descriptor, preflight, tuple(records)))
+        total_spawns += ctx.adapter_spawns
     evidences = tuple(sorted(evidences_by_id.values(), key=lambda evidence: evidence.obligation_id))
     gate = evaluate_gate(evidences, require=options.require)
     rule_eval = evaluate_rules(scoped_manifest, evidences, config)
@@ -445,6 +503,6 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
         rules=final_rules,
         preflight=preflight,
         selected_functions=selected_ids,
-        adapter_spawns=ctx.adapter_spawns,
+        adapter_spawns=total_spawns,
         baseline_suppressed=baseline_suppressed,
     )

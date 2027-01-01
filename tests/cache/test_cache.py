@@ -18,15 +18,7 @@ from pyprove.verify import VerifyOptions, run_verify
 if TYPE_CHECKING:
     from pathlib import Path
 
-TWO = (
-    "from pyprove import requires\n\n"
-    "@requires('x >= 0')\n"
-    "def double(x: int) -> int:\n"
-    "    return 2 * x\n\n"
-    "@requires('x >= 0')\n"
-    "def square(x: int) -> int:\n"
-    "    return x * x\n"
-)
+TWO = "from pyprove import pyprove, requires\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    return 2 * x\n\n@pyprove\ndef square(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x * x\n"
 
 
 def _evidence(status: Status = Status.PROVED) -> Evidence:
@@ -125,7 +117,9 @@ def test_conservative_key_body_edit_invalidates_all(tmp_path: Path) -> None:
 def test_modular_key_contract_change_invalidates_other_contracts(tmp_path: Path) -> None:
     root = write_project(tmp_path, TWO)
     before = _keys(root, modular=True)
-    source = (root / "app.py").read_text(encoding="utf-8").replace("@requires('x >= 0')", "@requires('x > 0')", 1)
+    source = (
+        (root / "app.py").read_text(encoding="utf-8").replace("requires(lambda: x >= 0)", "requires(lambda: x > 0)", 1)
+    )
     (root / "app.py").write_text(source, encoding="utf-8")
     after = _keys(root, modular=True)
     assert before["app.double:contract"] != after["app.double:contract"]
@@ -217,14 +211,14 @@ def test_verify_options_change_invalidates_cache(tmp_path: Path) -> None:
 
 def test_verify_unsupported_extracted_function_is_reported_without_claiming_proved(tmp_path: Path) -> None:
     source = (
-        "from pyprove import requires\n\n"
-        "@requires('x >= 0')\n"
-        "def loop(x: int) -> int:\n"
-        "    total = 0\n"
-        "    while x > 0:\n"
-        "        total += x\n"
-        "        x -= 1\n"
-        "    return total\n"
+        "from pyprove import pyprove, requires\n\n"
+        "def marker(func):\n"
+        "    return func\n\n"
+        "@pyprove\n"
+        "@marker\n"
+        "def probe(x: int) -> int:\n"
+        "    requires(lambda: x >= 0)\n"
+        "    return x\n"
     )
     root = write_project(tmp_path, source)
     result = run_verify(VerifyOptions(root=root, fresh=True, all=True))

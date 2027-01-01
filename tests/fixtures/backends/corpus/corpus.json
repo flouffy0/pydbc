@@ -575,6 +575,194 @@
           "unsupported"
         ]
       }
+    },
+    {
+      "id": "v2_typed_result",
+      "family": "v2_typed",
+      "function": "typed_identity",
+      "kind": "positive",
+      "path": "v2_typed_result/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unknown"
+        ],
+        "esbmc": [
+          "bounded_proved"
+        ],
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "v2_forall_implies",
+      "family": "v2_quantifiers",
+      "function": "forall_ok",
+      "kind": "positive",
+      "path": "v2_forall_implies/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "v2_loop_invariant",
+      "family": "v2_loops",
+      "function": "count_loop",
+      "kind": "positive",
+      "path": "v2_loop_invariant/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "v2_class_method",
+      "family": "v2_classes",
+      "function": "Counter.add",
+      "kind": "positive",
+      "path": "v2_class_method/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
+    },
+    {
+      "id": "v2_struct_return",
+      "family": "v2_structs",
+      "function": "make_summary",
+      "kind": "positive",
+      "path": "v2_struct_return/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
+    },
+    {
+      "id": "v2_negative_bad",
+      "family": "v2_negative",
+      "function": "bad_v2",
+      "kind": "negative",
+      "path": "v2_negative_bad/app.py",
+      "witnesses": [
+        {
+          "x": 0
+        }
+      ],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
+    },
+    {
+      "id": "v2_while_variant",
+      "family": "v2_variants",
+      "function": "count_while",
+      "kind": "positive",
+      "path": "v2_while_variant/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
+    },
+    {
+      "id": "v2_recursive_variant",
+      "family": "v2_variants",
+      "function": "factorial",
+      "kind": "positive",
+      "path": "v2_recursive_variant/app.py",
+      "witnesses": [],
+      "forbid_proved": [],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
     }
   ]
 }

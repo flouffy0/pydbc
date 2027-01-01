@@ -82,7 +82,7 @@ by `uv build`, or by production installs.
 
 ## Backend validation corpus
 
-`tests/fixtures/backends/corpus/` contains a deterministic 25-case corpus
+`tests/fixtures/backends/corpus/` contains a deterministic 37-case v2 corpus
 described by `corpus.json` (`pyprove.backend-corpus.v1`). Cases cover
 multi-return branches, multiple clauses, `old(...)`, integer division and
 modulo (including negative dividends and negative divisors), three-argument
@@ -90,7 +90,10 @@ modulo (including negative dividends and negative divisors), three-argument
 `min`, `max`), false postconditions for arithmetic, builtins and float
 contracts, a loop and an import.
 Each case records its kind, backend-specific `forbid_proved` constraints,
-optional expected statuses and CPython witness inputs for negative cases.
+expected statuses and CPython witness inputs for negative cases. Eight v2 cases
+cover typed literals/results, quantifiers/connectives, finite loop invariants,
+loop and recursion variants, class invariants/methods, struct returns and a v2
+negative case; unavailable backend features are expected to be `unsupported`.
 
 The runner `scripts/run_backend_corpus.py` copies every fixture into an
 isolated temporary project and verifies it through the `pyprove verify`
@@ -108,9 +111,10 @@ command directly. Classification is invariant-based:
 - manifest witnesses for negative cases are always replayed in CPython and
   must satisfy the precondition and violate at least one postcondition.
 
-The pinned real matrix now covers 25 cases x 4 backends x 2 runs = 200
-observations; see `docs/v0-3-coverage.md` (ADR-010) and
-`docs/v0-4-coverage.md` (ADR-012) for the evidence-gated scope decisions.
+The pinned real matrix now covers 37 cases x 4 backends x 2 runs = 296
+observations; see `docs/v0-3-coverage.md` (ADR-010),
+`docs/v0-4-coverage.md` (ADR-012), `docs/v0-6-coverage.md` (ADR-015) and
+`docs/v2-coverage.md` for the evidence-gated scope decisions.
 
 Run the hermetic stub pipeline without any real backend installed:
 
@@ -139,18 +143,25 @@ are never part of production installs or the default hermetic test suite.
 
 Reference adapters are lazy entry-point modules under `src/pyprove/adapters/`
 (thin entry shims remain under `adapters/`); they speak
-`pyprove-adapter/1`, translate pyprove string contracts into a temporary harness
+`pyprove-adapter/1`, advertise `v2_features` and translate v2 lazy-clause
+obligations into a temporary harness
 in the core-provided `run_dir` and invoke the external tool. The shared
 translation helper is `src/pyprove/adapters/_harness.py`:
 
 - CrossHair: translates requirements to leading `assert` statements and
   postconditions to `assert` before each return, then runs
   `crosshair check --analysis_kind=asserts <harness>`. A clean exit maps to
-  `unknown`, never `proved`.
+  `unknown`, never `proved`. The v2 capability gate accepts base scalar
+  clauses (`requires`, `ensures`, `result`, `old(EXPR)`, `typed_literals`,
+  `let`, `implies`/`iff`) and returns `unsupported` for quantifiers, loops,
+  variants, methods/classes, structs, field access and pure calls.
 - ESBMC: translates to `__ESBMC_requires`/`__ESBMC_ensures` at the top of
   the function, adds `--ir --ir-ieee` (unbounded integer/real over-approximation)
   and `--unwind N`, and reports `bounded_proved` with explicit bounds, never
-  `proved`. Use `esbmc_ir = false` for 64-bit bitvector semantics.
+  `proved`. Use `esbmc_ir = false` for 64-bit bitvector semantics. The v2
+  capability gate accepts base scalar clauses and parameter `old(param)` only;
+  quantifiers, loops, variants, methods/classes, structs, field access, pure
+  calls and non-parameter `old(EXPR)` return `unsupported`.
 - Touchstone: emits `@require("...")`/`@ensure("...")` and runs
   `touchstone verify <harness> --func NAME --json --timeout MS`. It reports
   `proved` only for loop-free, non-recursive, closed integer/boolean/float
@@ -159,7 +170,10 @@ translation helper is `src/pyprove/adapters/_harness.py`:
   IEEE-754 floats are enabled for this fragment; float proofs declare
   `floats: ieee754`. Strings remain `unsupported` (`TOUCHSTONE-STRING`)
   because Tool models strings only on U+0000..U+2FFFF, and imports leave the
-  environment scope incomplete and return `unknown`.
+  environment scope incomplete and return `unknown`. The v2 capability gate
+  accepts base scalar clauses and parameter `old(param)`; quantifiers, loops,
+  variants, methods/classes, structs, field access, pure calls and
+  non-parameter `old(EXPR)` return `unsupported`.
 - Nagini: emits `Requires`/`Ensures`/`Result`/`Old` and runs
   `nagini --verifier silicon <harness>`. `old(...)` maps to `Old(...)`.
   Per ADR-012, the harness lowers `min`/`max` with two or more statically
@@ -168,7 +182,7 @@ translation helper is `src/pyprove/adapters/_harness.py`:
   `a + k * ((-a) // k)` (including simple-name augmented assignments) in
   bodies and contracts. Positive integer literal divisors remain accepted.
   Per ADR-015, a variable `//`/`%` divisor is also accepted when it is an
-  `int`-annotated parameter, a single `@requires` comparison proves it
+  `int`-annotated parameter, a single `requires(...)` comparison proves it
   strictly positive (`y > 0`, `y >= 1`, reversed forms, or an integer
   constant `y > c` with `c >= 0` / `y >= c` with `c >= 1`), and the
   parameter is never rebound in the function body; the divisor expression is
@@ -179,13 +193,18 @@ translation helper is `src/pyprove/adapters/_harness.py`:
   remain explicit `unsupported` diagnostics before tool invocation, because
   of known Python-semantics gaps (negative-divisor issue 327) and
   solver/translation limits; imports or non-structural termination return
-  `unknown`.
+  `unknown`. For v2, Nagini accepts quantifiers (finite and type-domain),
+  `implies`/`iff`, `let`, `typed` ascriptions, and finite `for` loops with
+  `Invariant`. Termination variants, recursive variants, methods/classes,
+  class invariants, field access, struct returns and pure-contract calls are
+  gated as `unsupported` instead of being lowered to unsupported Nagini
+  constructs.
 
-The fresh v0.6 real matrix covers 29 cases, including
-`positive_variable_divisor_floor` and `positive_variable_divisor_modulo`,
-with 232 observations, 0 mismatches, 0 forbidden `proved`, 0 invalid witness replays,
-0 invalid diagnostic replays and 0 unstable statuses across two runs per backend
-(see `docs/research/backend-corpus-matrix.md` and `docs/v0-6-coverage.md`).
+The fresh v0.6 29-case matrix recorded 232 observations with 0 mismatches,
+0 forbidden `proved`, 0 replay failures and 0 unstable statuses across two runs
+per backend (see `docs/v0-6-coverage.md`). The current 37-case matrix extends
+those cases with v2 grammar probes; see `docs/research/backend-corpus-matrix-v2.md`
+and `docs/v2-coverage.md` for the measured results.
 
 A backend can be added without touching the core. Implement `describe` and
 `verify` over JSON Lines, pass `tests/conformance/`, and declare honest

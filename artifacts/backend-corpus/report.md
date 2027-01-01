@@ -1,7 +1,7 @@
 # Backend corpus report
 
 - Mode: real
-- Corpus: pyprove.backend-corpus.v1 (29 cases)
+- Corpus: pyprove.backend-corpus.v1 (37 cases)
 - Backends: crosshair, esbmc, touchstone, nagini
 - Runs per case: 2
 - Environment: PYTHONHASHSEED=0, TZ=UTC, LC_ALL=C.UTF-8, Python 3.13.13
@@ -40,13 +40,21 @@
 | negative_min_max_arity3 | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
 | out_of_subset_loop | out_of_subset | unsupported (ok) | unsupported (ok) | unsupported (ok) | unsupported (ok) |
 | out_of_subset_import | out_of_subset | unsupported (ok) | unsupported (ok) | unsupported (ok) | unsupported (ok) |
+| v2_typed_result | positive | unknown (ok) | bounded_proved (ok) | proved (ok) | proved (ok) |
+| v2_forall_implies | positive | unsupported (ok) | unsupported (ok) | unsupported (ok) | proved (ok) |
+| v2_loop_invariant | positive | unsupported (ok) | unsupported (ok) | unsupported (ok) | proved (ok) |
+| v2_class_method | positive | unsupported (ok) | unsupported (ok) | unsupported (ok) | unsupported (ok) |
+| v2_struct_return | positive | unsupported (ok) | unsupported (ok) | unsupported (ok) | unsupported (ok) |
+| v2_negative_bad | negative | failed (ok) | failed (ok) | failed (ok) | failed (ok) |
+| v2_while_variant | positive | unsupported (ok) | unsupported (ok) | unsupported (ok) | unsupported (ok) |
+| v2_recursive_variant | positive | unsupported (ok) | unsupported (ok) | unsupported (ok) | unsupported (ok) |
 
 ## Invariants
 
-- Observations: 232 (29 cases x 4 backends x 2 runs)
+- Observations: 296 (37 cases x 4 backends x 2 runs)
 - Status mismatches: 0
 - Forbidden proved results: 0
-- Witnesses checked in CPython: 9
+- Witnesses checked in CPython: 10
 - Invalid witness replays: 0
 - Invalid diagnostic counterexample replays: 0
 - Unstable statuses across runs: 0
@@ -55,7 +63,7 @@
 
 ## Observed timings
 
-- Run wall time: 551.02s, 578.24s
-- Total wall time: 1129.26s
+- Run wall time: 574.55s, 677.40s
+- Total wall time: 1251.95s
 - Within per-run wall threshold: True
 - Per-observation timings are host-dependent and stored in timings.json.

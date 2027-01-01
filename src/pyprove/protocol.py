@@ -28,6 +28,7 @@ _REQUIRED_CAPS = (
     "modular_callee_contracts",
     "translation_id",
     "supports_fresh",
+    "v2_features",
 )
 
 
@@ -124,6 +125,7 @@ def _validate_capabilities(raw: dict[str, Any]) -> dict[str, Any]:
             raise ProtocolError(msg)
     _validate_string_list(capabilities, "contract_features", "capabilities.contract_features must be a list of strings")
     _validate_string_list(capabilities, "item_kinds", "capabilities.item_kinds must be a list of strings")
+    _validate_string_list(capabilities, "v2_features", "capabilities.v2_features must be a list of strings")
     strength = capabilities["proof_strength"]
     if not isinstance(strength, dict) or strength.get("contract") not in _STRENGTHS:
         msg = "capabilities.proof_strength.contract is invalid"

@@ -1,7 +1,8 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("x == 7")
-@ensures("result == -3")
+@pyprove
 def half_negative_divisor_bad(x: int) -> int:
+    requires(lambda: x == 7)
+    ensures(lambda: result() == -3)
     return x // -2

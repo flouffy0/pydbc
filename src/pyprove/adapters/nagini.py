@@ -10,9 +10,45 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from pyprove.adapters._harness import HarnessError, build_harness
+from pyprove.adapters._harness import HarnessError, StructuralInfo, build_harness, missing_features
 
 PROTOCOL = "pyprove-adapter/1"
+
+SUPPORTED_FEATURES = frozenset(
+    {
+        "requires",
+        "ensures",
+        "result",
+        "old",
+        "typed_literals",
+        "let",
+        "connectives",
+        "pure",
+        "predicate",
+        "quantifiers",
+        "type_domain_quantifiers",
+        "loops",
+        "loop_invariants",
+        "invariant",
+    }
+)
+CONTRACT_FEATURES = [
+    "connectives",
+    "ensures",
+    "exists",
+    "forall",
+    "iff",
+    "implies",
+    "invariants",
+    "let",
+    "loops",
+    "old",
+    "quantifiers",
+    "requires",
+    "result",
+    "typed",
+    "typed_literals",
+]
 
 
 def _describe() -> dict[str, Any]:
@@ -27,14 +63,15 @@ def _describe() -> dict[str, Any]:
             }
         ],
         "capabilities": {
-            "contract_features": ["requires", "ensures"],
+            "contract_features": CONTRACT_FEATURES,
             "item_kinds": ["function"],
             "proof_strength": {"contract": "unbounded"},
             "reports_assumptions": True,
             "reports_trusted_items": True,
             "modular_callee_contracts": False,
-            "translation_id": "nagini-harness.v1",
+            "translation_id": "nagini-harness.v2",
             "supports_fresh": True,
+            "v2_features": sorted(SUPPORTED_FEATURES),
             "no_cheating_mode": {"available": False},
         },
     }
@@ -58,18 +95,19 @@ def _evidence(
         "assumptions": [],
         "trusted_items": [],
         "diagnostics": [] if diagnostic is None else [diagnostic],
-        "translation_id": "nagini-harness.v1",
+        "translation_id": "nagini-harness.v2",
     }
 
 
-def _scope() -> dict[str, str]:
+def _scope(info: StructuralInfo) -> dict[str, str]:
+    modeled = info.has_methods or info.has_classes or "field_access" in info.features
     return {
         "termination": "proved",
         "exceptions": "none",
         "integers": "exact",
         "floats": "none",
-        "aliasing": "none",
-        "mutation": "none",
+        "aliasing": "modeled" if modeled else "none",
+        "mutation": "modeled" if modeled else "none",
         "environment": "closed",
         "python_version": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
         "platform": sys.platform,
@@ -92,6 +130,16 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
         return _evidence(
             obligation, "error", diagnostic={"code": "NAGINI-CONFIG", "message": "verifier must be silicon or carbon"}
         )
+    missing = missing_features(obligation, SUPPORTED_FEATURES)
+    if missing:
+        return _evidence(
+            obligation,
+            "unsupported",
+            diagnostic={
+                "code": "NAGINI-CAPABILITY",
+                "message": "unsupported v2 feature(s): " + ", ".join(missing),
+            },
+        )
     try:
         harness, info = build_harness(obligation, root, mode="nagini")
     except HarnessError as exc:
@@ -110,7 +158,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
                 "code": "NAGINI-ARITHMETIC",
                 "message": (
                     "division/modulo requires a nonzero integer literal divisor or an int parameter "
-                    "proven strictly positive by @requires and never rebound; true division and "
+                    "proven strictly positive by a requires(...) precondition and never rebound; true division and "
                     "other divisors are excluded from the Nagini proved subset"
                 ),
             },
@@ -188,12 +236,12 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
         shutil.rmtree(scratch, ignore_errors=True)
     output = ((completed.stdout or "") + (completed.stderr or "")).replace(str(scratch), "<harness>")
     if completed.returncode == 0 and "Verification successful" in output:
-        return _evidence(obligation, "proved", scope=_scope())
+        return _evidence(obligation, "proved", scope=_scope(info))
     if "Verification failed" in output or completed.returncode == 1:
         return _evidence(
             obligation,
             "failed",
-            scope=_scope(),
+            scope=_scope(info),
             diagnostic={
                 "code": "NAGINI-FAILED",
                 "message": output.strip()[:2000] or "nagini did not verify the contract",
@@ -201,7 +249,10 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
         )
     if "Postcondition might not hold" in output or "might not hold" in output:
         return _evidence(
-            obligation, "failed", scope=_scope(), diagnostic={"code": "NAGINI-FAILED", "message": output.strip()[:2000]}
+            obligation,
+            "failed",
+            scope=_scope(info),
+            diagnostic={"code": "NAGINI-FAILED", "message": output.strip()[:2000]},
         )
     return _evidence(
         obligation,

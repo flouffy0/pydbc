@@ -11,7 +11,7 @@ from tests.conftest import run_cli, write_project
 
 from pyprove.config import load_config
 from pyprove.diagnostics import Diagnostic
-from pyprove.diff import diff_manifests, parse_approvals, weakening_diagnostics
+from pyprove.diff import diff_manifests, load_manifest_functions, parse_approvals, weakening_diagnostics
 from pyprove.errors import ConfigError
 from pyprove.extract import extract_project
 from pyprove.manifest import build_manifest
@@ -24,7 +24,7 @@ from pyprove.verify import VerifyOptions, run_verify
 if TYPE_CHECKING:
     from pathlib import Path
 
-PROTECTED = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+PROTECTED = "from pyprove import pyprove, requires\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    return 2 * x\n"
 
 
 def _protected_extra() -> str:
@@ -185,15 +185,11 @@ def test_diff_detects_weakening_strengthening_and_approval(tmp_path: Path) -> No
     old_root.mkdir()
     new_root.mkdir()
     old_root.joinpath("app.py").write_text(
-        "from pyprove import ensures, requires\n\n"
-        "@requires('x >= 0')\n"
-        "@ensures('result >= x')\n"
-        "def f(x: int) -> int:\n"
-        "    return x\n",
+        "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef f(x: int) -> int:\n    requires(lambda: x >= 0)\n    ensures(lambda: result() >= x)\n    return x\n",
         encoding="utf-8",
     )
     new_root.joinpath("app.py").write_text(
-        "from pyprove import ensures, requires\n\n@ensures('result >= x')\ndef f(x: int) -> int:\n    return x\n",
+        "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef f(x: int) -> int:\n    ensures(lambda: result() >= x)\n    return x\n",
         encoding="utf-8",
     )
     old_functions = build_manifest(extract_project(old_root)).functions
@@ -213,18 +209,7 @@ def test_diff_detects_weakening_strengthening_and_approval(tmp_path: Path) -> No
 
 
 def test_vacuity_rejects_false_requires_trivial_ensures_and_contradiction(tmp_path: Path) -> None:
-    source = (
-        "from pyprove import ensures, requires\n\n"
-        "@requires('False')\n"
-        "def false_pre(x: int) -> int:\n"
-        "    return x\n\n"
-        "@ensures('True')\n"
-        "def true_post(x: int) -> int:\n"
-        "    return x\n\n"
-        "@requires('x > 0 and x < 0')\n"
-        "def contradiction(x: int) -> int:\n"
-        "    return x\n"
-    )
+    source = "from pyprove import ensures, pyprove, requires\n\n@pyprove\ndef false_pre(x: int) -> int:\n    requires(lambda: False)\n    return x\n\n@pyprove\ndef true_post(x: int) -> int:\n    ensures(lambda: True)\n    return x\n\n@pyprove\ndef contradiction(x: int) -> int:\n    requires(lambda: x > 0 and x < 0)\n    return x\n"
     root = write_project(tmp_path, source)
     manifest = build_manifest(extract_project(root))
     codes = {diagnostic.code for diagnostic in spec_strength_diagnostics(manifest)}
@@ -267,3 +252,11 @@ def test_retirement_record_requires_all_evidence_and_approval(tmp_path: Path) ->
     code, out, _ = run_cli("retirement", "validate", str(record_path), "--format", "json")
     assert code == 0
     assert json.loads(out)["ok"] is True
+
+
+def test_diff_rejects_v1_manifest_with_migration_diagnostic(tmp_path: Path) -> None:
+    manifest = tmp_path / "manifest.v1.json"
+    manifest.write_text(json.dumps({"schema": "pyprove.manifest.v1", "functions": []}), encoding="utf-8")
+    with pytest.raises(ConfigError) as exc:
+        load_manifest_functions(manifest)
+    assert exc.value.code == "PYPROVE-MIGRATION-V1"

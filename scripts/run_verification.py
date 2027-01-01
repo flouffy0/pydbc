@@ -17,18 +17,9 @@ ADAPTER = REPO_ROOT / "adapters" / "mock" / "pyprove_adapter_mock.py"
 TODAY = "2026-12-31"
 PREFLIGHT_ERROR_EXIT = 2
 
-SIMPLE = (
-    "from pyprove import ensures, requires\n\n"
-    "@requires('x >= 0')\n"
-    "@ensures('result >= x')\n"
-    "def double(x: int) -> int:\n"
-    "    return 2 * x\n\n"
-    "@requires('x >= 0')\n"
-    "def square(x: int) -> int:\n"
-    "    return x * x\n"
-)
+SIMPLE = "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    ensures(lambda: result() >= x)\n    return 2 * x\n\n@pyprove\ndef square(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x * x\n"
 
-TWO_LINES = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+TWO_LINES = "from pyprove import pyprove, requires\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    return 2 * x\n"
 
 
 def _toml_value(value: object) -> str:
@@ -123,8 +114,8 @@ def _run_main_scenarios(session: CLISession, base: Path, log_path: Path, checks:
     _require(manifest_payload["exit_code"] == 0, f"manifest command failed: {manifest_payload}")
     save("manifest.json", manifest_payload["stdout"])
     manifest = json.loads(manifest_payload["stdout"])
-    _require(manifest["schema"] == "pyprove.manifest.v1", "manifest schema mismatch")
-    checks.append("manifest command returned pyprove.manifest.v1 with two contracted functions")
+    _require(manifest["schema"] == "pyprove.manifest.v2", "manifest schema mismatch")
+    checks.append("manifest command returned pyprove.manifest.v2 with two contracted functions")
 
     cold_payload = session.run(["verify", str(main_root), "--fresh", "--all", "--format", "json"])
     _require(cold_payload["exit_code"] == 0, f"cold verify failed: {cold_payload}")
@@ -159,7 +150,9 @@ def _run_main_scenarios(session: CLISession, base: Path, log_path: Path, checks:
     checks.append("body-only change re-proved app.double and reused app.square")
 
     contract_source = (
-        (main_root / "app.py").read_text(encoding="utf-8").replace("@requires('x >= 0')", "@requires('x > 0')", 1)
+        (main_root / "app.py")
+        .read_text(encoding="utf-8")
+        .replace("requires(lambda: x >= 0)", "requires(lambda: x > 0)", 1)
     )
     (main_root / "app.py").write_text(contract_source, encoding="utf-8")
     contract_payload = session.run(["verify", str(main_root), "--all", "--format", "json"])
@@ -215,7 +208,7 @@ def _run_rules_scenarios(session: CLISession, base: Path, checks: list[str]) -> 
 
 
 def _run_preflight_scenario(session: CLISession, base: Path, checks: list[str]) -> None:
-    preflight_source = "from pyprove import requires\n\n@requires('abs(x)')\ndef bad(x: int) -> int:\n    return x\n"
+    preflight_source = "from pyprove import pyprove, requires\n\n@pyprove\ndef bad(x: int) -> int:\n    requires(lambda: abs(x))\n    return x\n"
     preflight_root = write_project(
         base / "preflight",
         preflight_source,

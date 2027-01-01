@@ -210,7 +210,9 @@ def test_build_matrix_flags_forbidden_proved_and_unstable_runs() -> None:
     observations: list[dict[str, Any]] = []
     for case in cases:
         status = "unknown" if case.kind == "positive" else "failed"
-        if case.kind == "out_of_subset":
+        if "crosshair" in case.expected:
+            status = case.expected["crosshair"][0]
+        elif case.kind == "out_of_subset":
             status = "unsupported"
         observations.append(_observation(case, "crosshair", status))
     matrix = runner._build_matrix(corpus, ("crosshair",), observations, runs=1, mode="stub")
@@ -236,8 +238,16 @@ def test_build_matrix_flags_forbidden_proved_and_unstable_runs() -> None:
 def test_expanded_corpus_declares_guarded_proved_boundaries() -> None:
     corpus = runner.load_corpus(CORPUS_ROOT)
     by_id = {case.id: case for case in corpus.cases}
-    assert len(by_id) == 29
+    assert len(by_id) == 37
     assert {
+        "v2_typed_result",
+        "v2_forall_implies",
+        "v2_loop_invariant",
+        "v2_class_method",
+        "v2_struct_return",
+        "v2_while_variant",
+        "v2_recursive_variant",
+        "v2_negative_bad",
         "positive_floor_negative_dividend",
         "positive_modulo_negative_dividend",
         "positive_negative_divisor",
@@ -333,7 +343,9 @@ def test_matrix_stability_ignores_host_dependent_diagnostic_timing_text() -> Non
     second: list[dict[str, Any]] = []
     for case in corpus.cases:
         status = "unknown" if case.kind == "positive" else "failed"
-        if case.kind == "out_of_subset":
+        if "crosshair" in case.expected:
+            status = case.expected["crosshair"][0]
+        elif case.kind == "out_of_subset":
             status = "unsupported"
         run_zero = _observation(case, "crosshair", status, run=0)
         run_one = _observation(case, "crosshair", status, run=1)

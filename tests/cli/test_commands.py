@@ -10,16 +10,8 @@ from tests.conftest import run_cli, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-BEFORE = (
-    "from pyprove import ensures, requires\n\n"
-    "@requires('x >= 0')\n"
-    "@ensures('result >= x')\n"
-    "def double(x: int) -> int:\n"
-    "    return 2 * x\n"
-)
-AFTER = (
-    "from pyprove import ensures, requires\n\n@ensures('result >= x')\ndef double(x: int) -> int:\n    return 2 * x\n"
-)
+BEFORE = "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    ensures(lambda: result() >= x)\n    return 2 * x\n"
+AFTER = "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef double(x: int) -> int:\n    ensures(lambda: result() >= x)\n    return 2 * x\n"
 
 
 def test_version_flag() -> None:
@@ -56,9 +48,9 @@ def test_diff_cli_reports_weakening_and_honors_approval(tmp_path: Path) -> None:
 
 
 def test_manifest_malformed_contract_exits_two(tmp_path: Path) -> None:
-    source = "from pyprove import requires\n\n@requires(123)\ndef bad(x: int) -> int:\n    return x\n"
+    source = "from pyprove import pyprove, requires\n\n@pyprove\ndef bad(x: int) -> int:\n    requires('x >= 0')\n    return x\n"
     root = write_project(tmp_path, source)
     code, out, err = run_cli("manifest", str(root), "--format", "json")
     assert code == 2
     assert out == ""
-    assert "PYPROVE-EXTRACT-002" in err
+    assert "PYPROVE-CONTRACT-LAMBDA" in err

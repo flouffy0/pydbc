@@ -1,8 +1,9 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("x == -7")
-@requires("y >= 1")
-@ensures("result == y")
+@pyprove
 def mod_variable_bad(x: int, y: int) -> int:
+    requires(lambda: x == -7)
+    requires(lambda: y >= 1)
+    ensures(lambda: result() == y)
     return x % y

@@ -1,10 +1,11 @@
 """Minimal pyprove quickstart example with one contract."""
 
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("x >= 0")
-@ensures("result >= x")
+@pyprove
 def double(x: int) -> int:
     """Return twice x for non-negative x."""
+    requires(lambda: x >= 0)
+    ensures(lambda: result() >= x)
     return 2 * x

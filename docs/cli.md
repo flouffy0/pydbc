@@ -9,7 +9,12 @@ pyprove retirement validate FILE [--format json|human] [--output FILE]
 
 ## verify options
 
-- `--backend ID`: select a configured backend (overrides `PYPROVE_BACKEND` and `[tool.pyprove].backend`).
+- `--backend ID`: select a configured backend (overrides `PYPROVE_BACKEND` and
+  `[tool.pyprove].backend`). Repeat the option to select an ordered candidate
+  list, for example `--backend primary --backend secondary`; candidates run
+  and aggregate as described in [statuses.md](statuses.md).
+- `--max-parallel N`: maximum number of concurrent adapter work groups
+  (positive integer, default `4`); overrides `[tool.pyprove].max_parallel`.
 - `--fresh`: bypass cache reads and re-prove all selected obligations; still writes fresh results.
 - `--no-cache`: disable cache reads and writes.
 - `--cache-dir PATH`: override the cache directory.
@@ -32,7 +37,8 @@ escapes. Human output uses the default `unsatisfied` view.
 
 ```toml
 [tool.pyprove]
-backend = "mock"
+backend = "mock"            # or an ordered candidate list: ["primary", "secondary"]
+max_parallel = 4
 cache_dir = ".pyprove/cache"
 timeout_ms = 300000
 paths = ["src"]
@@ -63,7 +69,9 @@ unproved = "error"
 ```
 
 Precedence is CLI flags > allowlisted environment (`PYPROVE_BACKEND`,
-`PYPROVE_CACHE_DIR`, `PYPROVE_TIMEOUT_MS`) > `[tool.pyprove]` > defaults. A
-configured backend not declared in `[tool.pyprove.backends]` exits 2 with the
-available backend names. Commands expand `{python}` to the current interpreter
+`PYPROVE_CACHE_DIR`, `PYPROVE_TIMEOUT_MS`) > `[tool.pyprove]` > defaults.
+`PYPROVE_BACKEND` selects one backend; the `@pyprove` decorator can
+override candidates per target with `backend="id"` or
+`backends=("a", "b")` (not both). An unknown, empty or duplicate backend
+name exits 2 with the available backend names. Commands expand `{python}` to the current interpreter
 and `{root}` to the project root.

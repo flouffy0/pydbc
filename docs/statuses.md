@@ -32,6 +32,32 @@ bounds become `bounded_proved`; assumptions or trusted items become
 `trusted`; a missing or incomplete scope becomes `unknown`. Unknown status
 tokens are protocol errors, never inferred from exit codes.
 
+## Multi-prover aggregation
+
+When an obligation has multiple configured backend candidates, each candidate
+produces one attempt with its own diagnostics, provenance and backend
+metadata. Attempts are always ordered by the configured candidate order, never
+by completion order. A candidate qualifies as complete `proved` only when its
+status is `proved`, its `guarantee_scope` is complete, it has no bounds,
+no assumptions and no trusted items.
+
+Aggregation is fail-closed:
+
+1. Any `failed` attempt makes the obligation `failed`. If another attempt
+   was complete `proved`, the aggregate also emits
+   `PYPROVE-BACKEND-CONFLICT`.
+2. Otherwise any `error` attempt makes the obligation `error`, with the
+   same conflict diagnostic when another attempt was complete `proved`.
+3. Otherwise the first complete `proved` attempt in candidate order makes
+   the obligation `proved` and is the deterministic winner.
+4. Otherwise the strongest insufficient attempt is used by documented
+   precedence: `trusted` > `bounded_proved` > `runtime_only` >
+   `unknown` > `unsupported`.
+
+All attempts remain attached to the evidence and appear in JSON, human and
+SARIF reports. No combination of partial, bounded, trusted or runtime-only
+attempts can become `proved`, and the strict gate above is unchanged.
+
 ## Strict gate
 
 `pyprove verify` defaults to the strict `proved` gate. Zero selected

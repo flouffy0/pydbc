@@ -108,10 +108,34 @@ def test_readme_python_examples_are_valid_v2_targets(tmp_path: Path) -> None:
 def test_quickstart_and_struct_examples_extract_without_errors() -> None:
     from pyprove.extract import extract_project  # noqa: PLC0415 - docs test imports extraction lazily
 
-    for relative in ("examples/quickstart", "examples/struct_return"):
+    for relative in ("examples/quickstart", "examples/struct_return", "examples/multi-backend"):
         result = extract_project(REPO_ROOT / relative)
         assert result.has_errors is False, [diagnostic.to_dict() for diagnostic in result.diagnostics]
         assert any(record.has_contracts for record in result.functions)
+
+
+def test_readme_omits_legacy_migration_bullet_and_fixed_backend_table() -> None:
+    text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "does not support v0.1 string decorators" not in text
+    assert "| Adapter | Proof strength |" not in text
+    assert "PYPROVE-MIGRATION-V1" not in text
+    assert "pyprove-adapter/1" in text
+    assert "examples/multi-backend" in text
+
+
+def test_multi_backend_example_keeps_ordered_attempts() -> None:
+    from pyprove.verify import VerifyOptions, run_verify  # noqa: PLC0415 - docs test imports verification lazily
+
+    root = REPO_ROOT / "examples" / "multi-backend"
+    result = run_verify(VerifyOptions(root=root, fresh=True, all=True, preflight=False))
+    assert result.passed is True
+    evidence = result.evidences[0]
+    assert evidence.status.value == "proved"
+    assert evidence.backend_id == "primary"
+    assert [(attempt.backend_id, attempt.status.value) for attempt in evidence.attempts] == [
+        ("primary", "proved"),
+        ("secondary", "unknown"),
+    ]
 
 
 def test_license_files_exist_and_are_ascii() -> None:

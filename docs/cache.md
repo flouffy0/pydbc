@@ -46,11 +46,18 @@ conservative closure.
 ## Reuse rule
 
 Only a cached `proved` entry with matching obligation id and digest, a complete
-`guarantee_scope`, no assumptions and no trusted items may skip adapter
-execution. Cached non-`proved` evidence is re-executed (it may remain stored
-for history), and `error` evidence is never stored. Cache hits keep provenance
-`cache`; fresh results use `fresh`. Rules and baseline gates are evaluated
-against the current policy after cache lookup.
+`guarantee_scope`, no bounds, no assumptions and no trusted items may skip
+adapter execution. Cached non-`proved` evidence is re-executed (it may remain
+stored for history), and `error` evidence is never stored. Cache hits keep
+provenance `cache`; fresh results use `fresh`. Rules and baseline gates are
+evaluated against the current policy after cache lookup.
+
+In multi-backend runs every candidate has its own cache key (backend id,
+options, descriptor capabilities and effective timeout/options) and its own
+adapter context. A cached proved attempt is reused, but all other candidates
+still run so conflicting verdicts are detected. Aggregated evidence keeps the
+ordered per-candidate `attempts` and reports provenance `cache` only when
+every attempt came from cache; otherwise it is `fresh`.
 
 A local user who can write the cache can forge results. Never use cache hits to
 satisfy a merge or release gate.

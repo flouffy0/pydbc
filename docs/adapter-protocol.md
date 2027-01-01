@@ -67,6 +67,7 @@ declared-unsupported feature can never become `proved`.
         ],
         "target": {
           "backend": null,
+          "backends": [],
           "timeout_ms": null,
           "preflight": null,
           "options": {},
@@ -108,3 +109,8 @@ capability consistency. A stray stdout line, malformed frame, timeout, crash
 or non-zero exit fails the run with `error` evidence. Core
 protocol/transport/error evidence is never cached. Target `@pyprove(...)`
 options are merged per obligation and routed to a matching backend/context.
+For an ordered multi-backend selection, the core drives one independent
+adapter context per candidate, applies the `v2_features` capability gate before
+each `verify` call, keeps per-candidate spawn and cache state, and
+aggregates ordered attempts fail-closed without changing the adapter protocol
+or the strict `proved` gate.

@@ -1,0 +1,13 @@
+[tool.pyprove]
+backend = ["primary", "secondary"]
+cache_dir = ".pyprove/cache"
+preflight = false
+paths = ["."]
+max_parallel = 2
+
+[tool.pyprove.backends.primary]
+command = ["pyprove-adapter-mock", "--backend", "primary"]
+
+[tool.pyprove.backends.secondary]
+command = ["pyprove-adapter-mock", "--backend", "secondary"]
+options = { status = "unknown" }

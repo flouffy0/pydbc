@@ -37,6 +37,8 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
         "docs/v0-6-coverage.md",
         "benchmarks/results/cache-benchmark.md",
         "artifacts/verification/report.md",
+        "artifacts/verification/verify-human.txt",
+        "artifacts/verification/verify-detailed.txt",
     ]
     for relative in required:
         path = REPO_ROOT / relative
@@ -152,6 +154,9 @@ def test_readme_clarifies_scope_cache_named_backends_and_incremental_example() -
     assert "numeric slot" in flat.lower()
     assert "examples/incremental" in flat
     assert "scripts/run_incremental_timing.py" in flat
+    assert "proof session starts" in text
+    assert "--format detailed" in flat
+    assert "equivalent to" in flat.lower()
 
 
 def test_incremental_timing_artifact_matches_readme_measurements() -> None:

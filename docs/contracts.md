@@ -126,8 +126,10 @@ When an adapter omits location fields, the core fills them from the extracted
 obligation record. Diagnostics may also carry optional structured `witness`
 and `details` objects; they are preserved in JSON, validated by the report
 schema, rendered in human output, and never required for `proved`. Older
-payloads without those fields remain valid. Evidence stays fail-closed and
-strict-gate semantics are unchanged.
+payloads without those fields remain valid. Default `human` output renders
+diagnostics inside pytest-like `FAILURES`/`RULES`/`PREFLIGHT`/`EXTRACTION`
+sections; `--format detailed` renders the full detailed obligation blocks.
+Evidence stays fail-closed and strict-gate semantics are unchanged.
 
 ## Typed preflight
 

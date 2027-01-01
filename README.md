@@ -43,6 +43,24 @@ uv run pytest
 Configure any external adapter that speaks `pyprove-adapter/1` for actual
 proofs (see [Backends](#backends)).
 
+Running bare `uv run pyprove` is equivalent to `uv run pyprove verify . --all`
+with the pytest-like default `human` format, and `pyprove [PATH]` plus verify
+options work without the subcommand. `--format detailed` keeps the detailed
+per-obligation report, while `--format json` and `--format sarif` stay
+deterministic and color-free:
+
+```text
+$ uv run pyprove examples/quickstart --fresh
+============================= proof session starts =============================
+platform linux -- Python 3.13.13, pyprove 0.1.0
+collected 1 obligation
+
+app.py .                                                                  [100%]
+cache: hits=0 fresh=1 adapter_spawns=2
+
+=================================== 1 proved ===================================
+```
+
 `pyprove verify` checks every contracted target under the configured `paths`
 (or exact `--function` filters). It never generates, updates, deletes or
 rewrites test files. `--fresh` skips cache reads and re-proves while still
@@ -222,19 +240,22 @@ The example uses `pyprove-adapter-nagini` from the local `uv` environment and
 the repository cache directory `.pyprove/cache`. Strings and termination
 variants are outside the Nagini proved subset, so the example has no string
 literals and uses finite `for range(...)` loops where no variant is needed.
+`--format detailed` is recorded below so per-obligation provenance is visible;
+the default `human` format prints the pytest-like session report with the same
+cache and spawn counters.
 
 Cold run (cache reads skipped, fresh evidence written) and warm run (cache
 reused):
 
 ```sh
-time uv run --frozen pyprove verify examples/incremental --fresh --all
-time uv run --frozen pyprove verify examples/incremental --all
+time uv run --frozen pyprove verify examples/incremental --fresh --all --format detailed
+time uv run --frozen pyprove verify examples/incremental --all --format detailed
 ```
 
 Recorded on 2027-01-01 on Linux-7.3.11-arch1-2-x86_64-with-glibc2.44 with Python 3.13.13
 and backend nagini (version nagini-1.3.1,
 viper-silicon), measured with external bash `time`
-(`TIMEFORMAT=%R`): cold 48.43 s, warm
+(`TIMEFORMAT=%R`): cold 24.28 s, warm
 0.13 s. Wall-clock timings are host-dependent;
 deterministic JSON and human reports contain cache and spawn counters without
 wall-clock values. See `artifacts/verification/incremental-timing.json` and

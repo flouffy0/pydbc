@@ -14,8 +14,8 @@
     "version": "nagini-1.3.1"
   },
   "commands": {
-    "cold": "uv run --frozen pyprove verify examples/incremental --fresh --all",
-    "warm": "uv run --frozen pyprove verify examples/incremental --all"
+    "cold": "uv run --frozen pyprove verify examples/incremental --fresh --all --format detailed",
+    "warm": "uv run --frozen pyprove verify examples/incremental --all --format detailed"
   },
   "date": "2027-01-01",
   "environment": {
@@ -36,7 +36,7 @@
       "exit_code": 0,
       "fresh_obligations": 2,
       "output": "pyprove verify [PASS]\ngate: require=proved passed=passed total=2 unsatisfied=0\ncounts: proved=2 bounded_proved=0 runtime_only=0 trusted=0 uncontracted=0\n        failed=0 unknown=0 unsupported=0 error=0\ncache: hits=0 fresh=2 adapter_spawns=2\nobligations: 2 shown of 2\nobligation: counting.sum_first:contract\n  status: proved\n  item: counting.sum_first\n  provenance: fresh\n  location: counting.py:5:1\n  clauses:\n    requires counting.sum_first:requires:0 at counting.py:6:5: n >= 0\n    ensures counting.sum_first:ensures:0 at counting.py:7:5: result() >=\n      typed(0, int)\n    ensures counting.sum_first:ensures:1 at counting.py:8:5: let(0, int, lambda\n      zero: result() >= zero)\n    invariant[loop=0] counting.sum_first:invariant:0 at counting.py:11:9: total\n      >= 0\n  attempts:\n    [1] backend=nagini status=proved provenance=fresh version=nagini-1.3.1\n      solver=viper-silicon@nagini-1.3.1\nobligation: ranges.increment:contract\n  status: proved\n  item: ranges.increment\n  provenance: fresh\n  location: ranges.py:5:1\n  clauses:\n    requires ranges.increment:requires:0 at ranges.py:6:5: x >= 0\n    requires ranges.increment:requires:1 at ranges.py:7:5: x <= 100\n    requires ranges.increment:requires:2 at ranges.py:8:5: forall(range(x),\n      lambda i: implies(i >= 0, typed(i + 1, int) > 0))\n    ensures ranges.increment:ensures:0 at ranges.py:9:5: result() > old(x)\n    ensures ranges.increment:ensures:1 at ranges.py:10:5: result() == old(x) +\n      typed(1, int)\n  attempts:\n    [1] backend=nagini status=proved provenance=fresh version=nagini-1.3.1\n      solver=viper-silicon@nagini-1.3.1\nrules: ok\npreflight: not run\n",
-      "wall_seconds": 48.429
+      "wall_seconds": 24.281
     },
     "warm": {
       "adapter_spawns": 0,
@@ -44,7 +44,7 @@
       "exit_code": 0,
       "fresh_obligations": 0,
       "output": "pyprove verify [PASS]\ngate: require=proved passed=passed total=2 unsatisfied=0\ncounts: proved=2 bounded_proved=0 runtime_only=0 trusted=0 uncontracted=0\n        failed=0 unknown=0 unsupported=0 error=0\ncache: hits=2 fresh=0 adapter_spawns=0\nobligations: 2 shown of 2\nobligation: counting.sum_first:contract\n  status: proved\n  item: counting.sum_first\n  provenance: cache\n  location: counting.py:5:1\n  clauses:\n    requires counting.sum_first:requires:0 at counting.py:6:5: n >= 0\n    ensures counting.sum_first:ensures:0 at counting.py:7:5: result() >=\n      typed(0, int)\n    ensures counting.sum_first:ensures:1 at counting.py:8:5: let(0, int, lambda\n      zero: result() >= zero)\n    invariant[loop=0] counting.sum_first:invariant:0 at counting.py:11:9: total\n      >= 0\n  attempts:\n    [1] backend=nagini status=proved provenance=cache version=nagini-1.3.1\n      solver=viper-silicon@nagini-1.3.1\nobligation: ranges.increment:contract\n  status: proved\n  item: ranges.increment\n  provenance: cache\n  location: ranges.py:5:1\n  clauses:\n    requires ranges.increment:requires:0 at ranges.py:6:5: x >= 0\n    requires ranges.increment:requires:1 at ranges.py:7:5: x <= 100\n    requires ranges.increment:requires:2 at ranges.py:8:5: forall(range(x),\n      lambda i: implies(i >= 0, typed(i + 1, int) > 0))\n    ensures ranges.increment:ensures:0 at ranges.py:9:5: result() > old(x)\n    ensures ranges.increment:ensures:1 at ranges.py:10:5: result() == old(x) +\n      typed(1, int)\n  attempts:\n    [1] backend=nagini status=proved provenance=cache version=nagini-1.3.1\n      solver=viper-silicon@nagini-1.3.1\nrules: ok\npreflight: not run\n",
-      "wall_seconds": 0.13
+      "wall_seconds": 0.129
     }
   },
   "schema": "pyprove.incremental-timing.v1",

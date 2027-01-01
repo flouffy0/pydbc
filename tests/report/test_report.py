@@ -10,6 +10,7 @@ from pathlib import Path
 from tests.conftest import run_cli, write_project
 from tests.schema_validation import schema_errors
 
+from pyprove import __version__
 from pyprove.diagnostics import Diagnostic
 from pyprove.orchestrate import aggregate_attempts
 from pyprove.preflight import PreflightResult
@@ -296,7 +297,7 @@ def test_pytest_human_report_renders_passing_session(tmp_path: Path) -> None:
     assert lines[0].endswith("=")
     assert lines[1].startswith("platform ")
     assert "Python " in lines[1]
-    assert "pyprove 0.2.0" in lines[1]
+    assert f"pyprove {__version__}" in lines[1]
     assert lines[2] == "collected 1 obligation"
     assert lines[3] == ""
     assert lines[4].startswith("app.py .")

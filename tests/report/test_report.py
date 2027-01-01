@@ -296,7 +296,7 @@ def test_pytest_human_report_renders_passing_session(tmp_path: Path) -> None:
     assert lines[0].endswith("=")
     assert lines[1].startswith("platform ")
     assert "Python " in lines[1]
-    assert "pyprove 0.1.0" in lines[1]
+    assert "pyprove 0.2.0" in lines[1]
     assert lines[2] == "collected 1 obligation"
     assert lines[3] == ""
     assert lines[4].startswith("app.py .")

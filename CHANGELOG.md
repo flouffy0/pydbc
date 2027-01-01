@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 - 2027-01-01
+
+- v2 lazy specification surface centered on opt-in `@pyprove` targets and literal no-op clauses (`requires`, `ensures`, `invariant`, `variant`, `forall`, `exists`, `implies`, `iff`, `let`, `old`, `result`, `typed`), with AST-only `pyprove.manifest.v2` / `pyprove.contract.v2` extraction, canonicalization, structured fail-closed diagnostics and explicit v0.1/v1 migration rejection.
+- Safe restricted runtime evaluator for the supported v2 subset (bounded finite quantifiers, typed built-in/container literals, declared pure calls, `old`/`result`, safe builtins) with fail-closed unsupported diagnostics and no `eval`/`exec`.
+- Loop invariants/variants, recursion measures, methods/classes/class invariants, dataclass/struct return fields, typed result ascriptions and field access in the grammar; adapter capability descriptors and v2 feature gates with explicit unsupported results instead of proved claims.
+- Nagini and Touchstone v2 lowering for their supported fragments, explicit capability limits for CrossHair/ESBMC/mock, expanded 37-case deterministic stub corpus and measured real backend matrix evidence.
+- Ordered multi-prover orchestration: named backend candidate lists in config, repeated CLI `--backend`, target `backend`/`backends` options, deterministic bounded concurrency (`max_parallel`), fail-closed aggregation with conflict diagnostics, per-candidate attempts in JSON/human/SARIF and proved-only per-candidate cache.
+- Explainable verification reports: adapter diagnostic source locations and optional witness/details fields, detailed per-obligation report, TTY-gated 8-color output with `NO_COLOR`/`FORCE_COLOR`/`--color auto|always|never`, 40/80/120-column ASCII layout, actionable hints and deterministic cache/spawn counters.
+- pytest-like default CLI and human report: bare `pyprove` defaults to `verify . --all`, `pyprove [PATH]` and verify options work without a subcommand, default `human` output shows proof-session progress symbols, failures, sections and final status counts, while `--format detailed` preserves the detailed report and JSON/SARIF stay deterministic and color-free.
+- Documentation, README and measured incremental Nagini cache example (`examples/incremental`) with cold/warm timing artifact and explicit clarifications for verify scope, never updating tests, `--fresh` vs `--no-cache`, named backend IDs and rejection of numeric slot tables.
+
 ## 0.1.0 - 2026-12-31
 
 - Initial experimental pyprove package: zero-dependency string contract

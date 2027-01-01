@@ -17,7 +17,7 @@ AFTER = "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef
 def test_version_flag() -> None:
     code, out, err = run_cli("--version")
     assert code == 0
-    assert out.strip() == "pyprove 0.1.0"
+    assert out.strip() == "pyprove 0.2.0"
     assert err == ""
 
 

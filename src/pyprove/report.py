@@ -774,7 +774,7 @@ def render_sarif(result: VerifyResult, *, view: str = "unsatisfied") -> str:
                 "tool": {
                     "driver": {
                         "name": "pyprove",
-                        "version": "0.1.0",
+                        "version": __version__,
                         "rules": [rules[key] for key in sorted(rules)],
                     }
                 },

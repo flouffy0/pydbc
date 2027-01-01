@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 
 from tests.conftest import run_cli, write_project
 
+from pyprove import __version__
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -17,7 +19,7 @@ AFTER = "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef
 def test_version_flag() -> None:
     code, out, err = run_cli("--version")
     assert code == 0
-    assert out.strip() == "pyprove 0.2.0"
+    assert out.strip() == f"pyprove {__version__}"
     assert err == ""
 
 

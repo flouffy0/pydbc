@@ -181,6 +181,12 @@ translation helper is `src/pyprove/adapters/_harness.py`:
   solver/translation limits; imports or non-structural termination return
   `unknown`.
 
+The fresh v0.6 real matrix covers 29 cases, including
+`positive_variable_divisor_floor` and `positive_variable_divisor_modulo`,
+with 232 observations, 0 mismatches, 0 forbidden `proved`, 0 invalid witness replays,
+0 invalid diagnostic replays and 0 unstable statuses across two runs per backend
+(see `docs/research/backend-corpus-matrix.md` and `docs/v0-6-coverage.md`).
+
 A backend can be added without touching the core. Implement `describe` and
 `verify` over JSON Lines, pass `tests/conformance/`, and declare honest
 capabilities and proof strength. Third-party adapters remain external

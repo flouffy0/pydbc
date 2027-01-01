@@ -26,6 +26,7 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
         "docs/ci.md",
         "docs/research/backend-bakeoff.md",
         "docs/research/backend-corpus-matrix.md",
+        "docs/v0-6-coverage.md",
         "benchmarks/results/cache-benchmark.md",
         "artifacts/verification/report.md",
     ]

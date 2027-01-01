@@ -179,13 +179,18 @@ def test_verify_non_modular_body_edit_respawns_all(tmp_path: Path) -> None:
 
 def test_verify_fresh_and_no_cache_bypass_reads(tmp_path: Path) -> None:
     root = write_project(tmp_path, TWO)
-    assert run_verify(VerifyOptions(root=root, fresh=True)).passed is True
+    first = run_verify(VerifyOptions(root=root, fresh=True))
+    assert first.passed is True
+    assert (first.cache_hits, first.fresh_obligations, first.adapter_spawns) == (0, 2, 2)
     cached = run_verify(VerifyOptions(root=root))
     assert cached.adapter_spawns == 0
+    assert (cached.cache_hits, cached.fresh_obligations, cached.adapter_spawns) == (2, 0, 0)
     fresh = run_verify(VerifyOptions(root=root, fresh=True))
     assert fresh.adapter_spawns == 2
+    assert (fresh.cache_hits, fresh.fresh_obligations) == (0, 2)
     no_cache = run_verify(VerifyOptions(root=root, no_cache=True))
     assert no_cache.adapter_spawns == 2
+    assert (no_cache.cache_hits, no_cache.fresh_obligations) == (0, 2)
     assert all(evidence.provenance == "fresh" for evidence in no_cache.evidences)
 
 

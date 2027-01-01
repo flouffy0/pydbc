@@ -69,3 +69,27 @@ Summary counts always cover all statuses over the full set.
 Exit codes: `0` all selected obligations are `proved` and rules pass; `1`
 an obligation or rule failed; `2` usage, configuration, extraction or
 preflight failure.
+
+## Human verification reports
+
+Human output is an explanatory, width-aware ASCII report (40, 80 or 120
+columns). It starts with a `PASS` or `FAIL` header, gate summary, status
+counts and deterministic counters (`cache: hits=... fresh=... adapter_spawns=...`).
+Each selected obligation is rendered as one block with status, item path,
+provenance, source location, canonical clause text from the manifest,
+diagnostics, per-candidate attempts, conflict summary when candidates
+disagree, and actionable hints derived from the status and diagnostic codes.
+Rule, preflight and extraction diagnostics are rendered separately.
+
+Adapter diagnostics are enriched with the obligation record location
+(`path`, `line`, `column`, `function_id`, `obligation_id`) when the
+adapter omits them, and may carry optional structured `witness` and
+`details` objects. Old diagnostic payloads without those fields remain
+valid, and `proved` never requires them.
+
+JSON and SARIF reports stay deterministic, timestamp-free and color-free.
+`pyprove verify --color auto|always|never` (default `auto`) controls only
+human output: `auto` enables 8 basic ANSI colors when stdout is a TTY,
+`TERM` is not `dumb` and `NO_COLOR` is unset; `FORCE_COLOR` forces color
+when `NO_COLOR` is unset; `NO_COLOR` wins over `FORCE_COLOR`. Every
+status word, marker and diagnostic stays readable without color.

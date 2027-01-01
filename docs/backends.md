@@ -48,6 +48,47 @@ exits 2 with an actionable `PYPROVE-ADAPTER-001` error. Core commands
 verify in an isolated venv that only `pyprove` is installed, all five entry
 points describe, and importing `pyprove` loads no adapter module.
 
+## Multiple backends and ordered candidates
+
+Configure as many external backends as needed and select one backend or an
+ordered candidate list. The list order is the deterministic aggregation order;
+completion order never affects the result:
+
+```toml
+[tool.pyprove]
+backend = ["fast", "thorough"]
+max_parallel = 2
+
+[tool.pyprove.backends.fast]
+command = ["/opt/adapters/fast-adapter"]
+options = { mode = "quick" }
+
+[tool.pyprove.backends.thorough]
+command = ["/opt/adapters/thorough-adapter"]
+options = { mode = "strict" }
+```
+
+Repeated CLI `--backend` options select the same ordered candidate list for one
+run, and a target may override it with `@pyprove(backends=("a", "b"))` while
+`@pyprove(backend="a")` remains the single-backend shorthand. Each candidate
+is matched against its own adapter descriptor and `v2_features` capability
+gate; an unsupported candidate is recorded as `unsupported` without
+invoking its `verify` method. Candidate transport or descriptor failures
+become `error` attempts. Eligible candidates run concurrently up to
+`max_parallel` (default `4`), and aggregation is fail-closed as
+documented in [statuses.md](statuses.md): `failed` and `error` dominate,
+conflicts are reported with `PYPROVE-BACKEND-CONFLICT`, and only a complete
+unbounded `proved` attempt can satisfy the strict gate.
+
+`examples/multi-backend` configures two mock conformance backends
+(`primary` proves, `secondary` returns `unknown`) so the ordered
+`attempts` evidence and first-proved winner can be inspected without a real
+solver:
+
+```sh
+uv run pyprove verify examples/multi-backend --fresh --require proved --all
+```
+
 ## Development installation: test every backend
 
 In the development checkout, `uv sync --locked` installs the pinned Python

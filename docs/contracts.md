@@ -33,7 +33,10 @@ def double(x: int) -> int:
   specification fails closed with `SpecificationUsageError`.
 - The decorator validates options and attaches only immutable target metadata;
   it returns the exact original function or class and does not import the CLI,
-  cache or adapters.
+  cache or adapters. Target selection accepts either `backend="id"` or an
+  ordered `backends=("a", "b")` list; both in one decorator are rejected,
+  entries must be unique non-empty strings, and method options override class
+  defaults.
 - `pyprove.runtime.check_contracts` is opt-in and extracts v2 clauses from
   the callable's source AST. It evaluates finite bounded quantifiers, typed
   built-in/container literals, declared pure/predicate calls, `old`/`result`
@@ -88,7 +91,10 @@ regenerate manifests.
 user code. The manifest contains `functions`, `classes`, `diagnostics`,
 closure/declaration digests and `static_closed`.
 
-Function ids are `module.qualname` (methods such as `app.Counter.add`);
+Each function and class target records `backend` (single-backend shorthand)
+and an ordered `backends` list of candidate backend ids, plus timeout,
+preflight, options, pure, predicate and enabled flags. Function ids are
+`module.qualname` (methods such as `app.Counter.add`);
 contract ids are `module.qualname:requires:0`,
 `:ensures:0`, `:invariant:0`, `:variant:0` or
 `:class_invariant:0`; the bundle id is `module.qualname:contract`.

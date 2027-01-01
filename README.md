@@ -40,7 +40,8 @@ uv run pytest
 
 `examples/quickstart` uses the conformance mock adapter configured in its
 `pyproject.toml`; the mock is a protocol fixture, not a real proof engine.
-Install and configure a real backend from the table below for actual proofs.
+Configure any external adapter that speaks `pyprove-adapter/1` for actual
+proofs (see [Backends](#backends)).
 
 ## Specification grammar
 
@@ -96,39 +97,77 @@ complete EBNF, placement rules, scope rules, diagnostics and versions.
 ## Backends
 
 Adapters are external executables speaking `pyprove-adapter/1` JSON Lines on
-stdin/stdout. `pyprove` ships lazy reference entry points
-(`pyprove-adapter-{mock,crosshair,esbmc,touchstone,nagini}`), but no proof
-backend or solver. Configure the adapter and backend commands you choose in
-`pyproject.toml`:
+stdin/stdout. `pyprove` is backend-agnostic: it never bundles, installs,
+imports or downloads a proof engine or solver. Any user-supplied adapter can
+be configured by name; the lazy reference entry points shipped with
+`pyprove` (`pyprove-adapter-{mock,crosshair,esbmc,touchstone,nagini}`) are
+optional convenience shims, and `mock` is a conformance fixture rather than
+a proof engine. Measured scope and corpus evidence for the reference adapters
+live in [docs/backends.md](docs/backends.md).
+
+Configure one or more backends in `pyproject.toml`. A string selects a single
+backend, while an ordered list selects multiple candidates for each
+obligation:
 
 ```toml
 [tool.pyprove]
-backend = "mock"
+backend = ["primary", "secondary"]
+max_parallel = 2
 cache_dir = ".pyprove/cache"
 
-[tool.pyprove.backends.mock]
-command = ["pyprove-adapter-mock"]
+[tool.pyprove.backends.primary]
+command = ["path/to/primary-adapter"]
+options = { mode = "strict" }
+
+[tool.pyprove.backends.secondary]
+command = ["path/to/secondary-adapter"]
 ```
 
-| Adapter | Proof strength | Scope and v2 capability limits |
-| --- | --- | --- |
-| `mock` | fixture only | Conformance fixture, never a real proof engine; claims all v2 features for pipeline tests. |
-| `crosshair` | none (falsifier) | Never returns `proved`; base scalar clauses, `result()`, `old(EXPR)`, `typed`, `let`, `implies`/`iff`. Quantifiers, loops/invariants/variants, methods/classes, structs and pure calls are `unsupported`. |
-| `esbmc` | bounded | Returns `bounded_proved` with explicit unwind bounds and `--ir`; base scalar clauses like CrossHair. Quantifiers, loops/invariants/variants, methods/classes, structs and non-parameter `old(EXPR)` are `unsupported`. |
-| `touchstone` | unbounded (narrow) | Loop-free scalar integer/boolean/float fragment; base scalar clauses and `old(param)`. Quantifiers, loops/invariants/variants, methods/classes, structs, pure calls and non-parameter `old(EXPR)` are `unsupported`. |
-| `nagini` | unbounded (narrow) | Base clauses plus bounded and type-domain quantifiers and finite `for` loop invariants. Variants, recursive variants, methods/classes, class invariants, struct returns, field access and pure-contract calls are `unsupported`. |
+- **Selection**: repeated CLI `--backend ID` options override
+  `PYPROVE_BACKEND` and `[tool.pyprove].backend`. A target can override
+  candidates with `@pyprove(backends=("a", "b"))` or the single-backend
+  shorthand `@pyprove(backend="a")`; using both on one target is rejected,
+  and method options override class defaults. Unknown, empty or duplicate
+  backend names fail closed.
+- **Capability gates**: each candidate's adapter descriptor is checked
+  against the obligation's required `v2_features` before `verify` is
+  invoked. A missing capability becomes an `unsupported` attempt without
+  calling that candidate, and can never be upgraded to `proved`.
+- **Execution**: eligible candidates run independently and concurrently up to
+  `max_parallel` (default `4`), each with its own options, timeout,
+  descriptor cache and spawn count. Attempts are always ordered by the
+  configured candidate order, never by completion order.
+- **Fail-closed aggregation**: any `failed` attempt makes the obligation
+  `failed`; otherwise any `error` attempt makes it `error`. When a
+  complete `proved` attempt conflicts with a `failed` or `error` attempt,
+  the aggregate reports `PYPROVE-BACKEND-CONFLICT`. Only when no
+  `failed` or `error` attempt exists can the first complete unbounded
+  `proved` attempt in candidate order satisfy the obligation. Partial,
+  bounded, trusted or runtime-only evidence never combines into `proved`,
+  and the strict `proved` gate is unchanged.
+- **Attempts and cache**: every candidate verdict stays attached as a
+  deterministic `attempts` list in JSON, human and SARIF output. The cache
+  is local, per candidate and only reused for complete `proved` evidence;
+  cached proved attempts still run all other candidates so conflicts are
+  detected.
 
-The core enforces each adapter's advertised `v2_features` before invoking a
-backend; a capability mismatch becomes `unsupported` evidence and can never be
-upgraded to `proved`. Production installs of `pyprove` carry zero backend
-dependencies: users configure only the backends they choose. Development
-installs test the four real backends with `scripts/install-dev-backends.sh`,
-`scripts/run_real_backends.py` and `scripts/run_backend_corpus.py --real`.
-`scripts/check-gates.sh` runs the hermetic local gate; `--real-backends` adds
-the pinned tool check, smoke test and real corpus. Z3 is only a transitive
-development dependency or owned by a backend's isolated environment, never a
-`pyprove` dependency. See `docs/backends.md` and
-`docs/research/backend-bakeoff.md`.
+A multi-backend conformance example lives in `examples/multi-backend`:
+
+```sh
+uv run pyprove verify examples/multi-backend --fresh --require proved --all
+```
+
+Production installs of `pyprove` carry zero backend dependencies: users
+configure only the adapters they choose. Development installs test the real
+reference backends with `scripts/install-dev-backends.sh`,
+`scripts/run_real_backends.py` and `scripts/run_backend_corpus.py --real`;
+`scripts/check-gates.sh` runs the hermetic local gate and
+`--real-backends` adds the pinned tool check, smoke test and real corpus.
+Z3 is only a transitive development dependency or owned by a backend's
+isolated environment, never a `pyprove` dependency. See
+[docs/adapter-protocol.md](docs/adapter-protocol.md),
+[docs/backends.md](docs/backends.md) and
+[docs/research/backend-bakeoff.md](docs/research/backend-bakeoff.md).
 
 ## How it works
 
@@ -139,12 +178,15 @@ development dependency or owned by a backend's isolated environment, never a
 2. **Preflight**: `ty` and `ruff` check the project and generated shadow
    predicate modules. Preflight failures exit 2 and never become `proved`.
 3. **Capability gate and adapters**: each obligation's required v2 features
-   are checked against the adapter descriptor. Supported obligations are sent
-   to the adapter; unsupported features fail closed with diagnostics.
-4. **Evidence and gate**: evidence is downgraded unless the backend, scope,
-   assumptions and trusted-item report satisfy the strict `proved` gate.
-   Only complete unbounded `proved` evidence passes; bounded, trusted,
-   runtime-only, unknown, unsupported, failed and error never do.
+   are checked against every candidate's adapter descriptor. Eligible
+   candidates run concurrently and independently; missing capabilities fail
+   closed as per-candidate `unsupported` attempts.
+4. **Evidence and gate**: per-candidate attempts are aggregated fail-closed
+   and evidence is downgraded unless the backend, scope, assumptions and
+   trusted-item report satisfy the strict `proved` gate. Only complete
+   unbounded `proved` evidence passes; bounded, trusted, runtime-only,
+   unknown, unsupported, failed and error never do, and conflicting verdicts
+   cannot be averaged into a proof.
 5. **Cache and rules**: local cache hits are reusable only for complete
    `proved` evidence under the same contract, implementation, tool, options
    and environment digests. Path-scoped rules, vacuity checks, diffs and test
@@ -167,8 +209,6 @@ development dependency or owned by a backend's isolated environment, never a
 - It does not replace tests in bulk; retirement requires explicit evidence.
 - It does not treat local cache hits as portable proof certificates.
 - It does not install proof backends automatically.
-- It does not support v0.1 string decorators or v1 manifests; both are
-  rejected with explicit migration diagnostics (`PYPROVE-MIGRATION-V1`).
 
 ## Documentation
 

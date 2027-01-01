@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -16,6 +17,7 @@ from pyprove.errors import ConfigError, ExtractionError, PreflightError, Protoco
 from pyprove.extract import extract_project
 from pyprove.key import adapter_fingerprint, build_cache_key
 from pyprove.manifest import Manifest, build_manifest
+from pyprove.orchestrate import aggregate_attempts
 from pyprove.policy import apply_baseline, load_baseline
 from pyprove.preflight import PreflightResult, run_preflight
 from pyprove.protocol import (
@@ -40,6 +42,8 @@ class VerifyOptions:
 
     root: Path = Path()
     backend: str | None = None
+    backends: tuple[str, ...] = ()
+    max_parallel: int | None = None
     fresh: bool = False
     no_cache: bool = False
     cache_dir: str | Path | None = None
@@ -242,13 +246,22 @@ class _AdapterContext:
     adapter_spawns: int = 0
 
 
-def _adapter_context(config: Config, options: VerifyOptions, record: FunctionRecord | None = None) -> _AdapterContext:
+def _adapter_context(
+    config: Config,
+    options: VerifyOptions,
+    record: FunctionRecord | None = None,
+    *,
+    backend_id: str | None = None,
+) -> _AdapterContext:
     target = record.target if record is not None else None
-    backend_id = (
-        target.backend
+    selected = (
+        backend_id
+        if backend_id is not None
+        else target.backend
         if target is not None and target.backend is not None
         else config.backend_config(options.backend).id
     )
+    backend_id = selected
     backend_config = config.backend_config(backend_id)
     effective_options = config.effective_options(backend_id, options.options)
     if target is not None:
@@ -270,6 +283,52 @@ def _adapter_context(config: Config, options: VerifyOptions, record: FunctionRec
         cache_writes=not options.no_cache,
         fingerprint=adapter_fingerprint(backend_config.command, config.root),
     )
+
+
+def _candidate_backend_ids(config: Config, record: FunctionRecord) -> tuple[str, ...]:
+    target = record.target
+    if target is not None:
+        if target.backends:
+            return target.backends
+        if target.backend is not None:
+            return (target.backend,)
+    candidates = config.candidate_backend_ids()
+    if not candidates:
+        config.backend_config()
+    return candidates
+
+
+@dataclass(slots=True)
+class _GroupInput:
+    ctx: _AdapterContext
+    entries: list[tuple[FunctionRecord, int]]
+    manifest: Manifest
+    preflight: PreflightResult | None
+
+
+def _execute_group(task: _GroupInput) -> tuple[_AdapterContext, list[tuple[FunctionRecord, int, Evidence]]]:
+    ctx = task.ctx
+    descriptor, descriptor_error = _resolve_descriptor(ctx)
+    if descriptor_error is not None or descriptor is None:
+        message = descriptor_error or "adapter describe failed"
+        return ctx, [
+            (record, index, _error_evidence(record, message, descriptor, ctx.backend_id))
+            for record, index in task.entries
+        ]
+    selected = tuple(record for record, _index in task.entries)
+    evidences = _verify_selected(ctx, task.manifest, descriptor, task.preflight, selected)
+    return ctx, [(record, index, evidences[record.obligation_id]) for record, index in task.entries]
+
+
+def _run_group_tasks(
+    tasks: list[_GroupInput], *, max_parallel: int
+) -> list[tuple[_AdapterContext, list[tuple[FunctionRecord, int, Evidence]]]]:
+    if len(tasks) <= 1 or max_parallel <= 1:
+        return [_execute_group(task) for task in tasks]
+    workers = max(1, min(max_parallel, len(tasks)))
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="pyprove") as pool:
+        futures = [pool.submit(_execute_group, task) for task in tasks]
+        return [future.result() for future in futures]
 
 
 def _resolve_descriptor(ctx: _AdapterContext) -> tuple[AdapterDescriptor | None, str | None]:
@@ -298,6 +357,7 @@ def _cached_hit(cached: Evidence | None, record: FunctionRecord) -> Evidence | N
         or cached.status is not Status.PROVED
         or cached.guarantee_scope is None
         or not cached.guarantee_scope.is_complete()
+        or cached.bounds not in (None, {})
         or cached.assumptions
         or cached.trusted_items
     ):
@@ -417,6 +477,53 @@ def _verify_selected(
     return evidences
 
 
+def _run_candidates(
+    config: Config,
+    options: VerifyOptions,
+    manifest: Manifest,
+    preflight: PreflightResult | None,
+    contracted: list[FunctionRecord],
+) -> tuple[dict[str, Evidence], int]:
+    groups: dict[tuple[str, int, str], tuple[_AdapterContext, list[tuple[FunctionRecord, int]]]] = {}
+    candidate_ids: dict[str, tuple[str, ...]] = {}
+    for record in contracted:
+        ids = _candidate_backend_ids(config, record)
+        candidate_ids[record.obligation_id] = ids
+        for index, candidate in enumerate(ids):
+            ctx = _adapter_context(config, options, record, backend_id=candidate)
+            key = (ctx.backend_id, ctx.timeout_ms, canonical_json(ctx.effective_options))
+            if key not in groups:
+                groups[key] = (ctx, [])
+            groups[key][1].append((record, index))
+    evidences_by_id: dict[str, Evidence] = {}
+    total_spawns = 0
+    if groups:
+        tasks = [
+            _GroupInput(ctx=ctx, entries=entries, manifest=manifest, preflight=preflight)
+            for ctx, entries in groups.values()
+        ]
+        results = _run_group_tasks(tasks, max_parallel=config.max_parallel)
+        attempts_by_obligation: dict[str, dict[int, Evidence]] = {record.obligation_id: {} for record in contracted}
+        for ctx, entries in results:
+            total_spawns += ctx.adapter_spawns
+            for record, index, attempt in entries:
+                attempts_by_obligation[record.obligation_id][index] = attempt
+        for record in contracted:
+            ordered_attempts: list[Evidence] = []
+            for index, candidate in enumerate(candidate_ids[record.obligation_id]):
+                attempt = attempts_by_obligation[record.obligation_id].get(index)
+                if attempt is None:
+                    message = f"backend {candidate!r} produced no attempt for {record.obligation_id}"
+                    attempt = _error_evidence(record, message, None, candidate)
+                ordered_attempts.append(attempt)
+            evidences_by_id[record.obligation_id] = aggregate_attempts(record, tuple(ordered_attempts))
+    else:
+        default_context = _adapter_context(config, options)
+        _resolve_descriptor(default_context)
+        total_spawns += default_context.adapter_spawns
+    return evidences_by_id, total_spawns
+
+
 def _apply_baseline_if_configured(
     config: Config,
     options: VerifyOptions,
@@ -437,9 +544,11 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
     config = load_config(
         options.root,
         cli_backend=options.backend,
+        cli_backends=options.backends,
         cli_cache_dir=options.cache_dir,
         cli_timeout_ms=options.timeout_ms,
         cli_options=options.options,
+        cli_max_parallel=options.max_parallel,
     )
     if not options.preflight:
         config = replace(config, preflight=False)
@@ -462,27 +571,7 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
     if contracted and preflight_needed != config.preflight:
         config = replace(config, preflight=preflight_needed)
     preflight = _run_preflight_if_enabled(scoped_manifest, config)
-    groups: dict[tuple[str, int, str], tuple[_AdapterContext, list[FunctionRecord]]] = {}
-    default_context = _adapter_context(config, options)
-    for record in contracted:
-        ctx = _adapter_context(config, options, record)
-        key = (ctx.backend_id, ctx.timeout_ms, canonical_json(ctx.effective_options))
-        if key not in groups:
-            groups[key] = (ctx, [])
-        groups[key][1].append(record)
-    if not groups:
-        groups[("default", default_context.timeout_ms, "{}")] = (default_context, [])
-    evidences_by_id: dict[str, Evidence] = {}
-    total_spawns = 0
-    for ctx, records in groups.values():
-        descriptor, descriptor_error = _resolve_descriptor(ctx)
-        if descriptor_error is not None or descriptor is None:
-            message = descriptor_error or "adapter describe failed"
-            for record in records:
-                evidences_by_id[record.obligation_id] = _error_evidence(record, message, descriptor, ctx.backend_id)
-        else:
-            evidences_by_id.update(_verify_selected(ctx, manifest, descriptor, preflight, tuple(records)))
-        total_spawns += ctx.adapter_spawns
+    evidences_by_id, total_spawns = _run_candidates(config, options, manifest, preflight, contracted)
     evidences = tuple(sorted(evidences_by_id.values(), key=lambda evidence: evidence.obligation_id))
     gate = evaluate_gate(evidences, require=options.require)
     rule_eval = evaluate_rules(scoped_manifest, evidences, config)

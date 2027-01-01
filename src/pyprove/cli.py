@@ -49,7 +49,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     verify = subparsers.add_parser("verify", help="run preflight checks and backend proof obligations")
     verify.add_argument("path", nargs="?", default=".")
-    verify.add_argument("--backend")
+    verify.add_argument("--backend", action="append", default=[], metavar="BACKEND")
+    verify.add_argument("--max-parallel", type=int)
     verify.add_argument("--fresh", action="store_true", help="bypass cache reads and re-prove")
     verify.add_argument("--no-cache", action="store_true", help="disable cache reads and writes")
     verify.add_argument("--cache-dir")
@@ -116,9 +117,12 @@ def _cmd_manifest(args: argparse.Namespace) -> int:
 
 
 def _cmd_verify(args: argparse.Namespace) -> int:
+    selected_backends = tuple(args.backend)
     options = VerifyOptions(
         root=Path(args.path),
-        backend=args.backend,
+        backend=selected_backends[0] if len(selected_backends) == 1 else None,
+        backends=selected_backends if len(selected_backends) > 1 else (),
+        max_parallel=args.max_parallel,
         fresh=args.fresh,
         no_cache=args.no_cache,
         cache_dir=args.cache_dir,

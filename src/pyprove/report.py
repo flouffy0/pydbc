@@ -54,7 +54,7 @@ def render_json(result: VerifyResult, *, view: str = "unsatisfied") -> str:
     return json.dumps(build_report_dict(result, view=view), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
 
-def render_human(result: VerifyResult, *, view: str = "unsatisfied") -> str:
+def render_human(result: VerifyResult, *, view: str = "unsatisfied") -> str:  # noqa: C901 - report formatting
     """Render a verification result as a human-readable summary."""
     lines: list[str] = []
     lines.append(f"pyprove verify ({'PASS' if result.passed else 'FAIL'})")
@@ -75,6 +75,13 @@ def render_human(result: VerifyResult, *, view: str = "unsatisfied") -> str:
             line += f" provenance={evidence.provenance}"
             lines.append(line)
             lines.extend(f"    {diagnostic.code}: {diagnostic.message}" for diagnostic in evidence.diagnostics)
+            if evidence.attempts:
+                lines.append("    attempts:")
+                for attempt in evidence.attempts:
+                    lines.append(f"      {attempt.backend_id} {attempt.status.value} provenance={attempt.provenance}")
+                    lines.extend(
+                        f"        {diagnostic.code}: {diagnostic.message}" for diagnostic in attempt.diagnostics
+                    )
     else:
         lines.append("obligations: none")
     if result.rules.diagnostics:
@@ -134,7 +141,19 @@ def render_sarif(result: VerifyResult, *, view: str = "unsatisfied") -> str:
                 "level": "error",
                 "message": {"text": message},
                 "locations": [],
-                "properties": {"obligation_id": evidence.obligation_id, "provenance": evidence.provenance},
+                "properties": {
+                    "obligation_id": evidence.obligation_id,
+                    "provenance": evidence.provenance,
+                    "attempts": [
+                        {
+                            "backend_id": attempt.backend_id,
+                            "status": attempt.status.value,
+                            "provenance": attempt.provenance,
+                            "diagnostic_codes": [diagnostic.code for diagnostic in attempt.diagnostics],
+                        }
+                        for attempt in evidence.attempts
+                    ],
+                },
             }
         )
     document = {

@@ -141,3 +141,31 @@ def test_expression_helpers_fail_closed_if_evaluated_runtime(call: object) -> No
     action = cast("Any", call)
     with pytest.raises(SpecificationUsageError):
         action()
+
+
+def test_pyprove_backends_list_is_validated_and_attached() -> None:
+    @pyprove(backends=("nagini", "touchstone"))
+    def target(x: int) -> int:
+        return x
+
+    options = get_pyprove_target(target)
+    assert options is not None
+    assert options.backend is None
+    assert options.backends == ("nagini", "touchstone")
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "error"),
+    [
+        ({"backends": "nagini"}, TypeError),
+        ({"backends": ()}, ValueError),
+        ({"backends": []}, ValueError),
+        ({"backends": ("",)}, ValueError),
+        ({"backends": ("nagini", "nagini")}, ValueError),
+        ({"backends": (1,)}, TypeError),
+        ({"backend": "nagini", "backends": ("touchstone",)}, ValueError),
+    ],
+)
+def test_pyprove_backends_validation_fail_closed(kwargs: dict[str, object], error: type[Exception]) -> None:
+    with pytest.raises(error):
+        pyprove(**cast("Any", kwargs))

@@ -134,3 +134,27 @@ def test_scope_requires_every_field_for_completeness() -> None:
 def test_evidence_round_trips_through_dict() -> None:
     evidence = _evidence(Status.PROVED)
     assert Evidence.from_dict(evidence.to_dict()).to_dict() == evidence.to_dict()
+
+
+def test_evidence_attempts_round_trip_through_dict() -> None:
+    attempt = _evidence(Status.PROVED)
+    aggregate = Evidence(
+        obligation_id=attempt.obligation_id,
+        contract_id=attempt.contract_id,
+        contract_ids=attempt.contract_ids,
+        contract_digest=attempt.contract_digest,
+        adapter_id="multi",
+        adapter_version="1",
+        backend_id="multi",
+        backend_version="1",
+        solver_id=None,
+        solver_version=None,
+        translation_id="multi.v1",
+        status=Status.PROVED,
+        guarantee_scope=SCOPE,
+        attempts=(attempt,),
+    )
+    round_tripped = Evidence.from_dict(aggregate.to_dict())
+    assert round_tripped.to_dict() == aggregate.to_dict()
+    assert len(round_tripped.attempts) == 1
+    assert round_tripped.attempts[0].backend_id == "mock"

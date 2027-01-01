@@ -59,7 +59,9 @@ _UNSUPPORTED_BODY_NODES: tuple[type[ast.AST], ...] = (
 _CLAUSE_NAMES = frozenset({"requires", "ensures", "invariant", "variant"})
 _PROLOGUE_KINDS = frozenset({"requires", "ensures", "variant"})
 _LOOP_KINDS = frozenset({"invariant", "variant"})
-_PYPROVE_OPTION_NAMES = frozenset({"backend", "timeout_ms", "preflight", "options", "pure", "predicate", "enabled"})
+_PYPROVE_OPTION_NAMES = frozenset(
+    {"backend", "backends", "timeout_ms", "preflight", "options", "pure", "predicate", "enabled"}
+)
 _ALLOWED_DECORATORS = frozenset({"pyprove", "requires", "ensures", "dataclass", "staticmethod", "classmethod"})
 _CONTRACT_ORDERS = ("requires", "ensures", "invariant", "variant")
 
@@ -203,13 +205,21 @@ def _valid_option_value(value: object) -> bool:
     return False
 
 
-def _validate_target_option(  # noqa: C901, PLR0911 - option schema dispatch
+def _validate_target_option(  # noqa: C901, PLR0911, PLR0912 - option schema dispatch
     name: str, value: object
 ) -> tuple[object | None, str | None]:
     if name == "backend":
         if not isinstance(value, str) or not value:
             return None, "pyprove backend must be a non-empty string"
         return value, None
+    if name == "backends":
+        if not isinstance(value, (list, tuple)) or not value:
+            return None, "pyprove backends must be a non-empty ordered list or tuple"
+        if any(not isinstance(item, str) or not item for item in value):
+            return None, "pyprove backends entries must be non-empty strings"
+        if len(set(value)) != len(value):
+            return None, "pyprove backends must not contain duplicate backend names"
+        return tuple(value), None
     if name == "timeout_ms":
         if not isinstance(value, int) or isinstance(value, bool):
             return None, "pyprove timeout_ms must be an integer"
@@ -245,6 +255,7 @@ def _parse_pyprove_decorator(
     column = None if column is None else column + 1
     if decorator.args:
         issues.append(_Issue("PYPROVE-CONTRACT-OPTION", "pyprove decorator accepts keyword options only", line, column))
+    seen_backend_keys: set[str] = set()
     for keyword in decorator.keywords:
         if keyword.arg is None:
             issues.append(_Issue("PYPROVE-CONTRACT-OPTION", "pyprove options cannot use ** expansion", line, column))
@@ -259,6 +270,8 @@ def _parse_pyprove_decorator(
                 )
             )
             continue
+        if keyword.arg in {"backend", "backends"}:
+            seen_backend_keys.add(keyword.arg)
         raw, error = _literal_option_value(keyword.value)
         if error is not None:
             issues.append(
@@ -282,6 +295,10 @@ def _parse_pyprove_decorator(
             )
             continue
         values[keyword.arg] = validated
+    if seen_backend_keys == {"backend", "backends"}:
+        issues.append(
+            _Issue("PYPROVE-CONTRACT-OPTION", "pyprove accepts either backend or backends, not both", line, column)
+        )
     return values, issues
 
 
@@ -334,6 +351,8 @@ def _parse_target_decorators(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.
     options = raw_options if isinstance(raw_options, dict) else {}
     raw_backend = values.get("backend")
     backend = raw_backend if isinstance(raw_backend, str) else None
+    raw_backends = values.get("backends")
+    backends = raw_backends if isinstance(raw_backends, tuple) else ()
     raw_timeout = values.get("timeout_ms")
     timeout_ms = raw_timeout if isinstance(raw_timeout, int) and not isinstance(raw_timeout, bool) else None
     raw_preflight = values.get("preflight")
@@ -343,6 +362,7 @@ def _parse_target_decorators(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.
     raw_enabled = values.get("enabled")
     config = TargetConfig(
         backend=backend,
+        backends=backends,
         timeout_ms=timeout_ms,
         preflight=preflight,
         options=tuple(sorted(options.items())),
@@ -1274,6 +1294,7 @@ def _merge_target_configs(base: TargetConfig | None, override: TargetConfig | No
         merged = base.merged(override)
         return TargetConfig(
             backend=merged.backend,
+            backends=merged.backends,
             timeout_ms=merged.timeout_ms,
             preflight=merged.preflight,
             options=merged.options,
@@ -1284,6 +1305,7 @@ def _merge_target_configs(base: TargetConfig | None, override: TargetConfig | No
     if base is not None:
         return TargetConfig(
             backend=base.backend,
+            backends=base.backends,
             timeout_ms=base.timeout_ms,
             preflight=base.preflight,
             options=base.options,
@@ -1294,6 +1316,7 @@ def _merge_target_configs(base: TargetConfig | None, override: TargetConfig | No
     if override is not None:
         return TargetConfig(
             backend=override.backend,
+            backends=override.backends,
             timeout_ms=override.timeout_ms,
             preflight=override.preflight,
             options=override.options,

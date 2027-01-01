@@ -1,12 +1,17 @@
+"""Tests for configuration loading and validation."""
+
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from tests.conftest import write_project
 
 from pyprove.config import load_config
 from pyprove.errors import ConfigError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SOURCE = "def f(x: int) -> int:\n    return x\n"
 

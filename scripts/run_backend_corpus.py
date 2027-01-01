@@ -22,14 +22,16 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pyprove.contracts import get_contracts
 from pyprove.runtime import evaluate_contract_expression
 from pyprove.status import ALL_STATUSES, Status
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CORPUS = REPO_ROOT / "tests" / "fixtures" / "backends" / "corpus"
@@ -66,6 +68,8 @@ class BackendUnavailableError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class CorpusCase:
+    """One corpus case contract with witnesses and expectations."""
+
     id: str
     family: str
     function: str
@@ -78,126 +82,201 @@ class CorpusCase:
 
 @dataclass(frozen=True, slots=True)
 class Corpus:
+    """Validated backend corpus root and ordered cases."""
+
     root: Path
     cases: tuple[CorpusCase, ...]
 
     def source_path(self, case: CorpusCase) -> Path:
+        """Return the absolute fixture source path for a case."""
         return self.root / case.path
 
 
 def _require_str(raw: dict[str, Any], key: str, context: str) -> str:
     value = raw.get(key)
     if not isinstance(value, str) or not value:
-        raise CorpusError(f"{context}.{key} must be a non-empty string")
+        msg = f"{context}.{key} must be a non-empty string"
+        raise CorpusError(msg)
     return value
+
+
+def _parse_case_header(
+    item: dict[str, Any],
+    context: str,
+    seen: set[str],
+) -> tuple[str, str, str, str, str, Path]:
+    case_id = _require_str(item, "id", context)
+    if case_id in seen:
+        msg = f"duplicate corpus case id {case_id!r}"
+        raise CorpusError(msg)
+    seen.add(case_id)
+    family = _require_str(item, "family", context)
+    function = _require_str(item, "function", context)
+    kind = _require_str(item, "kind", context)
+    if kind not in CASE_KINDS:
+        msg = f"{context}.kind must be one of {sorted(CASE_KINDS)}"
+        raise CorpusError(msg)
+    rel_path = _require_str(item, "path", context)
+    relative = Path(rel_path)
+    if relative.is_absolute() or ".." in relative.parts:
+        msg = f"{context}.path must stay inside the corpus directory"
+        raise CorpusError(msg)
+    return case_id, family, function, kind, rel_path, relative
+
+
+def _fixture_params(root: Path, relative: Path, rel_path: str, function: str, context: str) -> list[str]:
+    source_path = root / relative
+    if not source_path.is_file():
+        msg = f"{context}.path does not exist: {rel_path}"
+        raise CorpusError(msg)
+    try:
+        tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=str(source_path))
+    except (OSError, SyntaxError) as exc:
+        msg = f"{context}.path cannot be parsed: {exc}"
+        raise CorpusError(msg) from exc
+    functions = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == function]
+    if len(functions) != 1:
+        msg = f"{context} function {function!r} must appear exactly once in {rel_path}"
+        raise CorpusError(msg)
+    return [arg.arg for arg in functions[0].args.args]
+
+
+def _parse_witnesses(
+    item: dict[str, Any],
+    context: str,
+    params: list[str],
+    kind: str,
+) -> tuple[dict[str, Any], ...]:
+    witnesses_raw = item.get("witnesses", [])
+    if not isinstance(witnesses_raw, list) or not all(isinstance(w, dict) for w in witnesses_raw):
+        msg = f"{context}.witnesses must be a list of objects"
+        raise CorpusError(msg)
+    witnesses: list[dict[str, Any]] = []
+    for witness in witnesses_raw:
+        unknown = sorted(set(witness) - set(params))
+        if unknown:
+            msg = f"{context} witness has unknown parameters: {unknown}"
+            raise CorpusError(msg)
+        if not witness:
+            msg = f"{context} witness must not be empty"
+            raise CorpusError(msg)
+        witnesses.append({key: witness[key] for key in sorted(witness)})
+    if kind == "negative" and not witnesses:
+        msg = f"{context} negative case needs at least one CPython witness"
+        raise CorpusError(msg)
+    return tuple(witnesses)
+
+
+def _parse_forbid(item: dict[str, Any], context: str) -> list[str]:
+    forbid_raw = item.get("forbid_proved", [])
+    if not isinstance(forbid_raw, list) or not all(isinstance(b, str) for b in forbid_raw):
+        msg = f"{context}.forbid_proved must be a list of backend ids"
+        raise CorpusError(msg)
+    unknown_forbid = sorted(set(forbid_raw) - set(REAL_BACKENDS))
+    if unknown_forbid:
+        msg = f"{context}.forbid_proved has unknown backends: {unknown_forbid}"
+        raise CorpusError(msg)
+    return [item for item in forbid_raw if isinstance(item, str)]
+
+
+def _parse_expected(
+    item: dict[str, Any],
+    context: str,
+    kind: str,
+    forbid_raw: list[str],
+) -> dict[str, tuple[str, ...]]:
+    expected_raw = item.get("expected", {})
+    if not isinstance(expected_raw, dict):
+        msg = f"{context}.expected must be an object"
+        raise CorpusError(msg)
+    expected: dict[str, tuple[str, ...]] = {}
+    for backend, values in expected_raw.items():
+        if backend not in REAL_BACKENDS:
+            msg = f"{context}.expected has unknown backend {backend!r}"
+            raise CorpusError(msg)
+        if not isinstance(values, list) or not values or not all(isinstance(v, str) for v in values):
+            msg = f"{context}.expected.{backend} must be a non-empty list of statuses"
+            raise CorpusError(msg)
+        if len(set(values)) != len(values):
+            msg = f"{context}.expected.{backend} contains duplicates"
+            raise CorpusError(msg)
+        unknown_status = sorted(set(values) - STATUS_VALUES)
+        if unknown_status:
+            msg = f"{context}.expected.{backend} has unknown statuses: {unknown_status}"
+            raise CorpusError(msg)
+        if kind != "positive" and Status.PROVED.value in values:
+            msg = f"{context} cannot expect proved for a {kind} case"
+            raise CorpusError(msg)
+        if backend in forbid_raw and Status.PROVED.value in values:
+            msg = f"{context} forbids proved for {backend} but expects it"
+            raise CorpusError(msg)
+        expected[backend] = tuple(values)
+    return expected
+
+
+def _validate_case_allowed(case: CorpusCase, expected: dict[str, tuple[str, ...]], context: str) -> None:
+    for backend, values in expected.items():
+        allowed = allowed_statuses(case, backend)
+        forbidden = sorted(set(values) - allowed)
+        if forbidden:
+            msg = f"{context}.expected.{backend} not allowed for {case.id}: {forbidden}"
+            raise CorpusError(msg)
+
+
+def _parse_corpus_case(root: Path, index: int, item: object, seen: set[str]) -> CorpusCase:
+    context = f"cases[{index}]"
+    if not isinstance(item, dict):
+        msg = f"{context} must be an object"
+        raise CorpusError(msg)
+    case_id, family, function, kind, rel_path, relative = _parse_case_header(item, context, seen)
+    params = _fixture_params(root, relative, rel_path, function, context)
+    witnesses = _parse_witnesses(item, context, params, kind)
+    forbid_raw = _parse_forbid(item, context)
+    expected = _parse_expected(item, context, kind, forbid_raw)
+    case = CorpusCase(
+        id=case_id,
+        family=family,
+        function=function,
+        kind=kind,
+        path=rel_path,
+        witnesses=witnesses,
+        forbid_proved=frozenset(forbid_raw),
+        expected=expected,
+    )
+    _validate_case_allowed(case, expected, context)
+    return case
 
 
 def _validate_manifest(root: Path, raw: Any) -> Corpus:
     if not isinstance(raw, dict):
-        raise CorpusError("corpus manifest must be a JSON object")
+        msg = "corpus manifest must be a JSON object"
+        raise CorpusError(msg)
     if raw.get("schema") != CORPUS_SCHEMA:
-        raise CorpusError(f"corpus schema must be {CORPUS_SCHEMA!r}")
+        msg = f"corpus schema must be {CORPUS_SCHEMA!r}"
+        raise CorpusError(msg)
     raw_cases = raw.get("cases")
     if not isinstance(raw_cases, list) or not raw_cases:
-        raise CorpusError("corpus cases must be a non-empty list")
+        msg = "corpus cases must be a non-empty list"
+        raise CorpusError(msg)
     seen: set[str] = set()
-    cases: list[CorpusCase] = []
-    for index, item in enumerate(raw_cases):
-        context = f"cases[{index}]"
-        if not isinstance(item, dict):
-            raise CorpusError(f"{context} must be an object")
-        case_id = _require_str(item, "id", context)
-        if case_id in seen:
-            raise CorpusError(f"duplicate corpus case id {case_id!r}")
-        seen.add(case_id)
-        family = _require_str(item, "family", context)
-        function = _require_str(item, "function", context)
-        kind = _require_str(item, "kind", context)
-        if kind not in CASE_KINDS:
-            raise CorpusError(f"{context}.kind must be one of {sorted(CASE_KINDS)}")
-        rel_path = _require_str(item, "path", context)
-        relative = Path(rel_path)
-        if relative.is_absolute() or ".." in relative.parts:
-            raise CorpusError(f"{context}.path must stay inside the corpus directory")
-        source_path = root / relative
-        if not source_path.is_file():
-            raise CorpusError(f"{context}.path does not exist: {rel_path}")
-        try:
-            tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=str(source_path))
-        except (OSError, SyntaxError) as exc:
-            raise CorpusError(f"{context}.path cannot be parsed: {exc}") from exc
-        functions = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == function]
-        if len(functions) != 1:
-            raise CorpusError(f"{context} function {function!r} must appear exactly once in {rel_path}")
-        params = [arg.arg for arg in functions[0].args.args]
-        witnesses_raw = item.get("witnesses", [])
-        if not isinstance(witnesses_raw, list) or not all(isinstance(w, dict) for w in witnesses_raw):
-            raise CorpusError(f"{context}.witnesses must be a list of objects")
-        witnesses: list[dict[str, Any]] = []
-        for witness in witnesses_raw:
-            unknown = sorted(set(witness) - set(params))
-            if unknown:
-                raise CorpusError(f"{context} witness has unknown parameters: {unknown}")
-            if not witness:
-                raise CorpusError(f"{context} witness must not be empty")
-            witnesses.append({key: witness[key] for key in sorted(witness)})
-        if kind == "negative" and not witnesses:
-            raise CorpusError(f"{context} negative case needs at least one CPython witness")
-        forbid_raw = item.get("forbid_proved", [])
-        if not isinstance(forbid_raw, list) or not all(isinstance(b, str) for b in forbid_raw):
-            raise CorpusError(f"{context}.forbid_proved must be a list of backend ids")
-        unknown_forbid = sorted(set(forbid_raw) - set(REAL_BACKENDS))
-        if unknown_forbid:
-            raise CorpusError(f"{context}.forbid_proved has unknown backends: {unknown_forbid}")
-        expected_raw = item.get("expected", {})
-        if not isinstance(expected_raw, dict):
-            raise CorpusError(f"{context}.expected must be an object")
-        expected: dict[str, tuple[str, ...]] = {}
-        for backend, values in expected_raw.items():
-            if backend not in REAL_BACKENDS:
-                raise CorpusError(f"{context}.expected has unknown backend {backend!r}")
-            if not isinstance(values, list) or not values or not all(isinstance(v, str) for v in values):
-                raise CorpusError(f"{context}.expected.{backend} must be a non-empty list of statuses")
-            if len(set(values)) != len(values):
-                raise CorpusError(f"{context}.expected.{backend} contains duplicates")
-            unknown_status = sorted(set(values) - STATUS_VALUES)
-            if unknown_status:
-                raise CorpusError(f"{context}.expected.{backend} has unknown statuses: {unknown_status}")
-            if kind != "positive" and Status.PROVED.value in values:
-                raise CorpusError(f"{context} cannot expect proved for a {kind} case")
-            if backend in forbid_raw and Status.PROVED.value in values:
-                raise CorpusError(f"{context} forbids proved for {backend} but expects it")
-            expected[backend] = tuple(values)
-        case = CorpusCase(
-            id=case_id,
-            family=family,
-            function=function,
-            kind=kind,
-            path=rel_path,
-            witnesses=tuple(witnesses),
-            forbid_proved=frozenset(forbid_raw),
-            expected=expected,
-        )
-        for backend, values in expected.items():
-            allowed = allowed_statuses(case, backend)
-            forbidden = sorted(set(values) - allowed)
-            if forbidden:
-                raise CorpusError(f"{context}.expected.{backend} not allowed for {case_id}: {forbidden}")
-        cases.append(case)
-    return Corpus(root=root, cases=tuple(cases))
+    cases = tuple(_parse_corpus_case(root, index, item, seen) for index, item in enumerate(raw_cases))
+    return Corpus(root=root, cases=cases)
 
 
 def load_corpus(root: Path | str = DEFAULT_CORPUS) -> Corpus:
+    """Load and validate a corpus manifest from a directory."""
     root_path = Path(root).resolve()
     manifest_path = root_path / "corpus.json"
     try:
         raw = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise CorpusError(f"cannot read corpus manifest {manifest_path}: {exc}") from exc
+        msg = f"cannot read corpus manifest {manifest_path}: {exc}"
+        raise CorpusError(msg) from exc
     return _validate_manifest(root_path, raw)
 
 
 def allowed_statuses(case: CorpusCase, backend: str) -> frozenset[str]:
+    """Return statuses allowed for a case and backend."""
     if case.kind == "positive":
         allowed = set(ALLOWED_POSITIVE)
     elif case.kind == "negative":
@@ -213,6 +292,7 @@ def allowed_statuses(case: CorpusCase, backend: str) -> frozenset[str]:
 
 
 def classify(case: CorpusCase, backend: str, status: str) -> str:
+    """Classify an observed status as ok or mismatch for a case."""
     if status not in STATUS_VALUES:
         return "mismatch"
     if backend in case.expected:
@@ -223,6 +303,7 @@ def classify(case: CorpusCase, backend: str, status: str) -> str:
 
 
 def proved_forbidden(case: CorpusCase, backend: str, status: str) -> bool:
+    """Return whether an observed proved status violates the case contract."""
     return status == Status.PROVED.value and Status.PROVED.value not in allowed_statuses(case, backend)
 
 
@@ -234,44 +315,48 @@ def _parse_literal(raw: str) -> Any:
     try:
         return ast.literal_eval(text)
     except (ValueError, SyntaxError) as exc:
-        raise ValueError(f"not a literal: {raw!r}") from exc
+        msg = f"not a literal: {raw!r}"
+        raise ValueError(msg) from exc
 
 
-def parse_counterexample(message: str, param_names: list[str] | tuple[str, ...]) -> dict[str, Any] | None:
-    """Extract complete parameter assignments from a backend diagnostic, if possible."""
-    params = tuple(param_names)
-    if not params or not isinstance(message, str) or not message.strip():
+def _parse_json_counterexample(stripped: str, params: tuple[str, ...]) -> dict[str, Any] | None:
+    if not stripped.startswith("{"):
         return None
-    stripped = message.strip()
-    if stripped.startswith("{"):
-        try:
-            parsed = json.loads(stripped)
-        except json.JSONDecodeError:
-            parsed = None
-        if isinstance(parsed, dict):
-            keys = set(parsed)
-            if set(params) <= keys and keys <= set(params):
-                return {name: parsed[name] for name in sorted(params)}
+    try:
+        parsed = json.loads(stripped)
+    except json.JSONDecodeError:
+        return None
+    if isinstance(parsed, dict) and set(parsed) == set(params):
+        return {name: parsed[name] for name in sorted(params)}
+    return None
+
+
+def _parse_call_counterexample(message: str, params: tuple[str, ...]) -> dict[str, Any] | None:
     call_match = _CALL_RE.search(message)
-    if call_match is not None:
-        raw_args = [item.strip() for item in call_match.group(1).split(",") if item.strip()]
-        values: dict[str, Any] = {}
-        positional: list[str] = []
-        try:
-            for item in raw_args:
-                if "=" in item:
-                    key, raw_value = item.split("=", 1)
-                    key = key.strip()
-                    if key in params:
-                        values[key] = _parse_literal(raw_value)
-                else:
-                    positional.append(item)
-            for name, raw_value in zip(params, positional, strict=False):
-                values.setdefault(name, _parse_literal(raw_value))
-        except ValueError:
-            values = {}
-        if set(values) == set(params):
-            return {name: values[name] for name in sorted(params)}
+    if call_match is None:
+        return None
+    raw_args = [item.strip() for item in call_match.group(1).split(",") if item.strip()]
+    values: dict[str, Any] = {}
+    positional: list[str] = []
+    try:
+        for item in raw_args:
+            if "=" in item:
+                key, raw_value = item.split("=", 1)
+                key = key.strip()
+                if key in params:
+                    values[key] = _parse_literal(raw_value)
+            else:
+                positional.append(item)
+        for name, raw_value in zip(params, positional, strict=False):
+            values.setdefault(name, _parse_literal(raw_value))
+    except ValueError:
+        return None
+    if set(values) == set(params):
+        return {name: values[name] for name in sorted(params)}
+    return None
+
+
+def _parse_assignment_counterexample(message: str, params: tuple[str, ...]) -> dict[str, Any] | None:
     assignments: dict[str, Any] = {}
     try:
         for key, raw_value in _ASSIGNMENT_RE.findall(message):
@@ -284,18 +369,35 @@ def parse_counterexample(message: str, param_names: list[str] | tuple[str, ...])
     return None
 
 
+def parse_counterexample(message: str, param_names: list[str] | tuple[str, ...]) -> dict[str, Any] | None:
+    """Extract complete parameter assignments from a backend diagnostic, if possible."""
+    params = tuple(param_names)
+    if not params or not message.strip():
+        return None
+    stripped = message.strip()
+    result = _parse_json_counterexample(stripped, params)
+    if result is not None:
+        return result
+    result = _parse_call_counterexample(message, params)
+    if result is not None:
+        return result
+    return _parse_assignment_counterexample(message, params)
+
+
 def _load_fixture_function(
     source_path: Path, function_name: str
 ) -> tuple[Callable[..., Any], dict[str, list[str]], tuple[str, ...]]:
     module_name = "_pyprove_corpus_" + re.sub(r"[^a-zA-Z0-9_]", "_", source_path.parent.name)
     spec = importlib.util.spec_from_file_location(module_name, source_path)
     if spec is None or spec.loader is None:
-        raise CorpusError(f"cannot import fixture {source_path}")
+        msg = f"cannot import fixture {source_path}"
+        raise CorpusError(msg)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     function = getattr(module, function_name, None)
     if not callable(function):
-        raise CorpusError(f"function {function_name!r} is not callable in {source_path}")
+        msg = f"function {function_name!r} is not callable in {source_path}"
+        raise CorpusError(msg)
     signature = inspect.signature(function)
     param_names = tuple(signature.parameters)
     bundle = get_contracts(function)
@@ -325,39 +427,34 @@ def _json_value(value: Any) -> Any:
     return repr(value)
 
 
-def replay_inputs(source_path: Path, function_name: str, inputs: dict[str, Any]) -> dict[str, Any]:
-    """Replay one candidate input against the CPython fixture and its contracts."""
-    try:
-        function, contracts, param_names = _load_fixture_function(source_path, function_name)
-    except (CorpusError, ImportError, OSError) as exc:
-        return {"status": "error", "inputs": inputs, "detail": str(exc)}
-    if set(inputs) != set(param_names):
-        return {
-            "status": "error",
-            "inputs": inputs,
-            "detail": f"expected parameters {list(param_names)}, got {sorted(inputs)}",
-        }
+def _replay_with_function(
+    function: Callable[..., Any],
+    contracts: dict[str, list[str]],
+    param_names: tuple[str, ...],
+    inputs: dict[str, Any],
+) -> dict[str, Any]:
     env = {name: inputs[name] for name in param_names}
     try:
         precondition_holds = all(
             _evaluate_contract(expression, env, param_names=param_names, ensures=False)
             for expression in contracts["requires"]
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - fixture code is untrusted test input
         return {"status": "error", "inputs": inputs, "detail": f"precondition evaluation failed: {exc}"}
     if not precondition_holds:
         return {"status": "invalid_precondition", "inputs": inputs, "precondition_holds": False}
     try:
         result = function(**inputs)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - fixture code is untrusted test input
         return {"status": "error", "inputs": inputs, "detail": f"function raised {type(exc).__name__}: {exc}"}
     result_env = {**env, "result": result}
-    failed_ensures: list[str] = []
     try:
-        for expression in contracts["ensures"]:
-            if not _evaluate_contract(expression, result_env, param_names=param_names, ensures=True):
-                failed_ensures.append(expression)
-    except Exception as exc:
+        failed_ensures = [
+            expression
+            for expression in contracts["ensures"]
+            if not _evaluate_contract(expression, result_env, param_names=param_names, ensures=True)
+        ]
+    except Exception as exc:  # noqa: BLE001 - fixture code is untrusted test input
         return {
             "status": "error",
             "inputs": inputs,
@@ -373,11 +470,28 @@ def replay_inputs(source_path: Path, function_name: str, inputs: dict[str, Any])
     }
 
 
+def replay_inputs(source_path: Path, function_name: str, inputs: dict[str, Any]) -> dict[str, Any]:
+    """Replay one candidate input against the CPython fixture and its contracts."""
+    try:
+        function, contracts, param_names = _load_fixture_function(source_path, function_name)
+    except (CorpusError, ImportError, OSError) as exc:
+        return {"status": "error", "inputs": inputs, "detail": str(exc)}
+    if set(inputs) != set(param_names):
+        return {
+            "status": "error",
+            "inputs": inputs,
+            "detail": f"expected parameters {list(param_names)}, got {sorted(inputs)}",
+        }
+    return _replay_with_function(function, contracts, param_names, inputs)
+
+
 def replay_case_witnesses(corpus: Corpus, case: CorpusCase) -> list[dict[str, Any]]:
+    """Replay every manifest witness for a corpus case in CPython."""
     return [replay_inputs(corpus.source_path(case), case.function, witness) for witness in case.witnesses]
 
 
 def format_witness(witness: dict[str, Any]) -> str:
+    """Format a witness as deterministic key=value text."""
     return " ".join(f"{key}={witness[key]!r}" for key in sorted(witness))
 
 
@@ -385,10 +499,12 @@ class CLISession:
     """Invokes the pyprove CLI directly and records a deterministic transcript."""
 
     def __init__(self, env: dict[str, str]) -> None:
+        """Store the environment and initialize an empty transcript."""
         self.env = env
         self.transcript: list[dict[str, Any]] = []
 
     def verify(self, root: Path, *, backend: str, meta: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Invoke the direct CLI verify command and record the exchange."""
         command = [
             sys.executable,
             "-m",
@@ -432,9 +548,11 @@ class CLISession:
             try:
                 parsed = json.loads(completed.stdout)
             except json.JSONDecodeError as exc:
-                raise CorpusError(f"CLI verify stdout is not JSON: {exc}") from exc
+                msg = f"CLI verify stdout is not JSON: {exc}"
+                raise CorpusError(msg) from exc
             if not isinstance(parsed, dict):
-                raise CorpusError("CLI verify stdout JSON is not an object")
+                msg = "CLI verify stdout JSON is not an object"
+                raise CorpusError(msg)
             report = parsed
         return payload, report
 
@@ -453,7 +571,7 @@ def _toml_value(value: object) -> str:
 
 def _find_executable(name: str) -> str | None:
     found = shutil.which(name)
-    if found:
+    if found is not None:
         return found
     fallback = Path.home() / ".local" / "bin" / name
     if fallback.is_file() and os.access(fallback, os.X_OK):
@@ -465,9 +583,11 @@ def _real_backend_setup(backend: str) -> dict[str, Any]:
     adapter = _find_executable(f"pyprove-adapter-{backend}")
     tool = _find_executable(REAL_TOOL_NAMES[backend])
     if adapter is None:
-        raise BackendUnavailableError(f"pyprove-adapter-{backend} entry point is missing; run uv sync")
+        msg = f"pyprove-adapter-{backend} entry point is missing; run uv sync"
+        raise BackendUnavailableError(msg)
     if tool is None:
-        raise BackendUnavailableError(f"{REAL_TOOL_NAMES[backend]} is missing; run scripts/install-dev-backends.sh")
+        msg = f"{REAL_TOOL_NAMES[backend]} is missing; run scripts/install-dev-backends.sh"
+        raise BackendUnavailableError(msg)
     if backend == "crosshair":
         options: dict[str, Any] = {"crosshair_command": [tool, "check"]}
     elif backend == "esbmc":
@@ -486,7 +606,8 @@ def _real_backend_setup(backend: str) -> dict[str, Any]:
 
 def _stub_backend_setup(backend: str) -> dict[str, Any]:
     if not STUB_ADAPTER.is_file():
-        raise BackendUnavailableError(f"stub adapter is missing: {STUB_ADAPTER}")
+        msg = f"stub adapter is missing: {STUB_ADAPTER}"
+        raise BackendUnavailableError(msg)
     return {
         "adapter_command": ["{python}", str(STUB_ADAPTER), "--backend", backend, "--strength", STUB_STRENGTHS[backend]],
         "options": {},
@@ -497,7 +618,7 @@ def _stub_backend_setup(backend: str) -> dict[str, Any]:
 
 def _stub_observation(case: CorpusCase, backend: str) -> tuple[str, str]:
     expected = case.expected.get(backend)
-    if expected:
+    if expected is not None:
         status = expected[0]
     elif case.kind == "negative":
         status = Status.FAILED.value
@@ -550,7 +671,8 @@ def _fixture_parameters(corpus: Corpus, case: CorpusCase) -> tuple[str, ...]:
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and node.name == case.function:
             return tuple(arg.arg for arg in node.args.args)
-    raise CorpusError(f"function {case.function!r} not found in {case.path}")
+    msg = f"function {case.function!r} not found in {case.path}"
+    raise CorpusError(msg)
 
 
 def _sanitize(value: Any, replacements: list[tuple[str, str]]) -> Any:
@@ -600,7 +722,7 @@ def _diagnostic_replays(
     return replays
 
 
-def _run_case(
+def _run_case(  # noqa: PLR0913 - explicit per-case scenario configuration
     corpus: Corpus,
     case: CorpusCase,
     backend: str,
@@ -629,14 +751,14 @@ def _run_case(
     exit_code = payload.get("exit_code")
     if not isinstance(report.get("obligations"), list):
         stderr = str(payload.get("stderr", "")).strip()
-        raise CorpusError(f"CLI verify produced no report for {backend}/{case.id} (exit {exit_code}): {stderr[:500]}")
+        msg = f"CLI verify produced no report for {backend}/{case.id} (exit {exit_code}): {stderr[:500]}"
+        raise CorpusError(msg)
     expected_item = f"app.{case.function}"
     rows = [row for row in report["obligations"] if isinstance(row, dict) and row.get("item_path") == expected_item]
     if len(rows) != 1:
         observed_items = [row.get("item_path") for row in report["obligations"] if isinstance(row, dict)]
-        raise CorpusError(
-            f"expected one obligation for {expected_item} in {backend}/{case.id}, observed {observed_items}"
-        )
+        msg = f"expected one obligation for {expected_item} in {backend}/{case.id}, observed {observed_items}"
+        raise CorpusError(msg)
     row = rows[0]
     status = str(row.get("status", "error"))
     param_names = _fixture_parameters(corpus, case)
@@ -666,7 +788,7 @@ def _run_case(
     return observation, elapsed
 
 
-def _run_once(
+def _run_once(  # noqa: PLR0913 - explicit per-run scenario configuration
     corpus: Corpus,
     backends: tuple[str, ...],
     setups: dict[str, dict[str, Any]],
@@ -704,35 +826,80 @@ def _run_once(
     return observations, timings, time.perf_counter() - started
 
 
+def _esbmc_version(tool_path: str) -> str:
+    completed = subprocess.run(  # noqa: S603 - fixed local tool version probe
+        [tool_path, "--version"], text=True, capture_output=True, timeout=20, check=False
+    )
+    match = re.search(r"ESBMC version\s+(\S+)", completed.stdout + completed.stderr)
+    if match is not None:
+        return str(match.group(1))
+    return "unknown"
+
+
+def _nagini_version(tool_path: str) -> str:
+    try:
+        first_line = Path(tool_path).read_text(encoding="utf-8").splitlines()[0]
+    except (OSError, IndexError):
+        return "unknown"
+    if first_line.startswith("#!"):
+        interpreter = first_line[2:].strip().split()[0]
+        completed = subprocess.run(  # noqa: S603 - read package metadata of the isolated tool env
+            [interpreter, "-c", "import importlib.metadata as m; print(m.version('nagini'))"],
+            text=True,
+            capture_output=True,
+            timeout=20,
+            check=False,
+        )
+        if completed.returncode == 0 and completed.stdout.strip():
+            return completed.stdout.strip()
+    return "unknown"
+
+
 def _tool_version(backend: str, tool_path: str) -> str:
     if backend == "crosshair":
         return importlib.metadata.version("crosshair-tool")
     if backend == "touchstone":
         return importlib.metadata.version("touchstone-prover")
     if backend == "esbmc":
-        completed = subprocess.run(  # noqa: S603 - fixed local tool version probe
-            [tool_path, "--version"], text=True, capture_output=True, timeout=20, check=False
-        )
-        match = re.search(r"ESBMC version\s+(\S+)", completed.stdout + completed.stderr)
-        return match.group(1) if match else "unknown"
+        return _esbmc_version(tool_path)
     if backend == "nagini":
-        try:
-            first_line = Path(tool_path).read_text(encoding="utf-8").splitlines()[0]
-        except (OSError, IndexError):
-            return "unknown"
-        if first_line.startswith("#!"):
-            interpreter = first_line[2:].strip().split()[0]
-            completed = subprocess.run(  # noqa: S603 - read package metadata of the isolated tool env
-                [interpreter, "-c", "import importlib.metadata as m; print(m.version('nagini'))"],
-                text=True,
-                capture_output=True,
-                timeout=20,
-                check=False,
-            )
-            if completed.returncode == 0 and completed.stdout.strip():
-                return completed.stdout.strip()
-        return "unknown"
+        return _nagini_version(tool_path)
     return "unknown"
+
+
+def _run_payload(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "status": item["status"],
+        "classification": item["classification"],
+        "proved_forbidden": item["proved_forbidden"],
+        "diagnostic_codes": [entry["code"] for entry in item["diagnostics"]],
+        "diagnostic_replays": item["diagnostic_replays"],
+        "bounds": item["bounds"],
+        "assumptions": item["assumptions"],
+        "trusted_items": item["trusted_items"],
+        "provenance": item["provenance"],
+    }
+
+
+def _diagnostic_replay_failures(case_runs: list[dict[str, Any]]) -> int:
+    failures = 0
+    for item in case_runs:
+        for replay_entry in item["diagnostic_replays"]:
+            replay = replay_entry.get("replay", {})
+            if not isinstance(replay, dict) or replay.get("status") != "valid_counterexample":
+                failures += 1
+    return failures
+
+
+def _witness_totals(corpus: Corpus) -> tuple[int, int]:
+    checks = 0
+    invalid = 0
+    for case in corpus.cases:
+        for replay in replay_case_witnesses(corpus, case):
+            checks += 1
+            if replay.get("status") != "valid_counterexample":
+                invalid += 1
+    return checks, invalid
 
 
 def _build_matrix(
@@ -758,23 +925,7 @@ def _build_matrix(
             case_runs = sorted(grouped[(backend, case.id)], key=lambda item: int(item["run"]))
             statuses = [str(item["status"]) for item in case_runs]
             classifications = [str(item["classification"]) for item in case_runs]
-            signatures = [
-                json.dumps(
-                    {
-                        "status": item["status"],
-                        "classification": item["classification"],
-                        "proved_forbidden": item["proved_forbidden"],
-                        "diagnostic_codes": [entry["code"] for entry in item["diagnostics"]],
-                        "diagnostic_replays": item["diagnostic_replays"],
-                        "bounds": item["bounds"],
-                        "assumptions": item["assumptions"],
-                        "trusted_items": item["trusted_items"],
-                        "provenance": item["provenance"],
-                    },
-                    sort_keys=True,
-                )
-                for item in case_runs
-            ]
+            signatures = [json.dumps(_run_payload(item), sort_keys=True) for item in case_runs]
             status_stable = len(set(statuses)) == 1
             stable = len(set(signatures)) == 1
             if not status_stable:
@@ -783,11 +934,7 @@ def _build_matrix(
                 unstable_observations += 1
             mismatches += sum(1 for value in classifications if value != "ok")
             forbidden_count += sum(1 for item in case_runs if bool(item["proved_forbidden"]))
-            for item in case_runs:
-                for replay_entry in item["diagnostic_replays"]:
-                    replay = replay_entry.get("replay", {})
-                    if not isinstance(replay, dict) or replay.get("status") != "valid_counterexample":
-                        diagnostic_replay_failures += 1
+            diagnostic_replay_failures += _diagnostic_replay_failures(case_runs)
             witness_replays = replay_case_witnesses(corpus, case)
             results.append(
                 {
@@ -807,30 +954,10 @@ def _build_matrix(
                     "proved_forbidden": any(bool(item["proved_forbidden"]) for item in case_runs),
                     "stable_across_runs": stable,
                     "witness_replays": witness_replays,
-                    "runs": [
-                        {
-                            "run": item["run"],
-                            "status": item["status"],
-                            "classification": item["classification"],
-                            "proved_forbidden": item["proved_forbidden"],
-                            "diagnostic_codes": [entry["code"] for entry in item["diagnostics"]],
-                            "diagnostic_replays": item["diagnostic_replays"],
-                            "bounds": item["bounds"],
-                            "assumptions": item["assumptions"],
-                            "trusted_items": item["trusted_items"],
-                            "provenance": item["provenance"],
-                        }
-                        for item in case_runs
-                    ],
+                    "runs": [{"run": item["run"], **_run_payload(item)} for item in case_runs],
                 }
             )
-    witness_checks = 0
-    invalid_witness_replays = 0
-    for case in corpus.cases:
-        for replay in replay_case_witnesses(corpus, case):
-            witness_checks += 1
-            if replay.get("status") != "valid_counterexample":
-                invalid_witness_replays += 1
+    witness_checks, invalid_witness_replays = _witness_totals(corpus)
     summary = {
         "cases": len(corpus.cases),
         "backends": len(backends),
@@ -873,7 +1000,7 @@ def _build_matrix(
     }
 
 
-def _build_timings(
+def _build_timings(  # noqa: PLR0913 - timing report fields are explicit keyword inputs
     *,
     mode: str,
     backends: tuple[str, ...],
@@ -1001,7 +1128,7 @@ def _write_json(path: Path, payload: Any) -> None:
     path.write_text(json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=True) + "\n", encoding="utf-8")
 
 
-def run_corpus(
+def run_corpus(  # noqa: PLR0913 - corpus run configuration is explicit keyword API
     *,
     corpus_root: Path,
     backends: tuple[str, ...],
@@ -1011,10 +1138,12 @@ def run_corpus(
     output: Path | None,
     max_wall_seconds: float,
 ) -> int:
+    """Run the corpus against selected backends and write artifacts."""
     corpus = load_corpus(corpus_root)
     ordered_backends = tuple(backend for backend in REAL_BACKENDS if backend in backends)
     if not ordered_backends:
-        raise CorpusError("no backends selected")
+        msg = "no backends selected"
+        raise CorpusError(msg)
     setups: dict[str, dict[str, Any]] = {}
     for backend in ordered_backends:
         setups[backend] = _real_backend_setup(backend) if mode == "real" else _stub_backend_setup(backend)
@@ -1111,6 +1240,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse arguments and run the stub or real corpus."""
     parser = _build_parser()
     args = parser.parse_args(argv)
     if args.real and args.stub:

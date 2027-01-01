@@ -1,3 +1,5 @@
+"""Run configured ruff and ty preflight checks, including generated predicates."""
+
 from __future__ import annotations
 
 import shutil
@@ -5,16 +7,20 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from pyprove.config import Config
 from pyprove.diagnostics import Diagnostic
-from pyprove.manifest import Manifest
 from pyprove.predicates import generate_for_manifest
+
+if TYPE_CHECKING:
+    from pyprove.config import Config
+    from pyprove.manifest import Manifest
 
 
 @dataclass(frozen=True, slots=True)
 class PreflightResult:
+    """Aggregated preflight tool status, versions and diagnostics."""
+
     ok: bool
     tool: str
     command: tuple[str, ...]
@@ -36,6 +42,7 @@ def _run(command: list[str], root: Path, timeout_ms: int) -> subprocess.Complete
 
 
 def tool_version(command: tuple[str, ...], root: Path) -> str:
+    """Return the version string reported by a configured tool."""
     if not command:
         return "unknown"
     executable = command[0]
@@ -107,6 +114,7 @@ def _run_gate(
 
 
 def generate_predicate_files(manifest: Manifest, directory: Path) -> list[Path]:
+    """Write generated predicate modules below directory and return their paths."""
     directory.mkdir(parents=True, exist_ok=True)
     paths: list[Path] = []
     for generated in generate_for_manifest(manifest):
@@ -118,6 +126,7 @@ def generate_predicate_files(manifest: Manifest, directory: Path) -> list[Path]:
 
 
 def run_preflight(manifest: Manifest, config: Config) -> PreflightResult:
+    """Run all configured preflight checks for a manifest."""
     if not config.preflight:
         return PreflightResult(ok=True, tool="preflight", command=(), version="disabled", diagnostics=())
     results: list[PreflightResult] = []
@@ -161,6 +170,7 @@ def run_preflight(manifest: Manifest, config: Config) -> PreflightResult:
 
 
 def preflight_summary(result: PreflightResult) -> dict[str, Any]:
+    """Return the JSON-serializable summary of a preflight result."""
     return {
         "ok": result.ok,
         "tool": result.tool,

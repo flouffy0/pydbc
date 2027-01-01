@@ -1,6 +1,10 @@
+"""Shared pytest fixtures and helpers for pyprove tests."""
+
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -65,11 +69,8 @@ def write_project(
 
 
 def run_cli(*args: str, cwd: Path | None = None, env: dict[str, str] | None = None) -> tuple[int, str, str]:
-    import os
-    import subprocess
-
     merged_env = os.environ.copy()
-    if env:
+    if env is not None:
         merged_env.update(env)
     completed = subprocess.run(
         [sys.executable, "-m", "pyprove", *args],

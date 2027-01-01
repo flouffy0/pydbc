@@ -1,12 +1,17 @@
+"""Tests for JSON, human and SARIF verification reports."""
+
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from tests.conftest import write_project
+from tests.conftest import run_cli, write_project
 
 from pyprove.report import build_report_dict, render_human, render_json, render_sarif
 from pyprove.verify import VerifyOptions, run_verify
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SOURCE = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
 
@@ -48,8 +53,6 @@ def test_human_and_sarif_rendering_include_failures(tmp_path: Path) -> None:
 
 
 def test_report_output_file_leaves_stdout_empty(tmp_path: Path) -> None:
-    from tests.conftest import run_cli
-
     root = write_project(tmp_path, SOURCE)
     output = tmp_path / "report.json"
     code, out, _ = run_cli("verify", str(root), "--fresh", "--format", "json", "--all", "--output", str(output))

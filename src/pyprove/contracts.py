@@ -12,6 +12,8 @@ type ClauseKind = Literal["requires", "ensures"]
 
 @dataclass(frozen=True, slots=True)
 class ContractClause:
+    """One attached requires or ensures clause string."""
+
     kind: ClauseKind
     expression: str
     ordinal: int
@@ -19,20 +21,25 @@ class ContractClause:
 
 @dataclass(frozen=True, slots=True)
 class ContractBundle:
+    """Ordered collection of contract clauses attached to a callable."""
+
     clauses: tuple[ContractClause, ...]
 
 
 def _validate_expression(kind: ClauseKind, expression: str) -> None:
     if not isinstance(expression, str):
-        raise TypeError(f"{kind} contract must be a string, got {type(expression).__name__}")
+        msg = f"{kind} contract must be a string, got {type(expression).__name__}"
+        raise TypeError(msg)
     if not expression.strip():
-        raise ValueError(f"{kind} contract must not be empty")
+        msg = f"{kind} contract must not be empty"
+        raise ValueError(msg)
 
 
 def _record[F: Callable[..., Any]](func: F, kind: ClauseKind, expression: str) -> F:
     _validate_expression(kind, expression)
-    existing: ContractBundle = getattr(func, CONTRACT_ATTR, ContractBundle(()))
-    clauses = list(existing.clauses)
+    existing = getattr(func, CONTRACT_ATTR, None)
+    bundle = existing if isinstance(existing, ContractBundle) else ContractBundle(())
+    clauses = list(bundle.clauses)
     ordinal = sum(1 for clause in clauses if clause.kind == kind)
     clauses.append(ContractClause(kind=kind, expression=expression, ordinal=ordinal))
     setattr(func, CONTRACT_ATTR, ContractBundle(tuple(clauses)))
@@ -44,6 +51,7 @@ def requires[F: Callable[..., Any]](expression: str) -> Callable[[F], F]:
     _validate_expression("requires", expression)
 
     def decorate(func: F) -> F:
+        """Attach the validated requires expression to the decorated function."""
         return _record(func, "requires", expression)
 
     return decorate
@@ -54,6 +62,7 @@ def ensures[F: Callable[..., Any]](expression: str) -> Callable[[F], F]:
     _validate_expression("ensures", expression)
 
     def decorate(func: F) -> F:
+        """Attach the validated ensures expression to the decorated function."""
         return _record(func, "ensures", expression)
 
     return decorate

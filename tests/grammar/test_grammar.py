@@ -1,3 +1,5 @@
+"""Tests for contract expression grammar validation."""
+
 from __future__ import annotations
 
 import pytest

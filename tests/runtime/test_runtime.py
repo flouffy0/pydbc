@@ -1,12 +1,17 @@
+"""Tests for opt-in runtime contract evaluation."""
+
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from pyprove.contracts import ensures, requires
 from pyprove.grammar import ContractSyntaxError
 from pyprove.runtime import ContractEvaluationError, ContractViolation, check_contracts
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_check_contracts_enforces_requires_and_ensures() -> None:

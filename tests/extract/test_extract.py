@@ -1,9 +1,14 @@
+"""Tests for AST-only contract extraction."""
+
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pyprove.extract import extract_project
 from pyprove.manifest import build_manifest
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_extraction_never_executes_user_code(tmp_path: Path) -> None:

@@ -8,13 +8,19 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONHASHSEED=0
+export TZ=UTC
+export LC_ALL=C.UTF-8
+export PYTHONWARNINGS=error
+
 usage() {
   cat <<'EOF'
 Usage: scripts/check-gates.sh [--real-backends]
 
 Runs the local gate:
-  uv sync --locked
-  ruff format --check, ruff check, ty check
+  uv sync --locked and exact pinned ruff/ty version checks
+  ruff format --check, ruff check --no-fix, ty check --error-on-warning
   pytest suite and benchmark contract test
   verification artifact script
   wheel/sdist build
@@ -50,43 +56,74 @@ step() {
   printf '\n== %s ==\n' "$1"
 }
 
+if ! command -v uv >/dev/null 2>&1; then
+  echo "check-gates: uv is missing" >&2
+  exit 2
+fi
+if [ ! -f uv.lock ]; then
+  echo "check-gates: uv.lock is missing" >&2
+  exit 2
+fi
+
 step "uv sync --locked"
-uv sync --locked
+if ! uv sync --locked; then
+  echo "check-gates: uv sync --locked failed" >&2
+  exit 2
+fi
+
+step "pinned tool versions"
+if ! ruff_version="$(uv run --frozen ruff --version 2>/dev/null)"; then
+  echo "check-gates: pinned ruff is unavailable" >&2
+  exit 2
+fi
+if [ "$ruff_version" != "ruff 0.17.6" ]; then
+  echo "check-gates: expected ruff 0.17.6, got $ruff_version" >&2
+  exit 2
+fi
+if ! ty_version="$(uv run --frozen ty --version 2>/dev/null)"; then
+  echo "check-gates: pinned ty is unavailable" >&2
+  exit 2
+fi
+if [ "$ty_version" != "ty 0.0.110" ]; then
+  echo "check-gates: expected ty 0.0.110, got $ty_version" >&2
+  exit 2
+fi
+printf 'ruff: %s\nty: %s\n' "$ruff_version" "$ty_version"
 
 step "ruff format --check"
-uv run ruff format --check .
+uv run --frozen ruff format --check .
 
 step "ruff check"
-uv run ruff check .
+uv run --frozen ruff check --no-fix .
 
 step "ty check"
-uv run ty check
+uv run --frozen ty check --error-on-warning .
 
 step "pytest"
-uv run pytest -q
+uv run --frozen pytest -q
 
 step "benchmark contract test"
-uv run pytest benchmarks/test_benchmark_contract.py -q
+uv run --frozen pytest benchmarks/test_benchmark_contract.py -q
 
 step "verification artifacts"
-uv run python scripts/run_verification.py
+uv run --frozen python scripts/run_verification.py
 
 step "build"
 rm -rf dist
 uv build
 
 step "production install isolation"
-uv run python scripts/check_production_install.py
+uv run --frozen python scripts/check_production_install.py
 
 if [ "$real_backends" = "1" ]; then
   step "pinned dev backend check"
   scripts/install-dev-backends.sh --check
 
   step "real backend smoke test"
-  uv run python scripts/run_real_backends.py
+  uv run --frozen python scripts/run_real_backends.py
 
   step "real backend corpus"
-  uv run python scripts/run_backend_corpus.py --real
+  uv run --frozen python scripts/run_backend_corpus.py --real
 fi
 
 printf '\nall gates passed\n'

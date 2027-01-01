@@ -5,10 +5,13 @@ from __future__ import annotations
 import ast
 import copy
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, override
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _ALLOWED_CALLS = frozenset({"abs", "min", "max"})
+_MIN_MAX_ARITY = 2
 
 
 class HarnessError(Exception):
@@ -17,21 +20,25 @@ class HarnessError(Exception):
 
 class _ReturnRewriter(ast.NodeTransformer):
     def __init__(self, ensures_nodes: list[ast.expr]) -> None:
+        """Store the ensures expressions inserted before each rewritten return."""
         self.ensures_nodes = ensures_nodes
 
+    @override
     def visit_Return(self, node: ast.Return) -> list[ast.stmt]:
+        """Replace a return with result binding, assertions and a final return."""
         value = node.value if node.value is not None else ast.Constant(value=None)
         statements: list[ast.stmt] = [
             ast.Assign(targets=[ast.Name(id="_pyprove_result", ctx=ast.Store())], value=value)
         ]
-        for ensure_node in self.ensures_nodes:
-            statements.append(ast.Assert(test=copy.deepcopy(ensure_node), msg=None))
+        statements.extend(ast.Assert(test=copy.deepcopy(ensure_node), msg=None) for ensure_node in self.ensures_nodes)
         statements.append(ast.Return(value=ast.Name(id="_pyprove_result", ctx=ast.Load())))
         return statements
 
 
 @dataclass(frozen=True, slots=True)
 class StructuralInfo:
+    """Structural facts derived from a target function and its contracts."""
+
     name: str
     requires: tuple[str, ...]
     ensures: tuple[str, ...]
@@ -60,15 +67,18 @@ def _parse_expression(expression: str) -> ast.expr:
     try:
         return ast.parse(expression.strip(), mode="eval").body
     except SyntaxError as exc:
-        raise HarnessError(f"invalid contract expression: {exc.msg}") from exc
+        msg = f"invalid contract expression: {exc.msg}"
+        raise HarnessError(msg) from exc
 
 
 def _find_function(tree: ast.Module, name: str) -> ast.FunctionDef:
     matches = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name]
     if not matches:
-        raise HarnessError(f"function {name!r} was not found in the source module")
+        msg = f"function {name!r} was not found in the source module"
+        raise HarnessError(msg)
     if len(matches) > 1:
-        raise HarnessError(f"function {name!r} is ambiguous in the source module")
+        msg = f"function {name!r} is ambiguous in the source module"
+        raise HarnessError(msg)
     return matches[0]
 
 
@@ -96,18 +106,25 @@ def _uses_old(ensures: tuple[str, ...]) -> bool:
 
 def _replace_result_and_old(node: ast.expr, *, result_name: str, old_style: str, params: set[str]) -> ast.expr:
     class Rewriter(ast.NodeTransformer):
+        """AST transformer that rewrites result and old(...) references."""
+
+        @override
         def visit_Name(self, node: ast.Name) -> ast.AST:
+            """Rewrite result to the harness-specific result expression."""
             if node.id == "result":
                 if old_style == "call":
                     return ast.Call(func=ast.Name(id=result_name, ctx=ast.Load()), args=[], keywords=[])
                 return ast.Name(id=result_name, ctx=node.ctx)
             return node
 
+        @override
         def visit_Call(self, node: ast.Call) -> ast.AST:
+            """Rewrite old(name) according to the target harness convention."""
             if isinstance(node.func, ast.Name) and node.func.id == "old" and len(node.args) == 1:
                 arg = node.args[0]
                 if not isinstance(arg, ast.Name) or arg.id not in params:
-                    raise HarnessError("old(...) takes one parameter name")
+                    msg = "old(...) takes one parameter name"
+                    raise HarnessError(msg)
                 if old_style == "call":
                     return ast.Call(func=ast.Name(id="Old", ctx=ast.Load()), args=[arg], keywords=[])
                 if old_style == "snapshot":
@@ -223,7 +240,7 @@ def _rebound_names(node: ast.FunctionDef) -> frozenset[str]:
             for alias in child.names:
                 if alias.name != "*":
                     names.add(alias.asname or alias.name.split(".")[0])
-        elif isinstance(child, ast.ExceptHandler) and child.name:
+        elif isinstance(child, ast.ExceptHandler) and child.name is not None and child.name != "":
             names.add(child.name)
     return frozenset(names)
 
@@ -271,6 +288,32 @@ def _may_produce_float(node: ast.AST) -> bool:
     return False
 
 
+def _unsafe_nagini_binop(
+    node: ast.BinOp,
+    guarded_params: frozenset[str],
+    rebound_names: frozenset[str],
+) -> bool:
+    if isinstance(node.op, ast.Div):
+        return True
+    return isinstance(node.op, (ast.FloorDiv, ast.Mod)) and not _is_safe_nagini_divisor(
+        node.right, guarded_params, rebound_names
+    )
+
+
+def _unsafe_nagini_augassign(
+    node: ast.AugAssign,
+    guarded_params: frozenset[str],
+    rebound_names: frozenset[str],
+) -> bool:
+    if isinstance(node.op, ast.Div):
+        return True
+    if not isinstance(node.op, (ast.FloorDiv, ast.Mod)):
+        return False
+    if not _is_safe_nagini_divisor(node.value, guarded_params, rebound_names):
+        return True
+    return _negative_int_literal(node.value) is not None and not isinstance(node.target, ast.Name)
+
+
 def _nagini_unsafe_arithmetic(
     sources: list[ast.AST],
     guarded_params: frozenset[str],
@@ -278,21 +321,20 @@ def _nagini_unsafe_arithmetic(
 ) -> bool:
     for source in sources:
         for child in ast.walk(source):
-            if isinstance(child, ast.BinOp):
-                if isinstance(child.op, ast.Div):
-                    return True
-                if isinstance(child.op, (ast.FloorDiv, ast.Mod)) and not _is_safe_nagini_divisor(
-                    child.right, guarded_params, rebound_names
-                ):
-                    return True
-            elif isinstance(child, ast.AugAssign):
-                if isinstance(child.op, ast.Div):
-                    return True
-                if isinstance(child.op, (ast.FloorDiv, ast.Mod)):
-                    if not _is_safe_nagini_divisor(child.value, guarded_params, rebound_names):
-                        return True
-                    if _negative_int_literal(child.value) is not None and not isinstance(child.target, ast.Name):
-                        return True
+            if isinstance(child, ast.BinOp) and _unsafe_nagini_binop(child, guarded_params, rebound_names):
+                return True
+            if isinstance(child, ast.AugAssign) and _unsafe_nagini_augassign(child, guarded_params, rebound_names):
+                return True
+    return False
+
+
+def _call_is_integer_expression(node: ast.Call, func_name: str, int_params: frozenset[str]) -> bool:
+    if node.keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
+        return False
+    if func_name == "abs":
+        return len(node.args) == 1 and _is_integer_expression(node.args[0], int_params)
+    if func_name in {"min", "max"}:
+        return len(node.args) >= _MIN_MAX_ARITY and all(_is_integer_expression(arg, int_params) for arg in node.args)
     return False
 
 
@@ -310,12 +352,7 @@ def _is_integer_expression(node: ast.expr, int_params: frozenset[str]) -> bool:
             _is_integer_expression(node.left, int_params) and _is_integer_expression(node.right, int_params)
         )
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-        if node.keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
-            return False
-        if node.func.id == "abs":
-            return len(node.args) == 1 and _is_integer_expression(node.args[0], int_params)
-        if node.func.id in {"min", "max"}:
-            return len(node.args) >= 2 and all(_is_integer_expression(arg, int_params) for arg in node.args)
+        return _call_is_integer_expression(node, node.func.id, int_params)
     return False
 
 
@@ -325,7 +362,7 @@ def _nagini_unsafe_min_max(sources: list[ast.AST], int_params: frozenset[str]) -
             if isinstance(child, ast.Call) and isinstance(child.func, ast.Name) and child.func.id in {"min", "max"}:
                 if child.keywords or any(isinstance(arg, ast.Starred) for arg in child.args):
                     return True
-                if len(child.args) < 2:
+                if len(child.args) < _MIN_MAX_ARITY:
                     return True
                 if not all(_is_integer_expression(arg, int_params) for arg in child.args):
                     return True
@@ -335,7 +372,9 @@ def _nagini_unsafe_min_max(sources: list[ast.AST], int_params: frozenset[str]) -
 class _NaginiLowerer(ast.NodeTransformer):
     """Rewrite Nagini fragments into Python-equivalent supported forms."""
 
+    @override
     def visit_Call(self, node: ast.Call) -> ast.AST:
+        """Lower multi-argument integer min/max calls to nested binary calls."""
         visited = self.generic_visit(node)
         if not isinstance(visited, ast.Call):
             return visited
@@ -343,7 +382,7 @@ class _NaginiLowerer(ast.NodeTransformer):
         if (
             isinstance(node.func, ast.Name)
             and node.func.id in {"min", "max"}
-            and len(node.args) > 2
+            and len(node.args) > _MIN_MAX_ARITY
             and not node.keywords
             and not any(isinstance(arg, ast.Starred) for arg in node.args)
         ):
@@ -357,7 +396,9 @@ class _NaginiLowerer(ast.NodeTransformer):
             return ast.copy_location(ast.fix_missing_locations(current), node)
         return node
 
+    @override
     def visit_BinOp(self, node: ast.BinOp) -> ast.AST:
+        """Lower floor division and modulo by negative literals exactly."""
         visited = self.generic_visit(node)
         if not isinstance(visited, ast.BinOp):
             return visited
@@ -387,7 +428,9 @@ class _NaginiLowerer(ast.NodeTransformer):
         )
         return ast.copy_location(ast.fix_missing_locations(replacement), node)
 
+    @override
     def visit_AugAssign(self, node: ast.AugAssign) -> ast.AST:
+        """Lower augmented floor division and modulo by negative literals."""
         visited = self.generic_visit(node)
         if not isinstance(visited, ast.AugAssign):
             return visited
@@ -427,7 +470,8 @@ class _NaginiLowerer(ast.NodeTransformer):
 def _lower_nagini_expression(expression: ast.expr) -> ast.expr:
     lowered = _NaginiLowerer().visit(copy.deepcopy(expression))
     if not isinstance(lowered, ast.expr):
-        raise HarnessError("Nagini lowering produced a non-expression")
+        msg = "Nagini lowering produced a non-expression"
+        raise HarnessError(msg)
     return ast.fix_missing_locations(lowered)
 
 
@@ -480,6 +524,164 @@ def _structural_info(node: ast.FunctionDef, requires: tuple[str, ...], ensures: 
     )
 
 
+def _old_names_in_ensures(ensures: tuple[str, ...]) -> list[str]:
+    return sorted(
+        {
+            arg.id
+            for expression in ensures
+            for call in ast.walk(_parse_expression(expression))
+            if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "old"
+            for arg in call.args
+            if isinstance(arg, ast.Name)
+        }
+    )
+
+
+def _apply_crosshair(
+    clone: ast.FunctionDef,
+    requires: tuple[str, ...],
+    ensures: tuple[str, ...],
+    params: set[str],
+) -> ast.FunctionDef:
+    prefix: list[ast.stmt] = [ast.Assert(test=_parse_expression(expression), msg=None) for expression in requires]
+    prefix.extend(
+        ast.Assign(
+            targets=[ast.Name(id=f"_pyprove_old_{old_name}", ctx=ast.Store())],
+            value=ast.Name(id=old_name, ctx=ast.Load()),
+        )
+        for old_name in _old_names_in_ensures(ensures)
+    )
+    ensures_nodes = [
+        _replace_result_and_old(
+            _parse_expression(expression), result_name="_pyprove_result", old_style="snapshot", params=params
+        )
+        for expression in ensures
+    ]
+    rewriter = _ReturnRewriter(ensures_nodes)
+    rewritten_body: list[ast.stmt] = []
+    for statement in clone.body:
+        rewritten = rewriter.visit(statement)
+        if isinstance(rewritten, list):
+            rewritten_body.extend(rewritten)
+        elif rewritten is not None:
+            rewritten_body.append(rewritten)
+    clone.body = prefix + rewritten_body
+    return clone
+
+
+def _apply_esbmc(
+    clone: ast.FunctionDef,
+    requires: tuple[str, ...],
+    ensures: tuple[str, ...],
+    params: set[str],
+) -> ast.FunctionDef:
+    prefix = [
+        ast.Expr(
+            value=ast.Call(
+                func=ast.Name(id="__ESBMC_requires", ctx=ast.Load()),
+                args=[_parse_expression(expression)],
+                keywords=[],
+            )
+        )
+        for expression in requires
+    ]
+    prefix.extend(
+        ast.Expr(
+            value=ast.Call(
+                func=ast.Name(id="__ESBMC_ensures", ctx=ast.Load()),
+                args=[
+                    _replace_result_and_old(
+                        _parse_expression(expression),
+                        result_name="__ESBMC_return_value",
+                        old_style="plain",
+                        params=params,
+                    )
+                ],
+                keywords=[],
+            )
+        )
+        for expression in ensures
+    )
+    clone.body = prefix + clone.body
+    return clone
+
+
+def _apply_touchstone(clone: ast.FunctionDef, requires: tuple[str, ...], ensures: tuple[str, ...]) -> ast.FunctionDef:
+    decorators: list[ast.expr] = [
+        ast.Call(func=ast.Name(id="require", ctx=ast.Load()), args=[ast.Constant(value=expression)], keywords=[])
+        for expression in requires
+    ]
+    decorators.extend(
+        ast.Call(func=ast.Name(id="ensure", ctx=ast.Load()), args=[ast.Constant(value=expression)], keywords=[])
+        for expression in ensures
+    )
+    clone.decorator_list = decorators
+    return clone
+
+
+def _apply_nagini(
+    clone: ast.FunctionDef,
+    requires: tuple[str, ...],
+    ensures: tuple[str, ...],
+    params: set[str],
+) -> ast.FunctionDef:
+    lowered_clone = _NaginiLowerer().visit(clone)
+    if not isinstance(lowered_clone, ast.FunctionDef):
+        msg = "Nagini lowering produced an invalid function"
+        raise HarnessError(msg)
+    clone = lowered_clone
+    prefix = [
+        ast.Expr(
+            value=ast.Call(
+                func=ast.Name(id="Requires", ctx=ast.Load()),
+                args=[_lower_nagini_expression(_parse_expression(expression))],
+                keywords=[],
+            )
+        )
+        for expression in requires
+    ]
+    prefix.extend(
+        ast.Expr(
+            value=ast.Call(
+                func=ast.Name(id="Ensures", ctx=ast.Load()),
+                args=[
+                    _lower_nagini_expression(
+                        _replace_result_and_old(
+                            _parse_expression(expression), result_name="Result", old_style="call", params=params
+                        )
+                    )
+                ],
+                keywords=[],
+            )
+        )
+        for expression in ensures
+    )
+    clone.body = prefix + clone.body
+    return clone
+
+
+def _apply_mode(
+    clone: ast.FunctionDef,
+    *,
+    mode: str,
+    requires: tuple[str, ...],
+    ensures: tuple[str, ...],
+    params: set[str],
+) -> ast.FunctionDef:
+    if mode == "crosshair":
+        return _apply_crosshair(clone, requires, ensures, params)
+    if mode == "esbmc":
+        return _apply_esbmc(clone, requires, ensures, params)
+    if mode == "touchstone":
+        return _apply_touchstone(clone, requires, ensures)
+    if mode == "nagini":
+        return _apply_nagini(clone, requires, ensures, params)
+    if mode == "plain":
+        return clone
+    msg = f"unknown harness mode {mode!r}"
+    raise HarnessError(msg)
+
+
 def _clean_module(
     tree: ast.Module,
     *,
@@ -513,116 +715,8 @@ def _clean_module(
         clone.decorator_list = [
             decorator for decorator in clone.decorator_list if _contract_name(decorator) not in {"requires", "ensures"}
         ]
-        if clone.name != target_name:
-            new_body.append(clone)
-            continue
-        if mode == "crosshair":
-            prefix: list[ast.stmt] = []
-            for expression in requires:
-                prefix.append(ast.Assert(test=_parse_expression(expression), msg=None))
-            old_names = sorted(
-                {
-                    arg.id
-                    for expression in ensures
-                    for call in ast.walk(_parse_expression(expression))
-                    if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "old"
-                    for arg in call.args
-                    if isinstance(arg, ast.Name)
-                }
-            )
-            for old_name in old_names:
-                prefix.append(
-                    ast.Assign(
-                        targets=[ast.Name(id=f"_pyprove_old_{old_name}", ctx=ast.Store())],
-                        value=ast.Name(id=old_name, ctx=ast.Load()),
-                    )
-                )
-            ensures_nodes = [
-                _replace_result_and_old(
-                    _parse_expression(expression), result_name="_pyprove_result", old_style="snapshot", params=params
-                )
-                for expression in ensures
-            ]
-
-            rewriter = _ReturnRewriter(ensures_nodes)
-            rewritten_body: list[ast.stmt] = []
-            for statement in clone.body:
-                rewritten = rewriter.visit(statement)
-                if isinstance(rewritten, list):
-                    rewritten_body.extend(rewritten)
-                elif rewritten is not None:
-                    rewritten_body.append(rewritten)
-            clone.body = prefix + rewritten_body
-        elif mode == "esbmc":
-            prefix = []
-            for expression in requires:
-                prefix.append(
-                    ast.Expr(
-                        value=ast.Call(
-                            func=ast.Name(id="__ESBMC_requires", ctx=ast.Load()),
-                            args=[_parse_expression(expression)],
-                            keywords=[],
-                        )
-                    )
-                )
-            for expression in ensures:
-                transformed = _replace_result_and_old(
-                    _parse_expression(expression), result_name="__ESBMC_return_value", old_style="plain", params=params
-                )
-                prefix.append(
-                    ast.Expr(
-                        value=ast.Call(
-                            func=ast.Name(id="__ESBMC_ensures", ctx=ast.Load()), args=[transformed], keywords=[]
-                        )
-                    )
-                )
-            clone.body = prefix + clone.body
-        elif mode == "touchstone":
-            decorators: list[ast.expr] = [
-                ast.Call(
-                    func=ast.Name(id="require", ctx=ast.Load()), args=[ast.Constant(value=expression)], keywords=[]
-                )
-                for expression in requires
-            ]
-            decorators += [
-                ast.Call(func=ast.Name(id="ensure", ctx=ast.Load()), args=[ast.Constant(value=expression)], keywords=[])
-                for expression in ensures
-            ]
-            clone.decorator_list = decorators
-        elif mode == "nagini":
-            lowered_clone = _NaginiLowerer().visit(clone)
-            if not isinstance(lowered_clone, ast.FunctionDef):
-                raise HarnessError("Nagini lowering produced an invalid function")
-            clone = lowered_clone
-            prefix = []
-            for expression in requires:
-                prefix.append(
-                    ast.Expr(
-                        value=ast.Call(
-                            func=ast.Name(id="Requires", ctx=ast.Load()),
-                            args=[_lower_nagini_expression(_parse_expression(expression))],
-                            keywords=[],
-                        )
-                    )
-                )
-            for expression in ensures:
-                transformed = _replace_result_and_old(
-                    _parse_expression(expression), result_name="Result", old_style="call", params=params
-                )
-                transformed = _lower_nagini_expression(transformed)
-                prefix.append(
-                    ast.Expr(
-                        value=ast.Call(func=ast.Name(id="Ensures", ctx=ast.Load()), args=[transformed], keywords=[])
-                    )
-                )
-            clone.body = prefix + clone.body
-        elif mode == "plain":
-            pass
-        else:
-            raise HarnessError(f"unknown harness mode {mode!r}")
-        if mode == "nagini":
-            # Result/Old imports are added by the caller; keep imports clean here.
-            pass
+        if clone.name == target_name:
+            clone = _apply_mode(clone, mode=mode, requires=requires, ensures=ensures, params=params)
         new_body.append(clone)
     module = ast.Module(body=new_body, type_ignores=[])
     ast.fix_missing_locations(module)
@@ -650,11 +744,13 @@ def _source_from_obligation(obligation: dict[str, Any], project_root: Path) -> t
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
-        raise HarnessError(f"cannot read source {path}: {exc}") from exc
+        msg = f"cannot read source {path}: {exc}"
+        raise HarnessError(msg) from exc
     try:
         tree = ast.parse(text, filename=str(path))
     except SyntaxError as exc:
-        raise HarnessError(f"cannot parse source {path}: {exc}") from exc
+        msg = f"cannot parse source {path}: {exc}"
+        raise HarnessError(msg) from exc
     return text, tree
 
 
@@ -664,6 +760,7 @@ def build_harness(
     *,
     mode: str,
 ) -> tuple[str, StructuralInfo]:
+    """Build the source text and structural info for one adapter harness."""
     _text, tree = _source_from_obligation(obligation, project_root)
     item_path = str(obligation.get("item_path", ""))
     target_name = item_path.rsplit(".", 1)[-1]

@@ -1,3 +1,5 @@
+"""Diagnostic records shared by extraction, preflight, rules and adapters."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -6,6 +8,8 @@ from typing import Any
 
 @dataclass(frozen=True, slots=True)
 class Diagnostic:
+    """One structured diagnostic with a stable code and optional source location."""
+
     code: str
     message: str
     severity: str = "error"
@@ -16,6 +20,7 @@ class Diagnostic:
     obligation_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
+        """Return the JSON-serializable diagnostic mapping."""
         data: dict[str, Any] = {
             "code": self.code,
             "message": self.message,
@@ -34,6 +39,7 @@ class Diagnostic:
         return data
 
     def sort_key(self) -> tuple[str, str, int, int, str]:
+        """Return the deterministic ordering key for diagnostics."""
         return (
             self.path or "",
             self.code,

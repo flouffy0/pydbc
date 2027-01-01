@@ -8,9 +8,12 @@ import shutil
 import subprocess
 import sys
 import tomllib
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, override
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 _VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 _TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
@@ -18,11 +21,15 @@ _TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 
 @dataclass(frozen=True, order=True, slots=True)
 class Version:
+    """Semantic version components with numeric ordering."""
+
     major: int
     minor: int
     patch: int
 
+    @override
     def __str__(self) -> str:
+        """Return the canonical major.minor.patch version string."""
         return f"{self.major}.{self.minor}.{self.patch}"
 
 
@@ -31,14 +38,17 @@ class ReleaseMetadataError(Exception):
 
 
 def parse_version(raw: str) -> Version:
+    """Parse a MAJOR.MINOR.PATCH version string."""
     match = _VERSION_RE.fullmatch(raw.strip())
     if match is None:
-        raise ReleaseMetadataError(f"unsupported release version {raw!r}; expected MAJOR.MINOR.PATCH")
+        msg = f"unsupported release version {raw!r}; expected MAJOR.MINOR.PATCH"
+        raise ReleaseMetadataError(msg)
     major, minor, patch = (int(part) for part in match.groups())
     return Version(major, minor, patch)
 
 
 def parse_tag(raw: str) -> Version | None:
+    """Parse a v-prefixed version tag or return None."""
     match = _TAG_RE.fullmatch(raw.strip())
     if match is None:
         return None
@@ -47,18 +57,22 @@ def parse_tag(raw: str) -> Version | None:
 
 
 def read_version(root: Path) -> Version:
+    """Read and parse project.version from pyproject.toml."""
     path = root / "pyproject.toml"
     try:
         payload = tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as exc:
-        raise ReleaseMetadataError(f"cannot read {path}: {exc}") from exc
+        msg = f"cannot read {path}: {exc}"
+        raise ReleaseMetadataError(msg) from exc
     project = payload.get("project")
     if not isinstance(project, dict) or not isinstance(project.get("version"), str):
-        raise ReleaseMetadataError("pyproject.toml is missing project.version")
+        msg = "pyproject.toml is missing project.version"
+        raise ReleaseMetadataError(msg)
     return parse_version(project["version"])
 
 
 def changelog_has_entry(path: Path, version: Version) -> bool:
+    """Return whether CHANGELOG.md has a heading for version."""
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
@@ -68,9 +82,11 @@ def changelog_has_entry(path: Path, version: Version) -> bool:
 
 
 def git_tags(root: Path) -> tuple[str, ...]:
+    """Return all v-prefixed git tags in the repository."""
     git = shutil.which("git")
     if git is None:
-        raise ReleaseMetadataError("git executable was not found")
+        msg = "git executable was not found"
+        raise ReleaseMetadataError(msg)
     try:
         completed = subprocess.run(  # noqa: S603 - fixed local git command
             [git, "tag", "--list", "v*"],
@@ -81,13 +97,16 @@ def git_tags(root: Path) -> tuple[str, ...]:
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise ReleaseMetadataError(f"cannot list git tags: {exc}") from exc
+        msg = f"cannot list git tags: {exc}"
+        raise ReleaseMetadataError(msg) from exc
     if completed.returncode != 0:
-        raise ReleaseMetadataError(f"cannot list git tags: {completed.stderr.strip()}")
+        msg = f"cannot list git tags: {completed.stderr.strip()}"
+        raise ReleaseMetadataError(msg)
     return tuple(line.strip() for line in completed.stdout.splitlines() if line.strip())
 
 
 def evaluate_release(root: Path, tags: Iterable[str]) -> list[str]:
+    """Return release metadata errors for the current tree and tags."""
     errors: list[str] = []
     try:
         version = read_version(root)
@@ -106,6 +125,7 @@ def evaluate_release(root: Path, tags: Iterable[str]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Validate release metadata and return a process exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     args = parser.parse_args(argv)

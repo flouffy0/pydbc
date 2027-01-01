@@ -76,6 +76,9 @@ ignore = [
 "benchmarks/**" = ["INP001"]
 "benchmarks/test_benchmark_contract.py" = ["PLR2004", "S101"]
 "examples/**" = ["INP001"]
+# The Nagini proved subset excludes string literals, so the incremental example
+# cannot carry docstrings; its loop lambda closes over a deliberate local.
+"examples/incremental/**" = ["D100", "D103", "B023", "PLR2004"]
 
 [tool.ruff.format]
 quote-style = "double"

@@ -52,7 +52,11 @@ points describe, and importing `pyprove` loads no adapter module.
 
 Configure as many external backends as needed and select one backend or an
 ordered candidate list. The list order is the deterministic aggregation order;
-completion order never affects the result:
+completion order never affects the result. Backend identifiers are named keys:
+`[tool.pyprove] backend = ["a", "b"]` with
+`[tool.pyprove.backends.<id>]` tables is the only multi-backend syntax;
+numeric slot tables and implicit 0..9 ordering are rejected, and digits are
+ordinary named ids only when an adapter descriptor advertises them:
 
 ```toml
 [tool.pyprove]
@@ -80,7 +84,14 @@ documented in [statuses.md](statuses.md): `failed` and `error` dominate,
 conflicts are reported with `PYPROVE-BACKEND-CONFLICT`, and only a complete
 unbounded `proved` attempt can satisfy the strict gate.
 
-`examples/multi-backend` configures two mock conformance backends
+A real-backend incremental cache example lives in `examples/incremental`
+(two Nagini-provable targets covering loop invariants, a finite
+`forall`/`implies` quantifier, `let`, `old`/`result` and `typed`).
+With the pinned development Nagini 1.3.1 installed, its measured cold/warm run
+is reproduced by `scripts/run_incremental_timing.py` and recorded in
+`artifacts/verification/incremental-timing.json`; the warm run uses cache
+with zero adapter spawns. The conformance multi-backend example is
+`examples/multi-backend`, which configures two mock conformance backends
 (`primary` proves, `secondary` returns `unknown`) so the ordered
 `attempts` evidence and first-proved winner can be inspected without a real
 solver:

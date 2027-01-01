@@ -59,5 +59,35 @@ still run so conflicting verdicts are detected. Aggregated evidence keeps the
 ordered per-candidate `attempts` and reports provenance `cache` only when
 every attempt came from cache; otherwise it is `fresh`.
 
+## Deterministic counters
+
+Reports expose deterministic cache and spawn counters without wall-clock
+values, in JSON under `summary` and in the human `cache:` line:
+
+- `cache_hits`: number of candidate attempts reused from cache (per leaf
+  attempt in multi-backend runs);
+- `fresh_obligations`: number of obligations whose aggregate provenance is
+  `fresh` (at least one attempt ran fresh);
+- `adapter_spawns`: number of adapter processes started, including descriptor
+  queries and verify batches.
+
+A cold run of a single-backend project therefore has `cache_hits=0`,
+`fresh_obligations=N` and `adapter_spawns` equal to the number of adapter
+invocations, while a warm proved rerun has `cache_hits=N`,
+`fresh_obligations=0` and `adapter_spawns=0`. Wall-clock timings are never
+stored in these deterministic fields; measured examples record external shell
+time separately with host, date and backend version context.
+
+`--fresh` bypasses cache reads but still writes fresh valid entries;
+`--no-cache` disables reads and writes. `pyprove verify` checks all
+contracted targets under the configured paths (or exact `--function`
+filters) and never generates or updates tests.
+
+`examples/incremental` demonstrates a cold fresh Nagini proof and a warm
+cached rerun with `cache_hits=2`, `fresh_obligations=0` and
+`adapter_spawns=0`; its recorded measured output and host-dependent wall
+times live in `artifacts/verification/incremental-timing.json` and are
+reproduced by `scripts/run_incremental_timing.py`.
+
 A local user who can write the cache can forge results. Never use cache hits to
 satisfy a merge or release gate.

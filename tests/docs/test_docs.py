@@ -108,7 +108,12 @@ def test_readme_python_examples_are_valid_v2_targets(tmp_path: Path) -> None:
 def test_quickstart_and_struct_examples_extract_without_errors() -> None:
     from pyprove.extract import extract_project  # noqa: PLC0415 - docs test imports extraction lazily
 
-    for relative in ("examples/quickstart", "examples/struct_return", "examples/multi-backend"):
+    for relative in (
+        "examples/quickstart",
+        "examples/struct_return",
+        "examples/multi-backend",
+        "examples/incremental",
+    ):
         result = extract_project(REPO_ROOT / relative)
         assert result.has_errors is False, [diagnostic.to_dict() for diagnostic in result.diagnostics]
         assert any(record.has_contracts for record in result.functions)
@@ -136,6 +141,54 @@ def test_multi_backend_example_keeps_ordered_attempts() -> None:
         ("primary", "proved"),
         ("secondary", "unknown"),
     ]
+
+
+def test_readme_clarifies_scope_cache_named_backends_and_incremental_example() -> None:
+    text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    flat = " ".join(text.split())
+    assert "never generates, updates, deletes or rewrites test files" in flat
+    assert "--fresh" in flat
+    assert "--no-cache" in flat
+    assert "numeric slot" in flat.lower()
+    assert "examples/incremental" in flat
+    assert "scripts/run_incremental_timing.py" in flat
+
+
+def test_incremental_timing_artifact_matches_readme_measurements() -> None:
+    artifact = json.loads(
+        (REPO_ROOT / "artifacts" / "verification" / "incremental-timing.json").read_text(encoding="utf-8")
+    )
+    assert artifact["schema"] == "pyprove.incremental-timing.v1"
+    assert artifact["backend"]["id"] == "nagini"
+    assert artifact["backend"]["version"] == "nagini-1.3.1"
+    assert artifact["date"] == "2027-01-01"
+    assert artifact["host"]
+    cold = artifact["runs"]["cold"]
+    warm = artifact["runs"]["warm"]
+    assert cold["exit_code"] == 0
+    assert cold["cache_hits"] == 0
+    assert cold["fresh_obligations"] == 2
+    assert cold["adapter_spawns"] == 2
+    assert cold["wall_seconds"] > 0
+    assert cold["output"].count("provenance: fresh") == 2
+    assert warm["exit_code"] == 0
+    assert warm["cache_hits"] == 2
+    assert warm["fresh_obligations"] == 0
+    assert warm["adapter_spawns"] == 0
+    assert warm["wall_seconds"] >= 0
+    assert warm["output"].count("provenance: cache") == 2
+    assert "provenance: fresh" not in warm["output"]
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert artifact["host"] in readme
+    assert artifact["date"] in readme
+    assert artifact["backend"]["version"] in readme
+    assert artifact["commands"]["cold"] in readme
+    assert artifact["commands"]["warm"] in readme
+    assert f"{cold['wall_seconds']:.2f} s" in readme
+    assert f"{warm['wall_seconds']:.2f} s" in readme
+    assert cold["output"].strip() in readme
+    assert warm["output"].strip() in readme
+    assert "host-dependent" in readme
 
 
 def test_license_files_exist_and_are_ascii() -> None:

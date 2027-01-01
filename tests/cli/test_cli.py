@@ -42,6 +42,9 @@ def test_verify_cli_fresh_and_warm_cache_with_zero_adapter_spawns(tmp_path: Path
     fresh = json.loads(fresh_out)
     assert fresh["passed"] is True
     assert fresh["summary"]["counts"]["proved"] == 1
+    assert fresh["summary"]["cache_hits"] == 0
+    assert fresh["summary"]["fresh_obligations"] == 1
+    assert fresh["summary"]["adapter_spawns"] == 2
     assert fresh["obligations"][0]["provenance"] == "fresh"
     lines_after_fresh = log.read_text(encoding="utf-8").splitlines()
     assert any('"method": "verify"' in line for line in lines_after_fresh)
@@ -51,6 +54,9 @@ def test_verify_cli_fresh_and_warm_cache_with_zero_adapter_spawns(tmp_path: Path
     )
     assert warm_code == 0
     warm = json.loads(warm_out)
+    assert warm["summary"]["cache_hits"] == 1
+    assert warm["summary"]["fresh_obligations"] == 0
+    assert warm["summary"]["adapter_spawns"] == 0
     assert warm["obligations"][0]["provenance"] == "cache"
     assert log.read_text(encoding="utf-8").splitlines() == lines_after_fresh
 

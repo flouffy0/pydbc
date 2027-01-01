@@ -23,6 +23,7 @@ pyprove retirement validate FILE [--format json|human] [--output FILE]
 - `--require proved`: explicit strict gate (the only accepted value).
 - `--all`: include `proved` obligations in the output.
 - `--format human|json|sarif`: output format (default `human`).
+- `--color auto|always|never`: human output color policy (default `auto`, TTY-gated, honoring `NO_COLOR` and `FORCE_COLOR`; `NO_COLOR` wins). JSON and SARIF are always color-free.
 - `--diagnostics summary|full`: accepted for CLI compatibility; diagnostics are preserved in JSON and SARIF.
 - `--output FILE`: write the result to a file and leave stdout empty.
 - `--function ITEM_PATH`: limit scope to an exact item path such as `app.double`; repeatable.
@@ -32,6 +33,27 @@ pyprove retirement validate FILE [--format json|human] [--output FILE]
 stdout carries only the selected result format; progress, warnings and errors go
 to stderr. JSON is deterministic, sorted, timestamp-free and contains no ANSI
 escapes. Human output uses the default `unsatisfied` view.
+
+## Verify scope, cache and tests
+
+`pyprove verify` checks every contracted target under the configured
+`paths` (all scanned files by default) unless exact `--function ITEM_PATH`
+filters narrow the selected set. An empty selected set fails the strict
+`proved` gate. `--fresh` skips cache reads and re-proves, but still writes
+fresh valid cache entries; `--no-cache` disables both cache reads and cache
+writes. Cache hits are a local iteration optimization, not portable proof
+certificates.
+
+pyprove never generates, updates, deletes or rewrites test files. The
+`retirement validate` command only validates an explicit retirement record;
+verification checks contracts and reports evidence without editing tests.
+
+Multi-backend selection uses named backend identifiers only: a single
+`backend` string or an ordered `backend = ["a", "b"]` list, repeated
+`--backend` options and target `@pyprove(backends=("a", "b"))`. Numeric slot
+tables such as `[tool.pyprove.backends.0]` are rejected; digits are ordinary
+named ids only if an adapter descriptor advertises them, with no implicit
+numeric ordering or 0..9 cap.
 
 ## Configuration
 
@@ -73,5 +95,8 @@ Precedence is CLI flags > allowlisted environment (`PYPROVE_BACKEND`,
 `PYPROVE_BACKEND` selects one backend; the `@pyprove` decorator can
 override candidates per target with `backend="id"` or
 `backends=("a", "b")` (not both). An unknown, empty or duplicate backend
-name exits 2 with the available backend names. Commands expand `{python}` to the current interpreter
-and `{root}` to the project root.
+name exits 2 with the available backend names. Backend keys are named
+identifiers: `[tool.pyprove] backend = ["a", "b"]` with
+`[tool.pyprove.backends.<id>]` tables is the only multi-backend syntax;
+numeric slot tables and implicit 0..9 ordering are rejected. Commands expand
+`{python}` to the current interpreter and `{root}` to the project root.

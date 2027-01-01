@@ -268,8 +268,9 @@ def _write_report(checks: list[str]) -> None:
 def main() -> int:
     """Regenerate all verification artifacts and the summary report."""
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    preserved = {"incremental-timing.json"}
     for old in ARTIFACTS.iterdir():
-        if old.is_file():
+        if old.is_file() and old.name not in preserved:
             old.unlink()
     env = os.environ.copy()
     env.update({"PYTHONHASHSEED": "0", "TZ": "UTC", "LC_ALL": "C.UTF-8", "PYPROVE_TODAY": TODAY, "COLUMNS": "80"})

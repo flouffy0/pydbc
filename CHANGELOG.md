@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 - 2027-01-02
+
+- Pinned development tools upgraded to ruff 0.17.8 and ty 1.5.0, with matching gate checks and documentation updates; no runtime or CLI behavior changes.
+
 ## 0.2.0 - 2027-01-01
 
 - v2 lazy specification surface centered on opt-in `@pyprove` targets and literal no-op clauses (`requires`, `ensures`, `invariant`, `variant`, `forall`, `exists`, `implies`, `iff`, `let`, `old`, `result`, `typed`), with AST-only `pyprove.manifest.v2` / `pyprove.contract.v2` extraction, canonicalization, structured fail-closed diagnostics and explicit v0.1/v1 migration rejection.

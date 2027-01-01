@@ -10,9 +10,35 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from pyprove.adapters._harness import HarnessError, build_harness
+from pyprove.adapters._harness import HarnessError, build_harness, missing_features, old_expr_used
 
 PROTOCOL = "pyprove-adapter/1"
+
+SUPPORTED_FEATURES = frozenset(
+    {
+        "requires",
+        "ensures",
+        "result",
+        "old",
+        "typed_literals",
+        "let",
+        "connectives",
+        "pure",
+        "predicate",
+    }
+)
+CONTRACT_FEATURES = [
+    "connectives",
+    "ensures",
+    "iff",
+    "implies",
+    "let",
+    "old",
+    "requires",
+    "result",
+    "typed",
+    "typed_literals",
+]
 
 
 def _describe() -> dict[str, Any]:
@@ -27,14 +53,15 @@ def _describe() -> dict[str, Any]:
             }
         ],
         "capabilities": {
-            "contract_features": ["requires", "ensures"],
+            "contract_features": CONTRACT_FEATURES,
             "item_kinds": ["function"],
             "proof_strength": {"contract": "bounded"},
             "reports_assumptions": True,
             "reports_trusted_items": True,
             "modular_callee_contracts": False,
-            "translation_id": "esbmc-python.harness.v1",
+            "translation_id": "esbmc-python.harness.v2",
             "supports_fresh": True,
+            "v2_features": sorted(SUPPORTED_FEATURES),
             "no_cheating_mode": {"available": False},
         },
     }
@@ -72,11 +99,11 @@ def _evidence(
         "assumptions": [],
         "trusted_items": [],
         "diagnostics": [] if diagnostic is None else [diagnostic],
-        "translation_id": "esbmc-python.harness.v1",
+        "translation_id": "esbmc-python.harness.v2",
     }
 
 
-def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:  # noqa: C901, PLR0911 - fail-closed adapter stage dispatch
+def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:  # noqa: C901, PLR0911, PLR0912 - fail-closed adapter stage dispatch
     options = params.get("options", {}) if isinstance(params.get("options"), dict) else {}
     command = options.get("esbmc_command", ["esbmc"])
     if not isinstance(command, list) or not all(isinstance(item, str) for item in command):
@@ -90,6 +117,25 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
     if not isinstance(unwind, int) or isinstance(unwind, bool) or unwind < 0:
         return _evidence(
             obligation, "error", {"code": "ESBMC-CONFIG", "message": "unwind must be a non-negative integer"}
+        )
+    missing = missing_features(obligation, SUPPORTED_FEATURES)
+    if missing:
+        return _evidence(
+            obligation,
+            "unsupported",
+            diagnostic={
+                "code": "ESBMC-CAPABILITY",
+                "message": "unsupported v2 feature(s): " + ", ".join(missing),
+            },
+        )
+    if old_expr_used(obligation):
+        return _evidence(
+            obligation,
+            "unsupported",
+            diagnostic={
+                "code": "ESBMC-CAPABILITY-OLD-EXPR",
+                "message": "old(EXPR) on non-parameter expressions is excluded from this harness subset",
+            },
         )
     try:
         harness, info = build_harness(obligation, root, mode="esbmc")

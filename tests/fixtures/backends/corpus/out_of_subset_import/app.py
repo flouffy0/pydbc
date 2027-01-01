@@ -1,9 +1,10 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("x >= 0")
-@ensures("result >= 0")
+@pyprove
 def floor_root(x: int) -> int:
+    requires(lambda: x >= 0)
+    ensures(lambda: result() >= 0)
     import math
 
     return math.isqrt(x)

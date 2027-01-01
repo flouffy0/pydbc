@@ -16,15 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = REPO_ROOT / "adapters" / "mock" / "pyprove_adapter_mock.py"
 RESULTS = REPO_ROOT / "benchmarks" / "results" / "cache-benchmark.md"
 
-TWO = (
-    "from pyprove import requires\n\n"
-    "@requires('x >= 0')\n"
-    "def double(x: int) -> int:\n"
-    "    return 2 * x\n\n"
-    "@requires('x >= 0')\n"
-    "def square(x: int) -> int:\n"
-    "    return x * x\n"
-)
+TWO = "from pyprove import pyprove, requires\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    return 2 * x\n\n@pyprove\ndef square(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x * x\n"
 
 
 def _toml_value(value: object) -> str:
@@ -126,7 +118,7 @@ def run_benchmark() -> tuple[BenchmarkRecord, ...]:
         text = (
             (modular_root / "app.py")
             .read_text(encoding="utf-8")
-            .replace("@requires('x >= 0')", "@requires('x > 0')", 1)
+            .replace("requires(lambda: x >= 0)", "requires(lambda: x > 0)", 1)
         )
         (modular_root / "app.py").write_text(text, encoding="utf-8")
         started = time.perf_counter()

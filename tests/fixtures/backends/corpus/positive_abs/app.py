@@ -1,7 +1,8 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("x >= 0")
-@ensures("result >= x")
+@pyprove
 def absolute(x: int) -> int:
+    requires(lambda: x >= 0)
+    ensures(lambda: result() >= x)
     return abs(x)

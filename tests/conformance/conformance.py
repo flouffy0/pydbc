@@ -18,7 +18,7 @@ from pyprove.protocol import (
     run_adapter_requests,
 )
 
-SOURCE = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+SOURCE = "from pyprove import pyprove, requires\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    return 2 * x\n"
 
 
 def check_adapter(

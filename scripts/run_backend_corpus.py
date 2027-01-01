@@ -134,11 +134,20 @@ def _fixture_params(root: Path, relative: Path, rel_path: str, function: str, co
     except (OSError, SyntaxError) as exc:
         msg = f"{context}.path cannot be parsed: {exc}"
         raise CorpusError(msg) from exc
-    functions = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == function]
-    if len(functions) != 1:
-        msg = f"{context} function {function!r} must appear exactly once in {rel_path}"
+    parts = function.split(".")
+    node: ast.Module | ast.ClassDef | ast.FunctionDef = tree
+    for part in parts:
+        matches: list[ast.FunctionDef | ast.ClassDef] = [
+            child for child in node.body if isinstance(child, (ast.FunctionDef, ast.ClassDef)) and child.name == part
+        ]
+        if len(matches) != 1:
+            msg = f"{context} function {function!r} must appear exactly once in {rel_path}"
+            raise CorpusError(msg)
+        node = matches[0]
+    if not isinstance(node, ast.FunctionDef):
+        msg = f"{context} function {function!r} is not a function in {rel_path}"
         raise CorpusError(msg)
-    return [arg.arg for arg in functions[0].args.args]
+    return [arg.arg for arg in node.args.args]
 
 
 def _parse_witnesses(
@@ -394,7 +403,9 @@ def _load_fixture_function(
         raise CorpusError(msg)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    function = getattr(module, function_name, None)
+    function: Any = module
+    for part in function_name.split("."):
+        function = getattr(function, part, None)
     if not callable(function):
         msg = f"function {function_name!r} is not callable in {source_path}"
         raise CorpusError(msg)
@@ -668,11 +679,19 @@ def _write_project(
 
 def _fixture_parameters(corpus: Corpus, case: CorpusCase) -> tuple[str, ...]:
     tree = ast.parse(corpus.source_path(case).read_text(encoding="utf-8"))
-    for node in tree.body:
-        if isinstance(node, ast.FunctionDef) and node.name == case.function:
-            return tuple(arg.arg for arg in node.args.args)
-    msg = f"function {case.function!r} not found in {case.path}"
-    raise CorpusError(msg)
+    node: ast.Module | ast.ClassDef | ast.FunctionDef = tree
+    for part in case.function.split("."):
+        matches: list[ast.FunctionDef | ast.ClassDef] = [
+            child for child in node.body if isinstance(child, (ast.FunctionDef, ast.ClassDef)) and child.name == part
+        ]
+        if len(matches) != 1:
+            msg = f"function {case.function!r} not found in {case.path}"
+            raise CorpusError(msg)
+        node = matches[0]
+    if not isinstance(node, ast.FunctionDef):
+        msg = f"function {case.function!r} not found in {case.path}"
+        raise CorpusError(msg)
+    return tuple(arg.arg for arg in node.args.args)
 
 
 def _sanitize(value: Any, replacements: list[tuple[str, str]]) -> Any:

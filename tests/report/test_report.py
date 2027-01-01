@@ -13,7 +13,7 @@ from pyprove.verify import VerifyOptions, run_verify
 if TYPE_CHECKING:
     from pathlib import Path
 
-SOURCE = "from pyprove import requires\n\n@requires('x >= 0')\ndef double(x: int) -> int:\n    return 2 * x\n"
+SOURCE = "from pyprove import pyprove, requires\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    return 2 * x\n"
 
 
 def test_json_report_shape_is_deterministic_and_has_all_status_counts(tmp_path: Path) -> None:

@@ -1,8 +1,9 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("x >= 0")
-@requires("y >= 0")
-@ensures("result > 0")
+@pyprove
 def clamp_three_bad(x: int, y: int) -> int:
+    requires(lambda: x >= 0)
+    requires(lambda: y >= 0)
+    ensures(lambda: result() > 0)
     return min(x, y, 0)

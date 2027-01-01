@@ -1,9 +1,10 @@
-from pyprove import ensures, requires
+from pyprove import ensures, pyprove, requires, result
 
 
-@requires("x >= 0")
-@requires("x <= 100")
-@ensures("result >= x")
-@ensures("result <= 2 * x")
+@pyprove
 def bounded_double(x: int) -> int:
+    requires(lambda: x >= 0)
+    requires(lambda: x <= 100)
+    ensures(lambda: result() >= x)
+    ensures(lambda: result() <= 2 * x)
     return 2 * x

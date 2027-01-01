@@ -11,15 +11,11 @@ from tests.conftest import run_cli, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-SIMPLE = (
-    "from pyprove import ensures, requires\n\n"
-    "@requires('x >= 0')\n"
-    "@ensures('result >= x')\n"
-    "def double(x: int) -> int:\n"
-    "    return 2 * x\n"
-)
+SIMPLE = "from pyprove import ensures, pyprove, requires, result\n\n@pyprove\ndef double(x: int) -> int:\n    requires(lambda: x >= 0)\n    ensures(lambda: result() >= x)\n    return 2 * x\n"
 
-TWO = SIMPLE + ("\n@requires('x >= 0')\ndef square(x: int) -> int:\n    return x * x\n")
+TWO = SIMPLE + (
+    "from pyprove import pyprove\n\n@pyprove\ndef square(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x * x\n"
+)
 
 
 def test_manifest_cli_is_deterministic_json(tmp_path: Path) -> None:
@@ -31,7 +27,7 @@ def test_manifest_cli_is_deterministic_json(tmp_path: Path) -> None:
     assert first_out == second_out
     assert first_err == ""
     payload = json.loads(first_out)
-    assert payload["schema"] == "pyprove.manifest.v1"
+    assert payload["schema"] == "pyprove.manifest.v2"
     assert payload["functions"][0]["id"] == "app.double"
 
 
@@ -83,15 +79,7 @@ def test_verify_failed_status_fails_gate_and_metadata_is_preserved(tmp_path: Pat
 
 
 def test_verify_bounded_and_trusted_never_pass_strict_gate(tmp_path: Path) -> None:
-    source = (
-        "from pyprove import requires\n\n"
-        "@requires('x >= 0')\n"
-        "def bounded(x: int) -> int:\n"
-        "    return x\n\n"
-        "@requires('x >= 0')\n"
-        "def trusted(x: int) -> int:\n"
-        "    return x\n"
-    )
+    source = "from pyprove import pyprove, requires\n\n@pyprove\ndef bounded(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x\n\n@pyprove\ndef trusted(x: int) -> int:\n    requires(lambda: x >= 0)\n    return x\n"
     root = write_project(
         tmp_path, source, options={"status_map": {"app.bounded": "bounded_proved", "app.trusted": "trusted"}}
     )
@@ -154,7 +142,7 @@ def test_unknown_backend_is_exit_two(tmp_path: Path) -> None:
 
 
 def test_preflight_failure_is_exit_two(tmp_path: Path) -> None:
-    source = "from pyprove import requires\n\n@requires('abs(x)')\ndef bad(x: int) -> int:\n    return x\n"
+    source = "from pyprove import pyprove, requires\n\n@pyprove\ndef bad(x: int) -> int:\n    requires(lambda: abs(x))\n    return x\n"
     root = write_project(
         tmp_path,
         source,

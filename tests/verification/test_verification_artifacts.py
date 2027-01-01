@@ -16,7 +16,7 @@ def _load(name: str) -> dict[str, Any]:
 
 def test_verification_artifacts_exist_and_match_scenarios() -> None:
     manifest = _load("manifest.json")
-    assert manifest["schema"] == "pyprove.manifest.v1"
+    assert manifest["schema"] == "pyprove.manifest.v2"
     cold = _load("verify-cold.json")
     warm = _load("verify-warm.json")
     change = _load("verify-change.json")

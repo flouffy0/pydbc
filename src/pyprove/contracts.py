@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, overload
 
 CONTRACT_ATTR = "__pyprove__"
 type ClauseKind = Literal["requires", "ensures"]
@@ -46,8 +46,18 @@ def _record[F: Callable[..., Any]](func: F, kind: ClauseKind, expression: str) -
     return func
 
 
-def requires[F: Callable[..., Any]](expression: str) -> Callable[[F], F]:
-    """Attach a precondition string without evaluating it."""
+@overload
+def requires[F: Callable[..., Any]](expression: str) -> Callable[[F], F]: ...
+
+
+@overload
+def requires(expression: Callable[[], object]) -> None: ...
+
+
+def requires[F: Callable[..., Any]](expression: str | Callable[[], object]) -> Callable[[F], F] | None:
+    """Attach a legacy string or accept a deferred v2 lambda precondition."""
+    if callable(expression):
+        return None
     _validate_expression("requires", expression)
 
     def decorate(func: F) -> F:
@@ -57,8 +67,18 @@ def requires[F: Callable[..., Any]](expression: str) -> Callable[[F], F]:
     return decorate
 
 
-def ensures[F: Callable[..., Any]](expression: str) -> Callable[[F], F]:
-    """Attach a postcondition string without evaluating it."""
+@overload
+def ensures[F: Callable[..., Any]](expression: str) -> Callable[[F], F]: ...
+
+
+@overload
+def ensures(expression: Callable[[], object]) -> None: ...
+
+
+def ensures[F: Callable[..., Any]](expression: str | Callable[[], object]) -> Callable[[F], F] | None:
+    """Attach a legacy string or accept a deferred v2 lambda postcondition."""
+    if callable(expression):
+        return None
     _validate_expression("ensures", expression)
 
     def decorate(func: F) -> F:

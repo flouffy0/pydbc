@@ -81,7 +81,6 @@ runs:
             exit 2
             ;;
         esac
-        echo "${venv_bin}" >> "${GITHUB_PATH}"
     - name: Run pyprove verify
       id: verify
       shell: bash
@@ -93,6 +92,12 @@ runs:
         PYPROVE_SARIF_PATH: ${{ inputs.sarif-path }}
       run: |
         set +e
+        venv="${RUNNER_TEMP}/pyprove-action-venv"
+        if [ -d "${venv}/Scripts" ]; then
+          venv_bin="${venv}/Scripts"
+        else
+          venv_bin="${venv}/bin"
+        fi
         case "${PYPROVE_REQUIRE}" in
           proved|no-counterexample) ;;
           *)
@@ -100,7 +105,7 @@ runs:
             exit 2
             ;;
         esac
-        cmd=(pyprove verify "${PYPROVE_PATH}" --require "${PYPROVE_REQUIRE}")
+        cmd=("${venv_bin}/pyprove" verify "${PYPROVE_PATH}" --require "${PYPROVE_REQUIRE}")
         if [ -n "${PYPROVE_BACKEND}" ]; then
           IFS=',' read -r -a backends <<< "${PYPROVE_BACKEND}"
           for backend in "${backends[@]}"; do

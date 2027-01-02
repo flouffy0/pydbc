@@ -11,7 +11,7 @@
       "forbid_proved": [],
       "expected": {
         "crosshair": [
-          "unknown"
+          "no_counterexample"
         ],
         "esbmc": [
           "bounded_proved"
@@ -586,7 +586,7 @@
       "forbid_proved": [],
       "expected": {
         "crosshair": [
-          "unknown"
+          "no_counterexample"
         ],
         "esbmc": [
           "bounded_proved"
@@ -777,7 +777,7 @@
       ],
       "expected": {
         "crosshair": [
-          "unknown"
+          "no_counterexample"
         ],
         "esbmc": [
           "bounded_proved"

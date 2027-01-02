@@ -1,0 +1,125 @@
+name: "pyprove verify"
+description: "Run pyprove verify with a composite action using uv or pip."
+inputs:
+  path:
+    description: "Project path to verify."
+    required: false
+    default: "."
+  require:
+    description: "Gate mode forwarded to pyprove verify --require (proved or no-counterexample)."
+    required: false
+    default: "proved"
+  backend:
+    description: "Configured backend id, or comma-separated ids, passed as --backend options."
+    required: false
+    default: ""
+  version:
+    description: "pyprove version from PyPI or git ref of flouffy0/pyprove; empty installs this action checkout."
+    required: false
+    default: ""
+  install:
+    description: "Install strategy: uv or pip."
+    required: false
+    default: "uv"
+  args:
+    description: "Extra whitespace-separated arguments appended to pyprove verify."
+    required: false
+    default: ""
+  sarif-path:
+    description: "When set, run with --format sarif --output PATH and expose the path as an output."
+    required: false
+    default: ""
+outputs:
+  return-code:
+    description: "Exit code returned by pyprove verify."
+    value: ${{ steps.verify.outputs['return-code'] }}
+  sarif-path:
+    description: "SARIF output path when the sarif-path input is set."
+    value: ${{ steps.verify.outputs['sarif-path'] }}
+runs:
+  using: "composite"
+  steps:
+    - name: Set up uv and Python
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: "0.11.17"
+        python-version: "3.13"
+        require-checksums: true
+    - name: Install pyprove
+      id: install
+      shell: bash
+      env:
+        PYPROVE_INSTALL: ${{ inputs.install }}
+        PYPROVE_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        python_bin="$(uv python find 3.13)"
+        venv="${RUNNER_TEMP}/pyprove-action-venv"
+        "${python_bin}" -m venv "${venv}"
+        if [ -d "${venv}/Scripts" ]; then
+          venv_bin="${venv}/Scripts"
+        else
+          venv_bin="${venv}/bin"
+        fi
+        if [ -z "${PYPROVE_VERSION}" ]; then
+          target="${GITHUB_ACTION_PATH}"
+        else
+          case "${PYPROVE_VERSION}" in
+            [0-9]*) target="pyprove==${PYPROVE_VERSION}" ;;
+            *) target="git+https://github.com/flouffy0/pyprove@${PYPROVE_VERSION}" ;;
+          esac
+        fi
+        case "${PYPROVE_INSTALL}" in
+          uv)
+            uv pip install --python "${venv_bin}/python" "${target}"
+            ;;
+          pip)
+            "${venv_bin}/python" -m pip install --disable-pip-version-check "${target}"
+            ;;
+          *)
+            echo "::error::install must be uv or pip" >&2
+            exit 2
+            ;;
+        esac
+        echo "${venv_bin}" >> "${GITHUB_PATH}"
+    - name: Run pyprove verify
+      id: verify
+      shell: bash
+      env:
+        PYPROVE_PATH: ${{ inputs.path }}
+        PYPROVE_REQUIRE: ${{ inputs.require }}
+        PYPROVE_BACKEND: ${{ inputs.backend }}
+        PYPROVE_ARGS: ${{ inputs.args }}
+        PYPROVE_SARIF_PATH: ${{ inputs.sarif-path }}
+      run: |
+        set +e
+        case "${PYPROVE_REQUIRE}" in
+          proved|no-counterexample) ;;
+          *)
+            echo "::error::require must be proved or no-counterexample" >&2
+            exit 2
+            ;;
+        esac
+        cmd=(pyprove verify "${PYPROVE_PATH}" --require "${PYPROVE_REQUIRE}")
+        if [ -n "${PYPROVE_BACKEND}" ]; then
+          IFS=',' read -r -a backends <<< "${PYPROVE_BACKEND}"
+          for backend in "${backends[@]}"; do
+            backend="${backend// /}"
+            if [ -n "${backend}" ]; then
+              cmd+=(--backend "${backend}")
+            fi
+          done
+        fi
+        if [ -n "${PYPROVE_SARIF_PATH}" ]; then
+          cmd+=(--format sarif --output "${PYPROVE_SARIF_PATH}")
+        fi
+        if [ -n "${PYPROVE_ARGS}" ]; then
+          read -r -a extra_args <<< "${PYPROVE_ARGS}"
+          cmd+=("${extra_args[@]}")
+        fi
+        "${cmd[@]}"
+        status=$?
+        set -e
+        echo "return-code=${status}" >> "${GITHUB_OUTPUT}"
+        echo "sarif-path=${PYPROVE_SARIF_PATH}" >> "${GITHUB_OUTPUT}"
+        exit "${status}"

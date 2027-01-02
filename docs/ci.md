@@ -37,6 +37,62 @@ Required checks on pull requests to `dev` are the three matrix jobs:
 `hermetic gate (Python 3.14)`. The `package` job and security jobs below
 are available to promote in the versioned rulesets after rollout.
 
+## Composite GitHub Action
+
+The repository root publishes a composite action in `action.yml` for user
+workflows (for example `flouffy0/pyprove@<commit-sha>`). The action does not
+check out the target repository: run `actions/checkout` before it. It sets up
+uv 0.11.17 with Python 3.13, installs pyprove with uv or pip, runs
+`pyprove verify` with the selected gate mode, and fails when verification
+returns a non-zero exit code.
+
+```yaml
+name: pyprove
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: pyprove
+        uses: flouffy0/pyprove@<commit-sha>
+        with:
+          path: .
+          require: proved
+          # backend: touchstone
+          # version: "0.2.1"
+          # install: uv
+          # sarif-path: pyprove.sarif
+          # args: "--all --color never"
+      - if: always()
+        run: echo "pyprove exit code: ${{ steps.pyprove.outputs.return-code }}"
+```
+
+For the explicit no-counterexample falsification gate, set
+`require: no-counterexample` (and usually `backend: crosshair`). The action
+still fails on non-zero `pyprove verify` exits and reports the exit code in
+the `return-code` output.
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `path` | `.` | Project path to verify. |
+| `require` | `proved` | Gate mode: `proved` or `no-counterexample`. |
+| `backend` | empty | Configured backend id, or comma-separated ids, passed as repeated `--backend` options. |
+| `version` | empty | Empty installs this action checkout; a numeric value installs `pyprove==<version>` from PyPI; another value is a git ref of `flouffy0/pyprove`. |
+| `install` | `uv` | Install strategy: `uv` or `pip`. |
+| `args` | empty | Extra whitespace-separated arguments appended to `pyprove verify`. |
+| `sarif-path` | empty | When set, run `--format sarif --output <path>` and expose the path. |
+
+| Output | Description |
+| --- | --- |
+| `return-code` | Candidate exit code returned by `pyprove verify`. |
+| `sarif-path` | SARIF output path when `sarif-path` is set. |
+
 ## Security workflows (`.github/workflows/security.yml`)
 
 Runs on pull requests and pushes for `dev`/`main`, weekly on Monday 04:00

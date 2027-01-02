@@ -41,6 +41,7 @@ _STATUS_COLORS = {
     Status.UNCONTRACTED: "yellow",
     Status.UNKNOWN: "cyan",
     Status.UNSUPPORTED: "cyan",
+    Status.NO_COUNTEREXAMPLE: "cyan",
 }
 _SEVERITY_COLORS = {"error": "red", "warn": "yellow", "warning": "yellow", "info": "cyan"}
 _CODE_HINTS = {
@@ -71,6 +72,7 @@ _PROGRESS_SYMBOLS = {
     Status.RUNTIME_ONLY: "r",
     Status.TRUSTED: "t",
     Status.UNCONTRACTED: "u",
+    Status.NO_COUNTEREXAMPLE: "n",
 }
 _FINAL_STATUS_ORDER = (
     Status.FAILED,
@@ -81,6 +83,7 @@ _FINAL_STATUS_ORDER = (
     Status.RUNTIME_ONLY,
     Status.TRUSTED,
     Status.UNCONTRACTED,
+    Status.NO_COUNTEREXAMPLE,
     Status.PROVED,
 )
 _STATUS_HINTS = {
@@ -92,6 +95,7 @@ _STATUS_HINTS = {
     Status.UNSUPPORTED: "this obligation is outside a candidate capability set; configure a compatible backend",
     Status.ERROR: "adapter or infrastructure failure; check configuration and adapter diagnostics",
     Status.UNCONTRACTED: "add contract clauses or adjust the uncontracted rule",
+    Status.NO_COUNTEREXAMPLE: "no counterexample found; not a proof - this never satisfies the strict proved gate",
 }
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from pyprove.diagnostics import Diagnostic
-from pyprove.status import Evidence, GuaranteeScope, Status, downgrade_status, evaluate_gate, parse_status
+from pyprove.status import ALL_STATUSES, Evidence, GuaranteeScope, Status, downgrade_status, evaluate_gate, parse_status
 
 SCOPE = GuaranteeScope(
     termination="proved",
@@ -209,3 +209,8 @@ def test_evidence_attempts_round_trip_through_dict() -> None:
     assert round_tripped.to_dict() == aggregate.to_dict()
     assert len(round_tripped.attempts) == 1
     assert round_tripped.attempts[0].backend_id == "mock"
+
+
+def test_no_counterexample_status_is_distinct_token() -> None:
+    assert Status.NO_COUNTEREXAMPLE.value == "no_counterexample"
+    assert Status.NO_COUNTEREXAMPLE in ALL_STATUSES

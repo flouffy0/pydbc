@@ -48,6 +48,7 @@ def test_json_report_shape_is_deterministic_and_has_all_status_counts(tmp_path: 
         "unknown",
         "unsupported",
         "error",
+        "no_counterexample",
     }
     assert payload["summary"]["total"] == 1
     assert build_report_dict(result, view="unsatisfied")["obligations"] == []

@@ -118,7 +118,8 @@ def test_classify_accepts_unknown_and_rejects_forbidden_proved() -> None:
     assert runner.classify(variable_modulo, "touchstone", "proved") == "ok"
     assert runner.classify(variable_modulo, "nagini", "proved") == "ok"
     baseline = next(case for case in corpus.cases if case.id == "positive_double")
-    assert runner.classify(baseline, "crosshair", "unknown") == "ok"
+    assert runner.classify(baseline, "crosshair", "no_counterexample") == "ok"
+    assert runner.classify(baseline, "crosshair", "unknown") == "mismatch"
     assert runner.classify(baseline, "crosshair", "proved") == "mismatch"
     assert runner.classify(baseline, "esbmc", "bounded_proved") == "ok"
     assert runner.classify(baseline, "touchstone", "proved") == "ok"
@@ -389,3 +390,11 @@ def test_typed_kernel_family_has_non_scalar_measured_cases() -> None:
         if case.kind == "negative":
             for backend in runner.REAL_BACKENDS:
                 assert "proved" not in runner.allowed_statuses(case, backend)
+
+
+def test_classify_accepts_no_counterexample_for_positive_only() -> None:
+    corpus = runner.load_corpus(CORPUS_ROOT)
+    positive = next(case for case in corpus.cases if case.kind == "positive" and "crosshair" not in case.expected)
+    assert runner.classify(positive, "crosshair", "no_counterexample") == "ok"
+    negative = next(case for case in corpus.cases if case.kind == "negative" and "crosshair" in case.expected)
+    assert runner.classify(negative, "crosshair", "no_counterexample") == "mismatch"

@@ -62,8 +62,7 @@ use the complete view, while explicit `pyprove verify` keeps the
 - `--cache-dir PATH`: override the cache directory.
 - `--timeout-ms MS`: adapter timeout.
 - `--option KEY=VALUE`: adapter option; repeatable; values parse as JSON scalars otherwise stay strings.
-- `--require proved`: explicit strict gate (default); only complete `proved` evidence passes.
-- `--require no-counterexample`: explicit falsification-friendly gate mode; accepts `proved` and `no_counterexample` evidence, and `no_counterexample` remains non-proved evidence (never rendered or serialized as `proved`). Unknown values are rejected with exit code `2`.
+- `--require proved|no-counterexample`: gate mode (default `proved`). `proved` is the strict gate: only complete `proved` evidence passes, so `no_counterexample` evidence fails. `no-counterexample` is the explicit falsification-friendly mode: it accepts `proved` and `no_counterexample` evidence; `no_counterexample` remains non-proved evidence, is never rendered or serialized as `proved`, and never satisfies the strict `proved` gate. Unknown values are rejected with exit code `2`.
 - `--all`: include `proved` obligations in detailed/JSON/SARIF output (pytest-like human always shows all obligations).
 - `--format human|detailed|json|sarif`: output format (default `human` pytest-like; `detailed` is the previous detailed human report).
 - `--color auto|always|never`: human output color policy (default `auto`, TTY-gated, honoring `NO_COLOR` and `FORCE_COLOR`; `NO_COLOR` wins). JSON and SARIF are always color-free.
@@ -79,6 +78,44 @@ escapes. Default `human` output always shows the full pytest-like session;
 `detailed`, `json` and `sarif` use the `unsatisfied` view for explicit `verify`
 unless `--all` is passed, while defaulted `pyprove [...]` uses the complete
 view.
+
+## Gate modes, exit codes and examples
+
+The gate mode is selected explicitly with `--require`. The default is
+`--require proved`.
+
+- `--require proved`: exit code `0` only when at least one obligation is
+  selected and every selected obligation has complete `proved` evidence and
+  rules pass. `no_counterexample`, `bounded_proved`, `trusted`,
+  `runtime_only`, `unknown`, `unsupported`, `uncontracted`, `failed` and
+  `error` fail the gate.
+- `--require no-counterexample`: exit code `0` only when at least one
+  obligation is selected and every selected obligation is `proved` or
+  `no_counterexample`, and rules pass. `failed` and `error` fail the gate,
+  and `unknown`, `unsupported`, `bounded_proved`, `trusted`,
+  `runtime_only` and `uncontracted` never pass.
+
+Both modes use the same exit codes:
+
+- `0`: the selected gate mode passes and rules pass.
+- `1`: the gate fails (including zero selected obligations) or a rule fails.
+- `2`: usage, configuration, extraction or preflight failure, including an
+  unknown `--require` value.
+
+`no_counterexample` is not a proof and non-proved evidence is never cached.
+See [statuses.md](statuses.md) for the full status and precedence rules.
+
+Strict proved gate example:
+
+```sh
+pyprove verify . --fresh --require proved --all
+```
+
+Explicit falsification gate example:
+
+```sh
+pyprove verify . --fresh --require no-counterexample --all
+```
 
 ## Verify scope, cache and tests
 

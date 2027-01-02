@@ -53,11 +53,35 @@ Aggregation is fail-closed:
    the obligation `proved` and is the deterministic winner.
 4. Otherwise the strongest insufficient attempt is used by documented
    precedence: `trusted` > `bounded_proved` > `runtime_only` >
-   `unknown` > `unsupported`.
+   `unknown` > `unsupported`. `no_counterexample` is also insufficient
+   evidence and never outranks complete `proved` evidence.
 
 All attempts remain attached to the evidence and appear in JSON, human and
-SARIF reports. No combination of partial, bounded, trusted or runtime-only
-attempts can become `proved`, and the strict gate above is unchanged.
+SARIF reports. No combination of partial, bounded, trusted, runtime-only or
+no-counterexample attempts can become `proved`, and the strict gate above is
+unchanged.
+
+## Falsification status and gate mode
+
+`no_counterexample` means a falsification backend such as CrossHair completed
+a clean run and found no counterexample within what it explored. It is not a
+proof: absence of a counterexample is not a proof, it never renders or
+serializes as `proved`, and it never satisfies the strict `proved` gate.
+
+Non-proved evidence, including `no_counterexample`, is never written to or
+reused from the cache.
+
+`no_counterexample` can pass a gate only in the explicit
+`--require no-counterexample` mode. That mode is opt-in; the default remains
+`--require proved`. In `--require no-counterexample`, zero selected
+obligations still fail, `failed` and `error` fail, and only `proved` and
+`no_counterexample` pass. `unknown`, `unsupported`, `bounded_proved`,
+`trusted`, `runtime_only` and `uncontracted` never pass in either mode.
+Precedence is fail-closed: `failed` and `error` dominate aggregation and
+gate outcomes, a complete `proved` attempt wins over `no_counterexample`
+(`proved` plus `no_counterexample` resolves to `proved`), and
+`no_counterexample` never combines with `failed` or `error` attempts to
+pass.
 
 ## Strict gate
 

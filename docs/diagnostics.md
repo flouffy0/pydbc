@@ -76,6 +76,7 @@ Dynamic code families are included explicitly:
 | `PYPROVE-PROTOCOL-001` | Default ProtocolError code. | Inspect the adapter protocol exchange. | `src/pyprove/errors.py` | Raises ProtocolError and exits 1. |
 | `PYPROVE-CONTRACT-001` | Default ContractError code. | Fix the contract expression or declaration. | `src/pyprove/errors.py` | Raises ContractError and exits 2. |
 | `PYPROVE-ADAPTER-001` | Adapter executable could not be found or launched. | Install the adapter, fix its path or permissions. | `src/pyprove/protocol.py` | Raises ConfigError and exits 2. |
+| `PYPROVE-ADAPTER-CHECK` | Adapter check failed: command missing or not launchable, protocol violation, or invalid describe descriptor. | Fix the adapter command or its describe response and rerun the check. | `src/pyprove/adapters/check.py` | Raises ProtocolError and exits 1; no verification runs. |
 | `PYPROVE-ADAPTER-DIAG` | Default code for an adapter diagnostic that omitted a code. | Make the adapter emit an explicit diagnostic code. | `src/pyprove/protocol.py` | Diagnostic is retained with error severity; malformed diagnostics reject the result. |
 | `PYPROVE-PROTOCOL-TIMEOUT` | Adapter process exceeded the configured timeout. | Raise timeout_ms or choose a faster backend. | `src/pyprove/protocol.py` | Raises ProtocolError; the batch becomes error evidence. |
 | `PYPROVE-PROTOCOL-EXIT` | Adapter process exited with a nonzero status. | Inspect adapter stderr and fix the adapter crash or configuration. | `src/pyprove/protocol.py` | Raises ProtocolError; the batch becomes error evidence. |

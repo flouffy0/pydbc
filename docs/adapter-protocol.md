@@ -34,6 +34,25 @@ listed in `v2_features`, the core emits `unsupported` evidence with
 method. Adapters repeat the gate before invoking their external tool so a
 declared-unsupported feature can never become `proved`.
 
+## Checking an adapter
+
+Adapter authors can validate a `describe` exchange without a pyprove project:
+
+```console
+pyprove adapter check COMMAND [ARGS...]
+```
+
+The command spawns COMMAND with the describe frame above, reads one JSON Lines
+response, and validates the protocol id, adapter id and version, the non-empty
+backend list with proof strengths, and every required capability field. It
+never runs verification.
+
+A valid adapter prints `adapter ok: <id> <version>` and exits 0. Put
+`--format json` before COMMAND for a deterministic `pyprove.adapter-check.v1`
+document. A missing executable, malformed frame, protocol violation or invalid
+descriptor prints a `PYPROVE-ADAPTER-CHECK` diagnostic and exits 1. The check
+uses a 30-second timeout.
+
 ## verify
 
 ```json

@@ -84,10 +84,13 @@ if ! ty_version="$(uv run --frozen ty --version 2>/dev/null)"; then
   echo "check-gates: pinned ty is unavailable" >&2
   exit 2
 fi
-if [ "$ty_version" != "ty 1.5.0" ]; then
-  echo "check-gates: expected ty 1.5.0, got $ty_version" >&2
-  exit 2
-fi
+case "$ty_version" in
+  "ty 1.5.0"|"ty 1.5.0 "*) ;;
+  *)
+    echo "check-gates: expected ty 1.5.0, got $ty_version" >&2
+    exit 2
+    ;;
+esac
 printf 'ruff: %s\nty: %s\n' "$ruff_version" "$ty_version"
 
 step "ruff format --check"

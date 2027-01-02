@@ -1,0 +1,19 @@
+"""All ADR references resolve to repository files."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_every_referenced_adr_has_a_repository_file() -> None:
+    paths = [REPO_ROOT / "README.md", *sorted((REPO_ROOT / "docs").rglob("*.md"))]
+    refs: set[str] = set()
+    for path in paths:
+        refs.update(re.findall(r"ADR-(\d{3,4})", path.read_text(encoding="utf-8")))
+    adr_dir = REPO_ROOT / "docs" / "adr"
+    files = {m.group(1) for f in adr_dir.glob("[0-9][0-9][0-9][0-9]-*.md") if (m := re.match(r"(\d{4})-", f.name))}
+    missing = sorted(ref for ref in refs if f"{int(ref):04d}" not in files)
+    assert missing == []

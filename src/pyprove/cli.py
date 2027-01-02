@@ -14,13 +14,14 @@ from pyprove.config import load_config
 from pyprove.diff import diff_manifests, load_manifest_functions, parse_approvals, weakening_diagnostics
 from pyprove.errors import ConfigError, PyproveError
 from pyprove.extract import extract_project
+from pyprove.init import run_init
 from pyprove.manifest import build_manifest
 from pyprove.report import resolve_color
 from pyprove.retirement import load_retirement, validate_retirement
 from pyprove.setup import run_setup
 from pyprove.verify import VerifyOptions, run_verify
 
-_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement", "setup"})
+_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement", "setup", "init"})
 _TOP_LEVEL_INFORMATION = frozenset({"-h", "--help", "--version"})
 
 
@@ -86,6 +87,9 @@ def _build_parser() -> argparse.ArgumentParser:
     validate.add_argument("file")
     validate.add_argument("--format", choices=("json", "human"), default="human")
     validate.add_argument("--output")
+
+    init = subparsers.add_parser("init", help="scaffold a minimal pyprove project")
+    init.add_argument("path", nargs="?", default=".")
 
     setup = subparsers.add_parser("setup", help="configure a proof backend in isolated tooling")
     setup.add_argument("path", nargs="?", default=".")
@@ -228,6 +232,10 @@ def _cmd_retirement(args: argparse.Namespace) -> int:
     return 1 if diagnostics else 0
 
 
+def _cmd_init(args: argparse.Namespace) -> int:
+    return run_init(Path(args.path))
+
+
 def _cmd_setup(args: argparse.Namespace) -> int:
     return run_setup(Path(args.path), backend=args.backend, profile=args.profile, check=args.check)
 
@@ -250,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
         "diff": _cmd_diff,
         "retirement": _cmd_retirement,
         "setup": _cmd_setup,
+        "init": _cmd_init,
     }
     try:
         if args.command == "verify":

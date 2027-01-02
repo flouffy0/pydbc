@@ -105,6 +105,7 @@ Dynamic code families are included explicitly:
 | `PYPROVE-DIFF-003` | Diff refused because extraction reported errors. | Fix the extraction diagnostics first. | `src/pyprove/cli.py` | Raises ConfigError and exits 2. |
 | `PYPROVE-SETUP-BACKEND` | Setup backend id is unknown or unsupported. | Pass one of the supported setup backend ids such as touchstone. | `src/pyprove/setup.py` | Raises ConfigError and exits 2; config is left unchanged. |
 | `PYPROVE-SETUP-CONFIG` | pyproject.toml has an unmanaged [tool.pyprove] table or invalid TOML. | Move configuration into a pyprove setup managed block or fix TOML syntax. | `src/pyprove/setup.py` | Raises ConfigError and exits 2; config is left unchanged. |
+| `PYPROVE-INIT-EXISTS` | Target directory is non-empty or exists as a non-directory file. | Choose an empty or new PATH for pyprove init. | `src/pyprove/init.py` | Raises ConfigError and exits 2; existing files are left unchanged. |
 | `PYPROVE-IO` | Unexpected OS or JSON decode error while handling a CLI command. | Fix unreadable/unwritable paths or malformed JSON input files. | `src/pyprove/cli.py` | Prints error and exits 2. |
 | `PYPROVE-BASELINE-001` | Baseline file is unreadable or malformed. | Fix the baseline schema, entries and expires dates. | `src/pyprove/policy.py` | Raises ConfigError and exits 2. |
 | `PYPROVE-BASELINE-EXPIRED` | Baseline suppression expired for a diagnostic. | Renew or remove the baseline entry, or fix the underlying issue. | `src/pyprove/policy.py` | Expired baseline no longer suppresses; error diagnostic stays. |

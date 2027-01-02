@@ -7,6 +7,7 @@ pyprove verify [PATH] [OPTIONS]
 pyprove diff [PATH] --base MANIFEST [--approvals FILE] [--format json|human] [--output FILE]
 pyprove retirement validate FILE [--format json|human] [--output FILE]
 pyprove setup [PATH] [--backend ID | --profile NAME] [--check]
+pyprove init [PATH]
 ```
 
 ## Default command and formats
@@ -96,6 +97,16 @@ Multi-backend selection uses named backend identifiers only: a single
 tables such as `[tool.pyprove.backends.0]` are rejected; digits are ordinary
 named ids only if an adapter descriptor advertises them, with no implicit
 numeric ordering or 0..9 cap.
+
+## init
+
+`pyprove init [PATH]` creates a minimal zero-dependency project at `PATH`
+(default `.`): a `pyproject.toml` with `[project]` name/version and a
+comment pointing to `pyprove setup`, plus `app.py` with one `@pyprove`
+function using `requires` and `ensures` body clauses. It writes no backend
+or dependency configuration and prints the next `pyprove setup` and
+`pyprove verify` commands. If `PATH` is not empty or already contains a
+project, it exits `2` with `PYPROVE-INIT-EXISTS` without overwriting files.
 
 ## setup
 

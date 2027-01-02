@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from pyprove.models import FunctionRecord
 
 PROTOCOL_ID = "pyprove-adapter/1"
+MAX_ADAPTER_FRAME_BYTES = 8_388_608
 _STRENGTHS = frozenset({"unbounded", "bounded", "runtime", "none"})
 _REQUIRED_CAPS = (
     "contract_features",
@@ -275,6 +276,10 @@ def run_adapter_requests(
     responses: dict[int, dict[str, Any]] = {}
     for line in completed.stdout.splitlines():
         if line.strip():
+            size = len(line.encode("utf-8"))
+            if size > MAX_ADAPTER_FRAME_BYTES:
+                msg = f"adapter frame is {size} bytes, exceeding limit of {MAX_ADAPTER_FRAME_BYTES} bytes"
+                raise ProtocolError(msg, code="PYPROVE-PROTOCOL-FRAME")
             _store_adapter_frame(line, responses)
     missing = [request["id"] for request in requests if request["id"] not in responses]
     if missing:

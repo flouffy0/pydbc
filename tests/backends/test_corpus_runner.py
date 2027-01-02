@@ -238,7 +238,7 @@ def test_build_matrix_flags_forbidden_proved_and_unstable_runs() -> None:
 def test_expanded_corpus_declares_guarded_proved_boundaries() -> None:
     corpus = runner.load_corpus(CORPUS_ROOT)
     by_id = {case.id: case for case in corpus.cases}
-    assert len(by_id) == 39
+    assert len(by_id) == 41
     assert {
         "v2_typed_result",
         "v2_forall_implies",
@@ -368,3 +368,11 @@ def test_typed_kernel_clamp_bounds_cases_are_classified() -> None:
     neg = next(case for case in corpus.cases if case.id == "typed_kernel_clamp_bounds_negative")
     for backend in runner.REAL_BACKENDS:
         assert "proved" not in runner.allowed_statuses(neg, backend)
+
+
+def test_typed_kernel_accumulate_loop_cases_exist() -> None:
+    corpus = runner.load_corpus(CORPUS_ROOT)
+    cases = {case.id: case for case in corpus.cases}
+    assert "typed_kernel_accumulate_loop" in cases and "typed_kernel_accumulate_loop_negative" in cases  # noqa: PT018
+    assert cases["typed_kernel_accumulate_loop"].family == "typed_kernel"
+    assert "proved" in cases["typed_kernel_accumulate_loop"].expected.get("nagini", ())

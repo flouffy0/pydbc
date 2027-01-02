@@ -12,11 +12,14 @@ from typing import Any
 
 from pyprove.errors import ConfigError
 
-SUPPORTED_BACKENDS = frozenset({"crosshair", "touchstone"})
+SUPPORTED_BACKENDS = frozenset({"crosshair", "nagini", "touchstone"})
 TOUCHSTONE_PACKAGE = "touchstone-prover==1.62.0"
 TOUCHSTONE_VERSION = "touchstone 1.62.0"
 CROSSHAIR_PACKAGE = "crosshair-tool==0.0.119"
 CROSSHAIR_VERSION = "0.0.119"
+NAGINI_PACKAGE = "nagini==1.3.1"
+NAGINI_VERSION = "1.3.1"
+NAGINI_TIMEOUT_MS = 300_000
 MANAGED_BEGIN = "# pyprove setup begin"
 MANAGED_END = "# pyprove setup end"
 UV_TIMEOUT_SECONDS = 600
@@ -163,14 +166,65 @@ def _install_crosshair(uv: Path) -> Path:
     return _verify_crosshair(uv, _tool_bin_dir(uv) / "crosshair")
 
 
+def _verify_nagini(uv: Path, exe: Path) -> Path:
+    if not exe.is_file():
+        msg = f"nagini executable not found at {exe} after installing {NAGINI_PACKAGE}"
+        raise ConfigError(msg, code="PYPROVE-SETUP-VERSION")
+    completed = _run_uv(uv, ["tool", "list"])
+    expected = f"nagini v{NAGINI_VERSION}"
+    reported = {line.strip() for line in completed.stdout.splitlines()}
+    if expected not in reported:
+        msg = (
+            f"expected uv tool list to report {expected!r} after installing {NAGINI_PACKAGE}, "
+            f"got {completed.stdout.strip()!r}"
+        )
+        raise ConfigError(msg, code="PYPROVE-SETUP-VERSION")
+    return exe
+
+
+def _verify_java_runtime() -> None:
+    java = shutil.which("java")
+    if java is None:
+        msg = (
+            "Java runtime not found on PATH; Nagini needs Java (JDK 17 or newer). "
+            "Install a Java runtime and rerun pyprove setup --backend nagini"
+        )
+        raise ConfigError(msg, code="PYPROVE-SETUP-NAGINI")
+    try:
+        completed = subprocess.run(  # noqa: S603 - java is resolved from PATH by the setup command
+            [java, "-version"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=VERSION_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        msg = f"cannot run Java runtime {java}: {exc}; install a working Java runtime (JDK 17 or newer)"
+        raise ConfigError(msg, code="PYPROVE-SETUP-NAGINI") from exc
+    if completed.returncode:
+        detail = (completed.stderr or completed.stdout).strip()
+        msg = (
+            f"Java runtime {java} -version failed with exit {completed.returncode}: {detail}; "
+            "install a working Java runtime (JDK 17 or newer)"
+        )
+        raise ConfigError(msg, code="PYPROVE-SETUP-NAGINI")
+
+
+def _install_nagini(uv: Path) -> Path:
+    _verify_java_runtime()
+    _run_uv(uv, ["tool", "install", "--force", "--python", "3.13", NAGINI_PACKAGE])
+    return _verify_nagini(uv, _tool_bin_dir(uv) / "nagini")
+
+
 def _managed_block(
     backend: str,
     adapter: str,
-    option_key: str,
     executable: Path,
     extra_args: tuple[str, ...],
+    timeout_ms: int | None = None,
 ) -> str:
     command = json.dumps([str(executable), *extra_args])
+    timeout_line = "" if timeout_ms is None else f"timeout_ms = {timeout_ms}\n"
     return (
         f"{MANAGED_BEGIN}\n"
         "[tool.pyprove]\n"
@@ -180,7 +234,8 @@ def _managed_block(
         "\n"
         f"[tool.pyprove.backends.{backend}]\n"
         f'command = ["{adapter}"]\n'
-        f"options = {{ {option_key} = {command} }}\n"
+        f"options = {{ {backend}_command = {command} }}\n"
+        f"{timeout_line}"
         f"{MANAGED_END}\n"
     )
 
@@ -231,19 +286,23 @@ def run_setup(
     if check or backend is None:
         return 0
     uv = _resolve_uv()
+    timeout_ms: int | None = None
     if backend == "touchstone":
         executable = _install_touchstone(uv)
         adapter = "pyprove-adapter-touchstone"
-        option_key = "touchstone_command"
         extra_args: tuple[str, ...] = ()
     elif backend == "crosshair":
         executable = _install_crosshair(uv)
         adapter = "pyprove-adapter-crosshair"
-        option_key = "crosshair_command"
         extra_args = ("check",)
+    elif backend == "nagini":
+        executable = _install_nagini(uv)
+        adapter = "pyprove-adapter-nagini"
+        extra_args = ()
+        timeout_ms = NAGINI_TIMEOUT_MS
     else:
         msg = f"no setup installer for backend {backend!r}"
         raise ConfigError(msg, code="PYPROVE-SETUP-BACKEND")
-    block = _managed_block(backend, adapter, option_key, executable, extra_args)
+    block = _managed_block(backend, adapter, executable, extra_args, timeout_ms)
     _write_managed_config(root, block)
     return 0

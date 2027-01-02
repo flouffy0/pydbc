@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 - 2027-01-02
+
+- pyprove v2 is the only contract frontend: `@pyprove` targets with lazy body clauses remain the full surface; icontract ingestion was removed before release and deal is not supported. No external contract-library integration or dependency is included.
+- Explicit falsification tier with the distinct `no_counterexample` status, `--require no-counterexample` gate mode, honest rendering/serialization, no caching of non-proved evidence, and CrossHair clean exits mapped to `no_counterexample`. Strict `--require proved` behavior is unchanged.
+- New CLI workflows: `pyprove init`, `pyprove doctor`, `pyprove setup` with isolated pinned backends (`--backend touchstone|crosshair|nagini`) and profiles (`proved`, `falsify`, `loops`, `all`), safe `pyprove cache clear`, and `pyprove adapter check` protocol conformance validation.
+- Config and protocol hardening: unknown configuration keys fail closed with stable diagnostics, adapter protocol frames have bounded size limits, and setup keeps one managed configuration block without touching unmanaged tables.
+- Stability and compatibility contract for the 1.0 track: frozen `pyprove.manifest.v2`, `pyprove.contract.v2`, `pyprove.canonical.v2`, `pyprove-adapter/1` and CLI exit codes 0/1/2; Python 3.12-3.14 support; public API inventory test, released v0.2.1 manifest fixture, diagnostic catalog, repository ADRs and rewritten capability-first documentation with tutorial, how-to and reference guides.
+- Evidence and examples: real-backend typed-kernel quickstart, falsification example, loop example, dogfood Touchstone proof of `pyprove.numeric.clamp_int`, probe-backed lowering audit, measured typed-kernel benchmark timings, SARIF code-scanning recipe, composite GitHub Action and pre-commit hook metadata. Base wheel runtime dependencies remain empty.
+
+Breaking notes:
+- The short-lived icontract extraction frontend is removed; projects must use pyprove v2 syntax. deal support was never shipped.
+- CrossHair clean runs now report `no_counterexample` instead of `unknown`; `no_counterexample` never satisfies `--require proved`.
+- Unknown configuration keys and oversized adapter protocol frames now fail closed.
+
 ## 0.2.1 - 2027-01-02
 
 - Pinned development tools upgraded to ruff 0.17.8 and ty 1.5.0, with matching gate checks and documentation updates; no runtime or CLI behavior changes.

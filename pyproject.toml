@@ -1,6 +1,6 @@
 [project]
 name = "pyprove"
-version = "0.2.1"
+version = "0.3.0"
 description = "Design-by-contract extraction and proof orchestration for typed Python"
 readme = "README.md"
 license = "MIT OR Apache-2.0"

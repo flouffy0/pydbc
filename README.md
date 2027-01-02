@@ -68,7 +68,7 @@ deterministic and color-free:
 ```text
 $ uv run pyprove examples/kernel --fresh
 ============================= proof session starts =============================
-platform linux -- Python 3.13.13, pyprove 0.2.1
+platform linux -- Python 3.13.13, pyprove 0.3.0
 collected 1 obligation
 
 app.py .                                                                  [100%]

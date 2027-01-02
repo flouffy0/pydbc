@@ -1,0 +1,18 @@
+# pre-commit hook metadata for https://pre-commit.com
+- id: pyprove
+  name: pyprove verify (proved)
+  description: Run the pyprove strict proved gate on the project.
+  entry: pyprove verify . --all --color never
+  language: python
+  pass_filenames: false
+  always_run: true
+  minimum_pre_commit_version: "3.5.0"
+
+- id: pyprove-falsify
+  name: pyprove verify (no-counterexample)
+  description: Run the pyprove falsification gate with --require no-counterexample.
+  entry: pyprove verify . --all --color never --require no-counterexample
+  language: python
+  pass_filenames: false
+  always_run: true
+  minimum_pre_commit_version: "3.5.0"

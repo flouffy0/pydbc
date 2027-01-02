@@ -7,12 +7,19 @@ import os
 import shutil
 import subprocess
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from pyprove.errors import ConfigError
 
 SUPPORTED_BACKENDS = frozenset({"crosshair", "nagini", "touchstone"})
+PROFILE_BACKENDS: dict[str, tuple[str, ...]] = {
+    "proved": ("touchstone",),
+    "falsify": ("crosshair",),
+    "loops": ("nagini",),
+    "all": ("touchstone", "nagini", "crosshair"),
+}
 TOUCHSTONE_PACKAGE = "touchstone-prover==1.62.0"
 TOUCHSTONE_VERSION = "touchstone 1.62.0"
 CROSSHAIR_PACKAGE = "crosshair-tool==0.0.119"
@@ -216,28 +223,36 @@ def _install_nagini(uv: Path) -> Path:
     return _verify_nagini(uv, _tool_bin_dir(uv) / "nagini")
 
 
-def _managed_block(
-    backend: str,
-    adapter: str,
-    executable: Path,
-    extra_args: tuple[str, ...],
-    timeout_ms: int | None = None,
-) -> str:
-    command = json.dumps([str(executable), *extra_args])
-    timeout_line = "" if timeout_ms is None else f"timeout_ms = {timeout_ms}\n"
+@dataclass(frozen=True, slots=True)
+class _InstalledBackend:
+    """One installed backend ready to be written into the managed config block."""
+
+    backend_id: str
+    adapter: str
+    executable: Path
+    extra_args: tuple[str, ...] = ()
+    timeout_ms: int | None = None
+
+
+def _backend_table(entry: _InstalledBackend) -> str:
+    command = json.dumps([str(entry.executable), *entry.extra_args])
+    timeout_line = "" if entry.timeout_ms is None else f"timeout_ms = {entry.timeout_ms}\n"
     return (
-        f"{MANAGED_BEGIN}\n"
-        "[tool.pyprove]\n"
-        f'backend = "{backend}"\n'
-        'cache_dir = ".pyprove/cache"\n'
-        'paths = ["."]\n'
-        "\n"
-        f"[tool.pyprove.backends.{backend}]\n"
-        f'command = ["{adapter}"]\n'
-        f"options = {{ {backend}_command = {command} }}\n"
+        f"[tool.pyprove.backends.{entry.backend_id}]\n"
+        f'command = ["{entry.adapter}"]\n'
+        f"options = {{ {entry.backend_id}_command = {command} }}\n"
         f"{timeout_line}"
-        f"{MANAGED_END}\n"
     )
+
+
+def _managed_block(entries: tuple[_InstalledBackend, ...]) -> str:
+    backend_ids = [entry.backend_id for entry in entries]
+    backend_value = json.dumps(backend_ids[0] if len(backend_ids) == 1 else backend_ids)
+    header = (
+        f'{MANAGED_BEGIN}\n[tool.pyprove]\nbackend = {backend_value}\ncache_dir = ".pyprove/cache"\npaths = ["."]\n'
+    )
+    tables = "\n".join(_backend_table(entry) for entry in entries)
+    return f"{header}\n{tables}\n{MANAGED_END}\n"
 
 
 def _managed_span(text: str) -> tuple[int, int] | None:
@@ -269,6 +284,44 @@ def _write_managed_config(root: Path, block: str) -> None:
     pyproject.write_text(result, encoding="utf-8")
 
 
+def _resolve_backends(backend: str | None, profile: str | None) -> tuple[str, ...]:
+    if backend is not None and profile is not None:
+        msg = "--backend and --profile are mutually exclusive; pass only one"
+        raise ConfigError(msg, code="PYPROVE-SETUP-ARGS")
+    if profile is not None:
+        selected = PROFILE_BACKENDS.get(profile)
+        if selected is None:
+            known = ", ".join(sorted(PROFILE_BACKENDS))
+            msg = f"unknown setup profile {profile!r}; supported profiles: {known}"
+            raise ConfigError(msg, code="PYPROVE-SETUP-ARGS")
+        return selected
+    if backend is not None:
+        if backend not in SUPPORTED_BACKENDS:
+            known = ", ".join(sorted(SUPPORTED_BACKENDS))
+            msg = f"unknown setup backend {backend!r}; supported backends: {known}"
+            raise ConfigError(msg, code="PYPROVE-SETUP-BACKEND")
+        return (backend,)
+    return ()
+
+
+def _install_backend(uv: Path, backend: str) -> _InstalledBackend:
+    if backend == "touchstone":
+        return _InstalledBackend("touchstone", "pyprove-adapter-touchstone", _install_touchstone(uv))
+    if backend == "crosshair":
+        return _InstalledBackend(
+            "crosshair", "pyprove-adapter-crosshair", _install_crosshair(uv), extra_args=("check",)
+        )
+    if backend == "nagini":
+        return _InstalledBackend(
+            "nagini",
+            "pyprove-adapter-nagini",
+            _install_nagini(uv),
+            timeout_ms=NAGINI_TIMEOUT_MS,
+        )
+    msg = f"no setup installer for backend {backend!r}"
+    raise ConfigError(msg, code="PYPROVE-SETUP-BACKEND")
+
+
 def run_setup(
     root: Path,
     *,
@@ -276,33 +329,12 @@ def run_setup(
     profile: str | None = None,
     check: bool = False,
 ) -> int:
-    """Install and configure the selected backend, or validate setup arguments."""
-    _ = profile  # named profiles are handled by later setup work
-    if backend is not None and backend not in SUPPORTED_BACKENDS:
-        known = ", ".join(sorted(SUPPORTED_BACKENDS))
-        msg = f"unknown setup backend {backend!r}; supported backends: {known}"
-        raise ConfigError(msg, code="PYPROVE-SETUP-BACKEND")
+    """Install and configure the selected backend or profile, or validate setup arguments."""
+    selected = _resolve_backends(backend, profile)
     _validate_config(root)
-    if check or backend is None:
+    if check or not selected:
         return 0
     uv = _resolve_uv()
-    timeout_ms: int | None = None
-    if backend == "touchstone":
-        executable = _install_touchstone(uv)
-        adapter = "pyprove-adapter-touchstone"
-        extra_args: tuple[str, ...] = ()
-    elif backend == "crosshair":
-        executable = _install_crosshair(uv)
-        adapter = "pyprove-adapter-crosshair"
-        extra_args = ("check",)
-    elif backend == "nagini":
-        executable = _install_nagini(uv)
-        adapter = "pyprove-adapter-nagini"
-        extra_args = ()
-        timeout_ms = NAGINI_TIMEOUT_MS
-    else:
-        msg = f"no setup installer for backend {backend!r}"
-        raise ConfigError(msg, code="PYPROVE-SETUP-BACKEND")
-    block = _managed_block(backend, adapter, executable, extra_args, timeout_ms)
-    _write_managed_config(root, block)
+    installed = tuple(_install_backend(uv, backend_id) for backend_id in selected)
+    _write_managed_config(root, _managed_block(installed))
     return 0

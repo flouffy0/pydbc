@@ -1,40 +1,45 @@
 # Contributing to pyprove
 
 pyprove is experimental. Contributions are welcome through focused pull
-requests against the dev branch.
+requests against the `dev` branch.
 
-- Run the hermetic gate before opening a pull request:
-  scripts/check-gates.sh.
+## Issues
+
+Open an issue before starting a large change. Describe what is wrong or
+missing, why it matters, and the behavior or outcome you expect. For bugs,
+include a minimal reproduction, the version, and the expected and actual
+results.
+
+Keep each issue focused on one problem or behavior. Report security issues
+privately as described in SECURITY.md.
+
+Share reproducible usage with the
+[case study template](docs/community/case-study-template.md) and
+[feedback template](docs/community/feedback-template.md).
+
+## Pull requests
+
+Open pull requests against the `dev` branch. Keep each pull request focused on
+one change and link the issue it addresses with `Closes #...`.
+
+In the pull request description, explain the approach: a summary of how the
+change solves the issue, the changes made, and the tests and checks run with
+their results.
+
+Before opening a pull request:
+
+- Run the hermetic gate: `scripts/check-gates.sh`.
+- Add tests for behavior changes, including fail-closed diagnostics and
+  strict-gate behavior.
 - Keep production installs dependency-free; proof backends stay external
   adapters.
-- Add tests for behaviour changes, including fail-closed diagnostics and
-  strict-gate behaviour.
-- Keep source, documentation and commit messages ASCII; write English docs and
-  code comments.
-- Report security issues privately as described in SECURITY.md.
-- Share reproducible usage with the
-  [case study template](docs/community/case-study-template.md) and
-  [feedback template](docs/community/feedback-template.md).
+- Keep source, documentation, and commit messages ASCII; write English docs
+  and code comments.
+- Keep changes limited to the issue scope and avoid unrelated edits.
 
-## Work item split rule
+## Review and merge
 
-Every issue holds one behaviour. If the work is not size:S, split it into
-smaller issues instead of opening a larger pull request. Each work item has
-one issue, one worktree, one branch and one pull request.
-
-## Workflow
-
-1. Issue: open a work-item issue using the work item template. State the
-   goal, required lines, rules, edit paths, test, run command and stop
-   conditions.
-2. Worktree: create a dedicated git worktree for that issue only.
-3. Branch: create a branch in that worktree for the issue; do not reuse a
-   worktree or branch for another work item.
-4. Pull request: open a pull request against dev using the pull request
-   template. Link the issue with `Closes #`, record the item id, worktree
-   and branch name, and list the commands run with their exit codes. Keep
-   edits limited to the item paths and keep files and commits ASCII with
-   Angular commit messages.
-5. Rebase-merge: keep the branch rebased on dev with no merge commits. Once
-   the required checks pass, merge with Rebase and merge; squash and merge
-   commits are disabled on dev and main.
+- Keep your pull request rebased on `dev` with no merge commits.
+- Address review comments and make sure the required checks pass.
+- Pull requests are merged with Rebase and merge; squash and merge commits are
+  disabled on `dev` and `main`.

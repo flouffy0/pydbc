@@ -881,6 +881,102 @@
           "failed"
         ]
       }
+    },
+    {
+      "id": "typed_kernel_optional_default_positive",
+      "family": "typed_kernel",
+      "function": "unwrap_or_zero",
+      "kind": "positive",
+      "path": "typed_kernel_optional_default_positive/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "crosshair",
+        "esbmc",
+        "touchstone"
+      ],
+      "expected": {
+        "touchstone": [
+          "unknown"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "typed_kernel_optional_default_negative",
+      "family": "typed_kernel",
+      "function": "unwrap_or_zero_bad",
+      "kind": "negative",
+      "path": "typed_kernel_optional_default_negative/app.py",
+      "witnesses": [
+        {
+          "value": 0
+        }
+      ],
+      "forbid_proved": [
+        "crosshair",
+        "esbmc",
+        "touchstone",
+        "nagini"
+      ],
+      "expected": {
+        "touchstone": [
+          "unknown"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
+    },
+    {
+      "id": "typed_kernel_string_len_positive",
+      "family": "typed_kernel",
+      "function": "longer",
+      "kind": "positive",
+      "path": "typed_kernel_string_len_positive/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "crosshair",
+        "esbmc",
+        "touchstone",
+        "nagini"
+      ],
+      "expected": {
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
+    },
+    {
+      "id": "typed_kernel_string_len_negative",
+      "family": "typed_kernel",
+      "function": "longer_bad",
+      "kind": "negative",
+      "path": "typed_kernel_string_len_negative/app.py",
+      "witnesses": [
+        {
+          "a": "aa",
+          "b": "b"
+        }
+      ],
+      "forbid_proved": [
+        "crosshair",
+        "esbmc",
+        "touchstone",
+        "nagini"
+      ],
+      "expected": {
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "unsupported"
+        ]
+      }
     }
   ]
 }

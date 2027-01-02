@@ -12,6 +12,9 @@ requests against the dev branch.
 - Keep source, documentation and commit messages ASCII; write English docs and
   code comments.
 - Report security issues privately as described in SECURITY.md.
+- Share reproducible usage with the
+  [case study template](docs/community/case-study-template.md) and
+  [feedback template](docs/community/feedback-template.md).
 
 ## Work item split rule
 

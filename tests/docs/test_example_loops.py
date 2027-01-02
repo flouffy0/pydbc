@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 from pyprove.extract import extract_project
@@ -15,3 +16,11 @@ def test_loops_example_extracts_loop_invariant() -> None:
     record = result.functions[0]
     assert "invariant" in [c.kind for c in record.contracts]
     assert "loops" in record.required_features
+
+
+def test_examples_have_no_string_docstrings() -> None:
+    root = REPO_ROOT / "examples"
+    for name in ("kernel", "loops"):
+        tree = ast.parse((root / name / "app.py").read_text(encoding="utf-8"))
+        assert ast.get_docstring(tree) is None
+        assert not any(isinstance(node, ast.Constant) and isinstance(node.value, str) for node in ast.walk(tree))

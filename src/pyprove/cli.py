@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 
 from pyprove import __version__
-from pyprove.adapters.check import run_adapter_check
 from pyprove.cache_clear import clear_cache
 from pyprove.config import load_config
 from pyprove.diff import diff_manifests, load_manifest_functions, parse_approvals, weakening_diagnostics
@@ -277,6 +276,8 @@ def _cmd_cache(args: argparse.Namespace) -> int:
 
 
 def _cmd_adapter(args: argparse.Namespace) -> int:
+    from pyprove.adapters.check import run_adapter_check  # noqa: PLC0415 - lazy import keeps adapters unloaded
+
     return run_adapter_check(args.adapter_argv, fmt=args.format)
 
 

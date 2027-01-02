@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from pyprove import __version__
+from pyprove.adapters.check import run_adapter_check
 from pyprove.cache_clear import clear_cache
 from pyprove.config import load_config
 from pyprove.diff import diff_manifests, load_manifest_functions, parse_approvals, weakening_diagnostics
@@ -23,7 +24,7 @@ from pyprove.retirement import load_retirement, validate_retirement
 from pyprove.setup import run_setup
 from pyprove.verify import VerifyOptions, run_verify
 
-_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement", "setup", "init", "doctor", "cache"})
+_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement", "setup", "init", "doctor", "cache", "adapter"})
 _TOP_LEVEL_INFORMATION = frozenset({"-h", "--help", "--version"})
 
 
@@ -40,6 +41,15 @@ def _parse_option(raw: str) -> tuple[str, Any]:
     except json.JSONDecodeError:
         parsed = value
     return key, parsed
+
+
+def _add_adapter_check(adapter: argparse.ArgumentParser) -> None:
+    adapter_sub = adapter.add_subparsers(dest="adapter_command", required=True)
+    adapter_check = adapter_sub.add_parser("check", help="validate adapter describe output against pyprove-adapter/1")
+    adapter_check.add_argument("--format", choices=("human", "json"), default="human")
+    adapter_check.add_argument(
+        "adapter_argv", nargs=argparse.REMAINDER, metavar="COMMAND", help="adapter executable and arguments"
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one subcommand block per CLI command
@@ -113,6 +123,8 @@ def _build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one subcomman
     clear = cache_sub.add_parser("clear", help="remove the configured project cache directory")
     clear.add_argument("path", nargs="?", default=".")
     clear.add_argument("--format", choices=("human", "json"), default="human")
+
+    _add_adapter_check(subparsers.add_parser("adapter", help="validate external adapter executables"))
     return parser
 
 
@@ -264,6 +276,10 @@ def _cmd_cache(args: argparse.Namespace) -> int:
     return clear_cache(args.path, output_format=args.format)
 
 
+def _cmd_adapter(args: argparse.Namespace) -> int:
+    return run_adapter_check(args.adapter_argv, fmt=args.format)
+
+
 def _normalize_argv(argv: list[str]) -> tuple[list[str], bool]:
     if argv and (argv[0] in _SUBCOMMANDS or argv[0] in _TOP_LEVEL_INFORMATION):
         return argv, False
@@ -285,6 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         "init": _cmd_init,
         "doctor": _cmd_doctor,
         "cache": _cmd_cache,
+        "adapter": _cmd_adapter,
     }
     try:
         if args.command == "verify":

@@ -607,14 +607,7 @@ def run_verify(options: VerifyOptions) -> VerifyResult:
     preflight = _run_preflight_if_enabled(scoped_manifest, config)
     evidences_by_id, total_spawns = _run_candidates(config, options, manifest, preflight, contracted)
     evidences = tuple(sorted(evidences_by_id.values(), key=lambda evidence: evidence.obligation_id))
-    try:
-        gate = evaluate_gate(evidences, require=options.require)
-    except ValueError:
-        if options.require != "no-counterexample":
-            raise
-        # The no-counterexample policy is owned by item-2333; keep the mode
-        # name through the gate and report until that gate policy lands.
-        gate = replace(evaluate_gate(evidences, require="proved"), require=options.require)
+    gate = evaluate_gate(evidences, require=options.require)
     rule_eval = evaluate_rules(scoped_manifest, evidences, config)
     vacuity_diagnostics = spec_strength_diagnostics(scoped_manifest)
     combined_diagnostics = tuple(

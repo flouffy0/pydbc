@@ -763,6 +763,66 @@
           "unsupported"
         ]
       }
+    },
+    {
+      "id": "typed_kernel_clamp_bounds",
+      "family": "typed_kernel",
+      "function": "clamp_bounds",
+      "kind": "positive",
+      "path": "typed_kernel_clamp_bounds/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "crosshair",
+        "esbmc"
+      ],
+      "expected": {
+        "crosshair": [
+          "unknown"
+        ],
+        "esbmc": [
+          "bounded_proved"
+        ],
+        "touchstone": [
+          "proved"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "typed_kernel_clamp_bounds_negative",
+      "family": "typed_kernel",
+      "function": "clamp_bounds_bad",
+      "kind": "negative",
+      "path": "typed_kernel_clamp_bounds_negative/app.py",
+      "witnesses": [
+        {
+          "value": 10,
+          "low": 0,
+          "high": 10
+        }
+      ],
+      "forbid_proved": [
+        "crosshair",
+        "esbmc",
+        "touchstone",
+        "nagini"
+      ],
+      "expected": {
+        "crosshair": [
+          "failed"
+        ],
+        "esbmc": [
+          "failed"
+        ],
+        "touchstone": [
+          "failed"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
     }
   ]
 }

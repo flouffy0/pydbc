@@ -238,7 +238,7 @@ def test_build_matrix_flags_forbidden_proved_and_unstable_runs() -> None:
 def test_expanded_corpus_declares_guarded_proved_boundaries() -> None:
     corpus = runner.load_corpus(CORPUS_ROOT)
     by_id = {case.id: case for case in corpus.cases}
-    assert len(by_id) == 37
+    assert len(by_id) == 39
     assert {
         "v2_typed_result",
         "v2_forall_implies",
@@ -359,3 +359,12 @@ def test_matrix_stability_ignores_host_dependent_diagnostic_timing_text() -> Non
     assert matrix["summary"]["matrix_stable"] is True
     assert matrix["results"][0]["runs"][0]["diagnostic_codes"] == ["STABLE-CODE"]
     assert "diagnostics" not in matrix["results"][0]["runs"][0]
+
+
+def test_typed_kernel_clamp_bounds_cases_are_classified() -> None:
+    corpus = runner.load_corpus(CORPUS_ROOT)
+    ids = {case.id for case in corpus.cases}
+    assert {"typed_kernel_clamp_bounds", "typed_kernel_clamp_bounds_negative"} <= ids
+    neg = next(case for case in corpus.cases if case.id == "typed_kernel_clamp_bounds_negative")
+    for backend in runner.REAL_BACKENDS:
+        assert "proved" not in runner.allowed_statuses(neg, backend)

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from pyprove import __version__
+from pyprove.cache_clear import clear_cache
 from pyprove.config import load_config
 from pyprove.diff import diff_manifests, load_manifest_functions, parse_approvals, weakening_diagnostics
 from pyprove.doctor import run_doctor
@@ -22,7 +23,7 @@ from pyprove.retirement import load_retirement, validate_retirement
 from pyprove.setup import run_setup
 from pyprove.verify import VerifyOptions, run_verify
 
-_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement", "setup", "init", "doctor"})
+_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement", "setup", "init", "doctor", "cache"})
 _TOP_LEVEL_INFORMATION = frozenset({"-h", "--help", "--version"})
 
 
@@ -41,7 +42,7 @@ def _parse_option(raw: str) -> tuple[str, Any]:
     return key, parsed
 
 
-def _build_parser() -> argparse.ArgumentParser:
+def _build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one subcommand block per CLI command
     parser = argparse.ArgumentParser(
         prog="pyprove",
         description="Design-by-contract extraction and proof orchestration for typed Python",
@@ -102,6 +103,11 @@ def _build_parser() -> argparse.ArgumentParser:
     doctor = subparsers.add_parser("doctor", help="check configuration, backend adapter and cache directory")
     doctor.add_argument("path", nargs="?", default=".")
     doctor.add_argument("--format", choices=("human", "json"), default="human")
+    cache = subparsers.add_parser("cache", help="manage the local verification cache")
+    cache_sub = cache.add_subparsers(dest="cache_command", required=True)
+    clear = cache_sub.add_parser("clear", help="remove the configured project cache directory")
+    clear.add_argument("path", nargs="?", default=".")
+    clear.add_argument("--format", choices=("human", "json"), default="human")
     return parser
 
 
@@ -249,6 +255,10 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     return run_doctor(Path(args.path), fmt=args.format)
 
 
+def _cmd_cache(args: argparse.Namespace) -> int:
+    return clear_cache(args.path, output_format=args.format)
+
+
 def _normalize_argv(argv: list[str]) -> tuple[list[str], bool]:
     if argv and (argv[0] in _SUBCOMMANDS or argv[0] in _TOP_LEVEL_INFORMATION):
         return argv, False
@@ -269,6 +279,7 @@ def main(argv: list[str] | None = None) -> int:
         "setup": _cmd_setup,
         "init": _cmd_init,
         "doctor": _cmd_doctor,
+        "cache": _cmd_cache,
     }
     try:
         if args.command == "verify":

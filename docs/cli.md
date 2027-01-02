@@ -9,6 +9,7 @@ pyprove retirement validate FILE [--format json|human] [--output FILE]
 pyprove setup [PATH] [--backend ID | --profile NAME] [--check]
 pyprove init [PATH]
 pyprove doctor [PATH] [--format json|human]
+pyprove cache clear [PATH] [--format human|json]
 ```
 
 ## Default command and formats
@@ -133,6 +134,19 @@ codes: `PYPROVE-SETUP-BACKEND` for an unknown backend and
 does not manage. The `--backend` and `--profile` options are mutually
 exclusive, `PATH` defaults to `.`, and `--check` limits the command to
 validation.
+
+## cache clear
+
+`pyprove cache clear [PATH] [--format human|json]` removes the configured
+project cache directory without starting a backend or using the network.
+`PATH` defaults to `.`. The command loads the project configuration,
+resolves `cache_dir`, and refuses a cache directory that resolves outside the
+project root, resolves to the project root, contains a symbolic link or is not
+a directory; refusal exits `2` with `PYPROVE-CACHE-SAFE` and removes nothing.
+Otherwise it removes the directory tree when present and prints the removed
+path and file count, exiting `0` even when the cache is absent.
+`--format json` emits deterministic JSON with `cache_dir`, `removed_files`
+and `existed`.
 
 ## Configuration
 

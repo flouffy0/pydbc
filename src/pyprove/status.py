@@ -220,16 +220,23 @@ class GateResult:
     counts: dict[str, int]
 
 
+_GATE_PASSING_STATUSES: dict[str, frozenset[Status]] = {
+    "proved": frozenset({Status.PROVED}),
+    "no-counterexample": frozenset({Status.PROVED, Status.NO_COUNTEREXAMPLE}),
+}
+
+
 def evaluate_gate(evidences: tuple[Evidence, ...] | list[Evidence], *, require: str = "proved") -> GateResult:
     """Evaluate whether every evidence satisfies the requested gate."""
-    if require != "proved":
+    passing = _GATE_PASSING_STATUSES.get(require)
+    if passing is None:
         msg = f"unsupported require value: {require!r}"
         raise ValueError(msg)
     counts = {status.value: 0 for status in ALL_STATUSES}
     unsatisfied: list[Evidence] = []
     for evidence in evidences:
         counts[evidence.status.value] = counts.get(evidence.status.value, 0) + 1
-        if evidence.status is not Status.PROVED:
+        if evidence.status not in passing:
             unsatisfied.append(evidence)
     total = len(evidences)
     passed = total > 0 and not unsatisfied

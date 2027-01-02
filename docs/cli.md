@@ -8,6 +8,7 @@ pyprove diff [PATH] --base MANIFEST [--approvals FILE] [--format json|human] [--
 pyprove retirement validate FILE [--format json|human] [--output FILE]
 pyprove setup [PATH] [--backend ID | --profile NAME] [--check]
 pyprove init [PATH]
+pyprove doctor [PATH] [--format json|human]
 ```
 
 ## Default command and formats
@@ -107,6 +108,20 @@ function using `requires` and `ensures` body clauses. It writes no backend
 or dependency configuration and prints the next `pyprove setup` and
 `pyprove verify` commands. If `PATH` is not empty or already contains a
 project, it exits `2` with `PYPROVE-INIT-EXISTS` without overwriting files.
+
+## doctor
+
+`pyprove doctor [PATH]` checks that the project configuration loads, the
+selected backend is declared by its adapter, the expanded adapter command
+answers the `pyprove-adapter/1` describe frame within the configured timeout
+with a valid descriptor, and an existing cache directory is writable. It does
+not extract contracts, run proof obligations, install tools or use the network.
+
+Human output prints one line per check after a `doctor: healthy` or
+`doctor: unhealthy` header. `--format json` emits deterministic, sorted JSON
+with the `pyprove.doctor.v1` schema. Exit code `0` means every check passed,
+`1` means at least one check failed (for example a missing executable or an
+invalid adapter frame), and `2` reports a configuration or usage error.
 
 ## setup
 

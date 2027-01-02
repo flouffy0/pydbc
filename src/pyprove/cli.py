@@ -12,6 +12,7 @@ from typing import Any
 from pyprove import __version__
 from pyprove.config import load_config
 from pyprove.diff import diff_manifests, load_manifest_functions, parse_approvals, weakening_diagnostics
+from pyprove.doctor import run_doctor
 from pyprove.errors import ConfigError, PyproveError
 from pyprove.extract import extract_project
 from pyprove.init import run_init
@@ -21,7 +22,7 @@ from pyprove.retirement import load_retirement, validate_retirement
 from pyprove.setup import run_setup
 from pyprove.verify import VerifyOptions, run_verify
 
-_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement", "setup", "init"})
+_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement", "setup", "init", "doctor"})
 _TOP_LEVEL_INFORMATION = frozenset({"-h", "--help", "--version"})
 
 
@@ -97,6 +98,10 @@ def _build_parser() -> argparse.ArgumentParser:
     setup_selection.add_argument("--backend", metavar="ID")
     setup_selection.add_argument("--profile", metavar="NAME")
     setup.add_argument("--check", action="store_true", help="validate setup without making changes")
+
+    doctor = subparsers.add_parser("doctor", help="check configuration, backend adapter and cache directory")
+    doctor.add_argument("path", nargs="?", default=".")
+    doctor.add_argument("--format", choices=("human", "json"), default="human")
     return parser
 
 
@@ -240,6 +245,10 @@ def _cmd_setup(args: argparse.Namespace) -> int:
     return run_setup(Path(args.path), backend=args.backend, profile=args.profile, check=args.check)
 
 
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    return run_doctor(Path(args.path), fmt=args.format)
+
+
 def _normalize_argv(argv: list[str]) -> tuple[list[str], bool]:
     if argv and (argv[0] in _SUBCOMMANDS or argv[0] in _TOP_LEVEL_INFORMATION):
         return argv, False
@@ -259,6 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         "retirement": _cmd_retirement,
         "setup": _cmd_setup,
         "init": _cmd_init,
+        "doctor": _cmd_doctor,
     }
     try:
         if args.command == "verify":

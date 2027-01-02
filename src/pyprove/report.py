@@ -86,6 +86,9 @@ _FINAL_STATUS_ORDER = (
     Status.NO_COUNTEREXAMPLE,
     Status.PROVED,
 )
+_SARIF_LEVELS = {
+    Status.NO_COUNTEREXAMPLE: "note",
+}
 _STATUS_HINTS = {
     Status.FAILED: "backend reported a counterexample or violated obligation; inspect witness/details and fix the code or contract",
     Status.BOUNDED_PROVED: "bounded evidence never satisfies the strict proved gate; use a complete unbounded candidate",
@@ -753,10 +756,11 @@ def render_sarif(result: VerifyResult, *, view: str = "unsatisfied") -> str:
         results.append(
             {
                 "ruleId": rule_id,
-                "level": "error",
+                "level": _SARIF_LEVELS.get(evidence.status, "error"),
                 "message": {"text": message},
                 "locations": [],
                 "properties": {
+                    "status": evidence.status.value,
                     "obligation_id": evidence.obligation_id,
                     "provenance": evidence.provenance,
                     "attempts": [

@@ -139,7 +139,7 @@ def _verify_one(obligation: dict[str, Any], params: dict[str, Any]) -> dict[str,
     if completed.returncode == 0:
         return _evidence(
             obligation,
-            "unknown",
+            "no_counterexample",
             {
                 "code": "CROSSHAIR-NO-COUNTEREXAMPLE",
                 "message": "no counterexample found; absence of one is not a proof",

@@ -62,12 +62,12 @@ def _setup(
     return descriptor, record, tuple(evidences), raw
 
 
-def test_crosshair_no_counterexample_is_unknown_not_proved(tmp_path: Path) -> None:
+def test_crosshair_no_counterexample_is_no_counterexample_not_proved(tmp_path: Path) -> None:
     tool = tmp_path / "fake_ok.py"
     tool.write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
     descriptor, _record, evidences, _raw = _setup(tmp_path, CROSSHAIR, {"crosshair_command": ["{python}", str(tool)]})
     assert descriptor.backends[0].id == "crosshair"
-    assert evidences[0].status.value == "unknown"
+    assert evidences[0].status.value == "no_counterexample"
     assert evidences[0].status.value != "proved"
 
 

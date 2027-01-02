@@ -9,7 +9,7 @@ solver**.
 | Adapter entry point | Proof strength | `proved` | Real status on the scalar fixture |
 | --- | --- | --- | --- |
 | `pyprove-adapter-mock` | unbounded (fixture) | Test only | not a real proof engine |
-| `pyprove-adapter-crosshair` | none | Never | `double` -> `unknown`, `bad` -> `failed` (counterexample) |
+| `pyprove-adapter-crosshair` | none | Never | `double` -> `no_counterexample`, `bad` -> `failed` (counterexample) |
 | `pyprove-adapter-esbmc` | bounded | Never | `double` -> `bounded_proved`, `bad` -> `failed` |
 | `pyprove-adapter-touchstone` | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
 | `pyprove-adapter-nagini` | unbounded | Yes (narrow scalar subset) | `double` -> `proved`, `bad` -> `failed` |
@@ -126,7 +126,7 @@ runtime dependency or wheel `Requires-Dist` entry.
 `scripts/run_real_backends.py` runs the real `crosshair`, `esbmc`,
 `touchstone` and `nagini` adapters on the same two-function fixture and fails
 with exit 2 if any backend is missing. It records the expected verdicts:
-CrossHair `unknown`/`failed`, ESBMC `bounded_proved`/`failed`, Touchstone
+CrossHair `no_counterexample`/`failed`, ESBMC `bounded_proved`/`failed`, Touchstone
 `proved`/`failed`, Nagini `proved`/`failed`.
 
 Nothing in `scripts/install-dev-backends.sh` is called by the `pyprove` runtime,
@@ -203,7 +203,7 @@ translation helper is `src/pyprove/adapters/_harness.py`:
 - CrossHair: translates requirements to leading `assert` statements and
   postconditions to `assert` before each return, then runs
   `crosshair check --analysis_kind=asserts <harness>`. A clean exit maps to
-  `unknown`, never `proved`. The v2 capability gate accepts base scalar
+  `no_counterexample`, never `proved`. The v2 capability gate accepts base scalar
   clauses (`requires`, `ensures`, `result`, `old(EXPR)`, `typed_literals`,
   `let`, `implies`/`iff`) and returns `unsupported` for quantifiers, loops,
   variants, methods/classes, structs, field access and pure calls.

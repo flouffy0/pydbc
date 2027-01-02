@@ -164,8 +164,9 @@ timeouts:
 - `codeql`: CodeQL Python analysis with `security-events: write`.
 - `dependency-review`: pull-request dependency review failing on high
   severity vulnerabilities.
-- `scorecard`: OpenSSF Scorecard on schedule, branch-protection-rule, manual
-  dispatch and main pushes; publishes results and uploads SARIF.
+- `scorecard`: OpenSSF Scorecard on the default `dev` branch for pushes,
+  schedule, branch-protection-rule events and manual dispatch (skipped on
+  `main` pushes and pull requests); publishes results and uploads SARIF.
 
 Local workflow validation uses the same pinned tooling:
 

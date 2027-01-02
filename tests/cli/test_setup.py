@@ -27,6 +27,8 @@ def _fake_uv(tmp_path: Path, version: str) -> Path:
     import stat  # noqa: PLC0415 - the fake uv only needs the executable bit
     import sys  # noqa: PLC0415 - interpreter path used in generated shebangs
 
+    executable_name, tool_version = version.split(" ", 1)
+    package_name = {"crosshair": "crosshair-tool", "touchstone": "touchstone-prover"}[executable_name]
     bin_dir = tmp_path / "tool-bin"
     bin_dir.mkdir(parents=True)
     exe = tmp_path / "uv"
@@ -35,13 +37,17 @@ def _fake_uv(tmp_path: Path, version: str) -> Path:
         "import pathlib, stat, sys\n"
         f"bin_dir = pathlib.Path({str(bin_dir)!r})\n"
         f"version = {version!r}\n"
+        f"executable_name = {executable_name!r}\n"
+        f"listed = {package_name!r} + ' v' + {tool_version!r}\n"
         "args = sys.argv[1:]\n"
         "if args[:3] == ['tool', 'dir', '--bin']:\n"
         "    print(bin_dir)\n"
         "elif args[:2] == ['tool', 'install']:\n"
-        "    target = bin_dir / 'touchstone'\n"
+        "    target = bin_dir / executable_name\n"
         "    target.write_text('#!' + sys.executable + '\\nprint(' + repr(version) + ')\\n')\n"
         "    target.chmod(target.stat().st_mode | stat.S_IEXEC)\n"
+        "elif args[:2] == ['tool', 'list']:\n"
+        "    print(listed)\n"
         "else:\n"
         "    raise SystemExit(3)\n",
         encoding="utf-8",
@@ -97,3 +103,15 @@ def test_setup_rerun_preserves_outside_content_and_rejects_unmanaged_config(tmp_
     assert code == 2
     assert "PYPROVE-SETUP-CONFIG" in err
     assert (root / "pyproject.toml").read_text(encoding="utf-8") == unmanaged
+
+
+def test_setup_crosshair_writes_backend_config(tmp_path: Path) -> None:
+    import tomllib  # noqa: PLC0415 - only this test parses generated TOML
+
+    root = _root(tmp_path)
+    uv = _fake_uv(tmp_path, "crosshair 0.0.119")
+    code, _, err = run_cli("setup", str(root), "--backend", "crosshair", env={"PYPROVE_UV": str(uv)})
+    assert code == 0, err
+    data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert data["tool"]["pyprove"]["backend"] == "crosshair"
+    assert data["tool"]["pyprove"]["backends"]["crosshair"]["command"] == ["pyprove-adapter-crosshair"]

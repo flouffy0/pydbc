@@ -400,6 +400,8 @@ preflight: not run
 
 - `docs/grammar.md`: complete v2 grammar, types, placement, semantics,
   diagnostics and versions.
+- [docs/diagnostics.md](docs/diagnostics.md): complete diagnostic-code catalog
+  with meanings, likely fixes, owning modules and fail-closed behavior.
 - `docs/v2-coverage.md`: implemented v2 coverage, capability matrix, stub and
   real corpus evidence.
 - `docs/contracts.md`: manifest, extraction and preflight contract model.

@@ -527,3 +527,17 @@ def test_pytest_human_report_respects_widths_and_color(tmp_path: Path) -> None:
     assert "proof session starts" in stripped
     assert "MOCK-WITNESS" in stripped
     assert all(int(code) in {0, 30, 31, 32, 33, 34, 35, 36, 37} for code in re.findall(r"\x1b\[([0-9;]+)m", colored))
+
+
+def test_terminal_width_uses_numeric_clamp_int(monkeypatch) -> None:
+    from pyprove import numeric, report
+
+    calls: list[tuple[int, int, int]] = []
+
+    def fake(value: int, low: int, high: int) -> int:
+        calls.append((value, low, high))
+        return 80
+
+    monkeypatch.setattr(numeric, "clamp_int", fake)
+    assert report._terminal_width(10) == 80
+    assert calls == [(10, 40, 120)]

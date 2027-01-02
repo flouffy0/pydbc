@@ -8,7 +8,7 @@ import shutil
 import sys
 from typing import TYPE_CHECKING, Any
 
-from pyprove import __version__
+from pyprove import __version__, numeric
 from pyprove.status import ALL_STATUSES, Status
 
 if TYPE_CHECKING:
@@ -176,7 +176,7 @@ def _paint(text: str, color_name: str, *, enabled: bool) -> str:
 
 def _terminal_width(width: int | None) -> int:
     columns = width if width is not None else shutil.get_terminal_size((80, 24)).columns
-    return max(40, min(120, columns))
+    return numeric.clamp_int(columns, 40, 120)
 
 
 def _wrap_prefixed(prefix: str, body: str, width: int, *, continuation: str | None = None) -> list[str]:

@@ -414,6 +414,8 @@ def _load_fixture_function(
     bundle = get_contracts(function)
     contracts: dict[str, list[str]] = {"requires": [], "ensures": []}
     for clause in bundle.clauses:
+        if clause.kind not in contracts:
+            continue
         contracts[clause.kind].append(clause.expression)
     return function, contracts, param_names
 

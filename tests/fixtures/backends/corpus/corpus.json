@@ -823,6 +823,64 @@
           "failed"
         ]
       }
+    },
+    {
+      "id": "typed_kernel_accumulate_loop",
+      "family": "typed_kernel",
+      "function": "accumulate",
+      "kind": "positive",
+      "path": "typed_kernel_accumulate_loop/app.py",
+      "witnesses": [],
+      "forbid_proved": [
+        "crosshair",
+        "esbmc"
+      ],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "proved"
+        ]
+      }
+    },
+    {
+      "id": "typed_kernel_accumulate_loop_negative",
+      "family": "typed_kernel",
+      "function": "accumulate_bad",
+      "kind": "negative",
+      "path": "typed_kernel_accumulate_loop_negative/app.py",
+      "witnesses": [
+        {
+          "n": 2
+        }
+      ],
+      "forbid_proved": [
+        "crosshair",
+        "esbmc",
+        "touchstone",
+        "nagini"
+      ],
+      "expected": {
+        "crosshair": [
+          "unsupported"
+        ],
+        "esbmc": [
+          "unsupported"
+        ],
+        "touchstone": [
+          "unsupported"
+        ],
+        "nagini": [
+          "failed"
+        ]
+      }
     }
   ]
 }

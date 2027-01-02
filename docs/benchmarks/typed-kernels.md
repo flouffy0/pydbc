@@ -11,7 +11,7 @@ timing values.
 - date: 2027-01-02
 - host: archlinux-fluffy-fix (Linux-7.3.11-arch1-2-x86_64-with-glibc2.44, x86_64)
 - Python: 3.13.13
-- pyprove: 0.2.1
+- pyprove: 0.3.0
 - touchstone-prover: 1.62.0
 - nagini: 1.3.1
 - fixed env: COLUMNS=80, LC_ALL=C.UTF-8, NO_COLOR=1, PYTHONDONTWRITEBYTECODE=1, PYTHONHASHSEED=0, TZ=UTC

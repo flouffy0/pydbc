@@ -33,15 +33,17 @@ the strict gate.
 
 ```sh
 uv sync --locked
-uv run pyprove manifest examples/quickstart --format json
-uv run pyprove verify examples/quickstart --fresh --require proved --all
+uv run pyprove setup examples/kernel --backend touchstone
+uv run pyprove verify examples/kernel --fresh --require proved --all
 uv run pytest
 ```
 
-`examples/quickstart` uses the conformance mock adapter configured in its
-`pyproject.toml`; the mock is a protocol fixture, not a real proof engine.
-Configure any external adapter that speaks `pyprove-adapter/1` for actual
-proofs (see [Backends](#backends)).
+`examples/kernel` is a minimal typed kernel with one `@pyprove` target.
+`pyprove setup` installs pinned Touchstone 1.62.0 in an isolated `uv tool`
+environment, verifies its version and writes the managed `[tool.pyprove]`
+configuration; it never installs on import or verify. Configure any external
+adapter that speaks `pyprove-adapter/1` for other proofs (see
+[Backends](#backends)).
 
 Running bare `uv run pyprove` is equivalent to `uv run pyprove verify . --all`
 with the pytest-like default `human` format, and `pyprove [PATH]` plus verify
@@ -50,7 +52,7 @@ per-obligation report, while `--format json` and `--format sarif` stay
 deterministic and color-free:
 
 ```text
-$ uv run pyprove examples/quickstart --fresh
+$ uv run pyprove examples/kernel --fresh
 ============================= proof session starts =============================
 platform linux -- Python 3.13.13, pyprove 0.2.1
 collected 1 obligation
@@ -81,42 +83,9 @@ literal no-op calls as clauses:
 - expressions: `forall`, `exists`, `implies`, `iff`, `let`, `typed`,
   `result()` / `result(Type)`, and `old(EXPR)`.
 
-A larger typed, loop and struct-return example lives in
-`examples/struct_return/app.py`:
-
-```python
-from dataclasses import dataclass
-
-from pyprove import ensures, forall, implies, invariant, pyprove, requires, result, typed, variant
-
-
-@dataclass(frozen=True)
-class Summary:
-    total: int
-    count: int
-
-
-@pyprove(backend="mock", timeout_ms=120_000)
-def summarize(values: list[int], n: int) -> Summary:
-    requires(lambda: n >= 0 and n <= len(values))
-    requires(lambda: forall(int, lambda i: implies(i >= 0, implies(i < n, values[i] >= 0))))
-    ensures(lambda: result(Summary).count == n)
-    ensures(lambda: result(Summary).total >= typed(0, int))
-    total = 0
-    i = 0
-    while i < n:
-        invariant(lambda: 0 <= i <= n)
-        invariant(lambda: total >= 0)
-        variant(lambda: n - i)
-        total += values[i]
-        i += 1
-    return Summary(total, i)
-```
-
-Run it with `uv run pyprove verify examples/struct_return --fresh --require proved --all`
-(again using the conformance mock). Real adapters return `unsupported` for
-features outside their declared capability set; see `docs/grammar.md` for the
-complete EBNF, placement rules, scope rules, diagnostics and versions.
+Real adapters return `unsupported` for features outside their declared
+capability set; see `docs/grammar.md` for the complete EBNF, placement rules,
+scope rules, diagnostics and versions.
 
 ## Backends
 

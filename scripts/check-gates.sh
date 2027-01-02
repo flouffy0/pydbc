@@ -123,10 +123,10 @@ if [ "$real_backends" = "1" ]; then
   scripts/install-dev-backends.sh --check
 
   step "real backend smoke test"
-  uv run --frozen python scripts/run_real_backends.py
+  PYTHONWARNINGS=default uv run --frozen python scripts/run_real_backends.py
 
   step "real backend corpus"
-  uv run --frozen python scripts/run_backend_corpus.py --real
+  PYTHONWARNINGS=default uv run --frozen python scripts/run_backend_corpus.py --real
 fi
 
 printf '\nall gates passed\n'

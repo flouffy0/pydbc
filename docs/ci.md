@@ -285,3 +285,51 @@ Remote GitHub Actions execution is verified separately in the release
 verification evidence under `artifacts/github/`. CodeQL, Scorecard and
 dependency review run on GitHub; their first-run results and ruleset
 promotion happen on the remote repository after the workflow changes land.
+
+
+## GitHub code-scanning SARIF upload
+
+Projects can upload pyprove SARIF results to GitHub code scanning. Run
+`pyprove verify --format sarif --output pyprove.sarif` and upload the
+result with the pinned `github/codeql-action/upload-sarif` action. Follow the
+repository action pinning policy: pin every action to a full commit SHA with a
+version comment (the same pinned `github/codeql-action` SHA used by this
+repository's security workflow is shown below).
+
+```yaml
+name: pyprove-sarif
+on:
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.17"
+          require-checksums: true
+      - run: uv sync --locked
+      - run: uv run pyprove verify . --format sarif --output pyprove.sarif
+        continue-on-error: true
+      - if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: pyprove.sarif
+```
+
+The `security-events: write` permission is required for SARIF upload and
+should be scoped to the upload job or workflow. With the composite action
+`flouffy0/pyprove`, set `sarif-path: pyprove.sarif` instead of running the
+command directly.
+
+Obligations with status `no_counterexample` appear in SARIF at level
+`note`, not `error`. They are falsification evidence only and never satisfy
+the strict `proved` gate; use `--require no-counterexample` when that mode is
+intended.
+

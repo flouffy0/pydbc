@@ -41,6 +41,8 @@ jobs:
         run: scripts/install-dev-backends.sh
       - name: Check pinned development backend versions
         run: scripts/install-dev-backends.sh --check
+      - name: Check dogfood proof with real Touchstone
+        run: uv run python scripts/check_dogfood_proof.py
       - name: Run real backend smoke test
         run: uv run python scripts/run_real_backends.py
       - name: Run real backend corpus

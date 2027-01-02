@@ -103,3 +103,7 @@ filterwarnings = ["error"]
 backend = "mock"
 cache_dir = ".pyprove/cache"
 paths = ["src"]
+
+[tool.pyprove.backends.touchstone]
+command = ["pyprove-adapter-touchstone"]
+options = { touchstone_command = ["touchstone"] }

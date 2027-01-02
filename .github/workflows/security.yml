@@ -81,7 +81,7 @@ jobs:
 
   scorecard:
     name: scorecard
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'branch_protection_rule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'branch_protection_rule')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

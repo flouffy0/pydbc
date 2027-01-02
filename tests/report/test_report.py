@@ -6,11 +6,12 @@ import json
 import re
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from tests.conftest import run_cli, write_project
 from tests.schema_validation import schema_errors
 
-from pyprove import __version__
+from pyprove import __version__, numeric, report
 from pyprove.diagnostics import Diagnostic
 from pyprove.orchestrate import aggregate_attempts
 from pyprove.preflight import PreflightResult
@@ -24,6 +25,9 @@ from pyprove.report import (
 )
 from pyprove.status import Status, evaluate_gate
 from pyprove.verify import VerifyOptions, run_verify
+
+if TYPE_CHECKING:
+    import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -529,9 +533,7 @@ def test_pytest_human_report_respects_widths_and_color(tmp_path: Path) -> None:
     assert all(int(code) in {0, 30, 31, 32, 33, 34, 35, 36, 37} for code in re.findall(r"\x1b\[([0-9;]+)m", colored))
 
 
-def test_terminal_width_uses_numeric_clamp_int(monkeypatch) -> None:
-    from pyprove import numeric, report
-
+def test_terminal_width_uses_numeric_clamp_int(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[int, int, int]] = []
 
     def fake(value: int, low: int, high: int) -> int:

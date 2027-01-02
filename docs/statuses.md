@@ -13,6 +13,7 @@ Every obligation result has one closed status:
 | `unknown` | Inconclusive, timeout or incomplete evidence | No |
 | `unsupported` | Outside the v2 subset or adapter capability set | No |
 | `error` | Protocol, tool, configuration or infrastructure failure | No |
+| `no_counterexample` | Clean falsification run found no counterexample; never a proof | No |
 
 ## Python guarantee scope
 
@@ -77,7 +78,7 @@ Default `human` output is a pytest-like, width-aware ASCII session report
 `collected N obligations`, prints per-file progress symbols with cumulative
 percentages (`.` proved, `F` failed, `E` error, `s` unsupported, `?`
 unknown, `b` bounded_proved, `r` runtime_only, `t` trusted, `u`
-uncontracted), and shows deterministic `cache: hits=... fresh=...
+uncontracted, `n` no_counterexample), and shows deterministic `cache: hits=... fresh=...
 adapter_spawns=...` counters without wall-clock time. Non-proved obligations
 appear in `FAILURES` blocks with status, item path, provenance, source
 location, canonical clause text from the manifest, diagnostics/witness/details,

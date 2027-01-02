@@ -252,7 +252,8 @@
             "failed",
             "unknown",
             "unsupported",
-            "error"
+            "error",
+            "no_counterexample"
           ]
         },
         "guarantee_scope": {
@@ -370,7 +371,8 @@
             "failed",
             "unknown",
             "unsupported",
-            "error"
+            "error",
+            "no_counterexample"
           ]
         },
         "guarantee_scope": {

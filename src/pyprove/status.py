@@ -21,6 +21,7 @@ class Status(StrEnum):
     UNKNOWN = "unknown"
     UNSUPPORTED = "unsupported"
     ERROR = "error"
+    NO_COUNTEREXAMPLE = "no_counterexample"
 
 
 ALL_STATUSES: tuple[Status, ...] = tuple(Status)

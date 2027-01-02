@@ -28,7 +28,7 @@ def _fake_uv(tmp_path: Path, version: str) -> Path:
     import sys  # noqa: PLC0415 - interpreter path used in generated shebangs
 
     bin_dir = tmp_path / "tool-bin"
-    bin_dir.mkdir()
+    bin_dir.mkdir(parents=True)
     exe = tmp_path / "uv"
     exe.write_text(
         f"#!{sys.executable}\n"
@@ -62,3 +62,38 @@ def test_setup_touchstone_writes_managed_config(tmp_path: Path) -> None:
     backend = data["tool"]["pyprove"]["backends"]["touchstone"]
     assert backend["command"] == ["pyprove-adapter-touchstone"]
     assert Path(backend["options"]["touchstone_command"][0]).is_file()
+
+
+def test_setup_mismatch_does_not_write_and_rerun_is_idempotent(tmp_path: Path) -> None:
+    root = _root(tmp_path)
+    original = (root / "pyproject.toml").read_text(encoding="utf-8")
+    bad = _fake_uv(tmp_path / "bad", "touchstone 9.9.9")
+    code, _, err = run_cli("setup", str(root), "--backend", "touchstone", env={"PYPROVE_UV": str(bad)})
+    assert code == 2 and "PYPROVE-SETUP-VERSION" in err  # noqa: PT018
+    assert (root / "pyproject.toml").read_text(encoding="utf-8") == original
+    good = _fake_uv(tmp_path / "good", "touchstone 1.62.0")
+    assert run_cli("setup", str(root), "--backend", "touchstone", env={"PYPROVE_UV": str(good)})[0] == 0
+    assert run_cli("setup", str(root), "--backend", "touchstone", env={"PYPROVE_UV": str(good)})[0] == 0
+    text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert text.count("# pyprove setup begin") == 1
+    assert text.count("[tool.pyprove.backends.touchstone]") == 1
+
+
+def test_setup_rerun_preserves_outside_content_and_rejects_unmanaged_config(tmp_path: Path) -> None:
+    root = _root(
+        tmp_path,
+        '[project]\nname = "demo"\nversion = "0"\n\n[tool.ruff]\nline-length = 100\n',
+    )
+    good = _fake_uv(tmp_path, "touchstone 1.62.0")
+    env = {"PYPROVE_UV": str(good)}
+    assert run_cli("setup", str(root), "--backend", "touchstone", env=env)[0] == 0
+    assert run_cli("setup", str(root), "--backend", "touchstone", env=env)[0] == 0
+    text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert text.startswith('[project]\nname = "demo"\nversion = "0"\n\n[tool.ruff]\nline-length = 100\n')
+    assert text.count("[tool.ruff]") == 1
+    unmanaged = text.replace("# pyprove setup begin\n", "").replace("# pyprove setup end\n", "")
+    (root / "pyproject.toml").write_text(unmanaged, encoding="utf-8")
+    code, _, err = run_cli("setup", str(root), "--backend", "touchstone", env=env)
+    assert code == 2
+    assert "PYPROVE-SETUP-CONFIG" in err
+    assert (root / "pyproject.toml").read_text(encoding="utf-8") == unmanaged

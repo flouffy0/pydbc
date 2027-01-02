@@ -14,6 +14,25 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 SEVERITIES = frozenset({"ignore", "warn", "error"})
+_ALLOWED_TOP_LEVEL_KEYS = frozenset(
+    {
+        "approvals",
+        "backend",
+        "backends",
+        "baseline",
+        "cache_dir",
+        "max_parallel",
+        "options",
+        "overrides",
+        "paths",
+        "preflight",
+        "rules",
+        "ruff_command",
+        "timeout_ms",
+        "ty_command",
+    }
+)
+_ALLOWED_BACKEND_KEYS = frozenset({"command", "options", "timeout_ms"})
 _DEFAULT_TIMEOUT_MS = 300_000
 _MAX_TIMEOUT_MS = 86_400_000
 _MAX_PARALLEL = 256
@@ -172,10 +191,20 @@ def _load_raw_config(source: Path) -> dict[str, Any]:
     return section
 
 
+def _reject_unknown_keys(section: str, raw: dict[str, Any], allowed: frozenset[str]) -> None:
+    unknown = sorted(key for key in raw if key not in allowed)
+    if not unknown:
+        return
+    names = ", ".join(repr(key) for key in unknown)
+    msg = f"unknown key {names} in [{section}]"
+    raise ConfigError(msg, code="PYPROVE-CONFIG-UNKNOWN")
+
+
 def _parse_backend(backend_id: str, backend_raw: object) -> BackendConfig:
     if not isinstance(backend_id, str) or not isinstance(backend_raw, dict):
         msg = "each backend must be a named table"
         raise ConfigError(msg, code="PYPROVE-CONFIG-004")
+    _reject_unknown_keys(f"tool.pyprove.backends.{backend_id}", backend_raw, _ALLOWED_BACKEND_KEYS)
     command = _as_str_list(backend_raw.get("command"), f"backends.{backend_id}.command")
     if not command:
         msg = f"backends.{backend_id}.command must be a non-empty list"
@@ -354,6 +383,7 @@ def load_config(  # noqa: PLR0913 - CLI and environment override inputs are expl
     root_path = Path(root).resolve()
     source = Path(config_file).resolve() if config_file is not None else root_path / "pyproject.toml"
     raw = _load_raw_config(source)
+    _reject_unknown_keys("tool.pyprove", raw, _ALLOWED_TOP_LEVEL_KEYS)
     environment = os.environ if env is None else env
     backends = _parse_backends(raw)
     overrides = _parse_overrides(raw)

@@ -95,6 +95,7 @@ Dynamic code families are included explicitly:
 | `PYPROVE-CONFIG-002` | No backend is configured or selected. | Set tool.pyprove.backend or pass --backend. | `src/pyprove/config.py` | Raises ConfigError and exits 2. |
 | `PYPROVE-CONFIG-003` | Selected backend name is not configured. | Use one of the configured backends. | `src/pyprove/config.py` | Raises ConfigError and exits 2. |
 | `PYPROVE-CONFIG-004` | Configuration value has an invalid shape, type, range or duplicate entry. | Fix the reported config field to the documented schema. | `src/pyprove/config.py` | Raises ConfigError and exits 2. |
+| `PYPROVE-CONFIG-UNKNOWN` | Unknown key in [tool.pyprove] or a backend table. | Remove or fix the reported config key. | `src/pyprove/config.py` | Raises ConfigError and exits 2. |
 | `PYPROVE-CONFIG-005` | Project configuration TOML could not be parsed. | Fix the TOML syntax in pyproject.toml. | `src/pyprove/config.py` | Raises ConfigError and exits 2. |
 | `PYPROVE-CONFIG-006` | A backend command is missing or empty. | Configure a non-empty command list for each backend. | `src/pyprove/config.py` | Raises ConfigError and exits 2. |
 | `PYPROVE-CONFIG-007` | Unknown verify output format. | Use human, detailed, json or sarif. | `src/pyprove/verify.py` | Raises ConfigError and exits 2. |

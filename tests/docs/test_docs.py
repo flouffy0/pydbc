@@ -17,6 +17,9 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
         "AGENTS.md",
         "CHANGELOG.md",
         "SECURITY.md",
+        "docs/tutorial.md",
+        "docs/how-to.md",
+        "docs/reference.md",
         "docs/contracts.md",
         "docs/grammar.md",
         "docs/v2-coverage.md",
@@ -34,6 +37,7 @@ def test_required_docs_and_schemas_exist_and_are_ascii() -> None:
         "docs/ci.md",
         "docs/research/backend-bakeoff.md",
         "docs/research/backend-corpus-matrix.md",
+        "docs/research/typed-kernel-probe.md",
         "docs/v0-6-coverage.md",
         "benchmarks/results/cache-benchmark.md",
         "artifacts/verification/report.md",
@@ -183,17 +187,17 @@ def test_incremental_timing_artifact_matches_readme_measurements() -> None:
     assert warm["wall_seconds"] >= 0
     assert warm["output"].count("provenance: cache") == 2
     assert "provenance: fresh" not in warm["output"]
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert artifact["host"] in readme
-    assert artifact["date"] in readme
-    assert artifact["backend"]["version"] in readme
-    assert artifact["commands"]["cold"] in readme
-    assert artifact["commands"]["warm"] in readme
-    assert f"{cold['wall_seconds']:.2f} s" in readme
-    assert f"{warm['wall_seconds']:.2f} s" in readme
-    assert cold["output"].strip() in readme
-    assert warm["output"].strip() in readme
-    assert "host-dependent" in readme
+    how_to = (REPO_ROOT / "docs" / "how-to.md").read_text(encoding="utf-8")
+    assert artifact["host"] in how_to
+    assert artifact["date"] in how_to
+    assert artifact["backend"]["version"] in how_to
+    assert artifact["commands"]["cold"] in how_to
+    assert artifact["commands"]["warm"] in how_to
+    assert f"{cold['wall_seconds']:.2f} s" in how_to
+    assert f"{warm['wall_seconds']:.2f} s" in how_to
+    assert cold["output"].strip() in how_to
+    assert warm["output"].strip() in how_to
+    assert "host-dependent" in how_to
 
 
 def test_license_files_exist_and_are_ascii() -> None:
@@ -217,7 +221,16 @@ def test_markdown_relative_links_exist() -> None:
     import re  # noqa: PLC0415 - docs test regex helper
 
     pattern = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
-    for relative in ("README.md", "docs/grammar.md", "docs/contracts.md", "docs/backends.md"):
+    for relative in (
+        "README.md",
+        "docs/tutorial.md",
+        "docs/how-to.md",
+        "docs/reference.md",
+        "docs/grammar.md",
+        "docs/contracts.md",
+        "docs/backends.md",
+        "docs/v2-coverage.md",
+    ):
         path = REPO_ROOT / relative
         text = path.read_text(encoding="utf-8")
         for target in pattern.findall(text):
@@ -228,3 +241,53 @@ def test_markdown_relative_links_exist() -> None:
                 continue
             candidate = (path.parent / clean).resolve()
             assert candidate.exists(), f"{relative}: missing link target {target!r}"
+
+
+def test_tutorial_covers_real_proof_and_falsification() -> None:
+    text = (REPO_ROOT / "docs" / "tutorial.md").read_text(encoding="utf-8")
+    flat = " ".join(text.split())
+    assert "uv sync --locked" in flat
+    assert "pyprove setup examples/kernel --backend touchstone" in flat
+    assert "pyprove verify examples/kernel --fresh --require proved --all" in flat
+    assert "examples/falsify" in flat
+    assert "pyprove setup examples/falsify --profile falsify" in flat
+    assert "pyprove verify examples/falsify --fresh --require no-counterexample --all" in flat
+    assert "not a proof" in flat.lower()
+    assert "never satisfies" in flat.lower()
+
+
+def test_reference_index_links_core_topics() -> None:
+    text = (REPO_ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
+    for target in (
+        "grammar.md",
+        "contracts.md",
+        "cli.md",
+        "statuses.md",
+        "backends.md",
+        "diagnostics.md",
+        "adr/README.md",
+        "tutorial.md",
+        "how-to.md",
+    ):
+        assert f"]({target})" in text, target
+
+
+def test_backends_and_v2_coverage_state_mock_only_scope_and_probe_link() -> None:
+    for relative in ("docs/backends.md", "docs/v2-coverage.md"):
+        text = (REPO_ROOT / relative).read_text(encoding="utf-8")
+        flat = " ".join(text.split())
+        assert "mock-only" in flat.lower(), relative
+        assert "research/typed-kernel-probe.md" in text, relative
+        assert "measured scope" in flat.lower(), relative
+
+
+def test_readme_quarantines_conformance_fixtures() -> None:
+    text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "## Conformance fixtures" in text
+    fixtures = text.split("## Conformance fixtures", 1)[1].split("\n## ", 1)[0]
+    assert "not proof showcases" in fixtures.lower()
+    assert "examples/struct_return" in fixtures
+    assert "examples/multi-backend" in fixtures
+    assert "mock" in fixtures.lower()
+    quickstart = text.split("## Quickstart", 1)[1].split("\n## ", 1)[0]
+    assert "mock" not in quickstart.lower()

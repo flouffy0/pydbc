@@ -1,5 +1,8 @@
 # Contracts
 
+See the [tutorial](tutorial.md), [how-to guides](how-to.md) and
+[documentation reference](reference.md) for starting paths.
+
 ## v2 specification grammar
 
 The v2 surface is a clean break from v0.1 string decorators. Only
@@ -82,6 +85,22 @@ regenerate manifests.
   `ensures`. `old` is lowered with a snapshot (CrossHair) or `Old` (Nagini)
   where supported; adapters that only support parameter snapshots return
   `unsupported` for non-parameter `old(EXPR)`.
+
+## Core support versus backend-limited proof
+
+Extraction and the canonical manifest accept the full v2 surface described
+above. That is separate from proof capability: each adapter declares
+`v2_features` and the core gate turns missing features into `unsupported`
+evidence before invocation. Quantifiers, loop invariants, variants/recursion,
+methods/classes/class invariants, field access, struct returns and
+pure-contract calls are core grammar features whose proof support depends on
+the selected backend's measured scope. The mock adapter advertises all feature
+names only as a conformance fixture and is not a proof engine; mock-only
+features are listed explicitly in [backends.md](backends.md) and
+[v2-coverage.md](v2-coverage.md). See [grammar.md](grammar.md) for the
+supported-versus-backend-limited split and
+[research/typed-kernel-probe.md](research/typed-kernel-probe.md) for probe
+evidence.
 
 ## Canonical manifest v2
 

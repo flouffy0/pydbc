@@ -5,6 +5,36 @@ surface. It is written in English ASCII. The v2 surface is a clean break from
 the v0.1 string decorators: v2 rejects @requires("..."), @ensures("...") and
 v1 manifest files with an explicit migration diagnostic.
 
+See the [tutorial](tutorial.md), [how-to guides](how-to.md) and
+[documentation reference](reference.md) for starting paths.
+
+## Supported core grammar versus backend-limited features
+
+The grammar has two distinct layers; do not assume that syntax accepted by the
+core is provable by every backend.
+
+- **Core grammar (extraction and manifest)**: the complete v2 surface below is
+  parsed, validated and serialized by CPython's AST without importing user code.
+  Required feature names are attached to each obligation for capability gating.
+- **Runtime checking subset**: `pyprove.runtime.check_contracts` is narrower
+  than extraction: it supports finite bounded quantifiers, typed built-in and
+  container literals, declared pure/predicate calls, `old`/`result` and safe
+  builtins, and fails closed on type domains, attributes/heap state,
+  methods/classes and loop invariants/variants.
+- **Backend-limited proof surface**: adapters advertise `v2_features` and gate
+  every obligation before invoking their tool. Missing features become
+  `unsupported` with `PYPROVE-UNSUPPORTED-CAPABILITY` and can never become
+  `proved`. Quantifiers (especially type-domain quantifiers), loop invariants,
+  variants/recursion, methods/classes/class invariants, field access, struct
+  returns and pure-contract calls are accepted by the core but are supported
+  only where a real backend advertises them in its measured scope.
+- **Conformance-only features**: the mock adapter advertises all v2 feature
+  names for pipeline tests and is not a proof engine. Features that only the
+  mock fixture advertises (variants/recursion, methods/classes/class
+  invariants, field access, struct returns and pure-contract calls) are not
+  real backend capabilities. See [backends.md](backends.md) and
+  [v2-coverage.md](v2-coverage.md) for the measured matrix and probe evidence.
+
 ## Surface model
 
 Only one decorator opts a Python object into verification:
@@ -242,7 +272,9 @@ before invoking their tool. A feature is never upgraded to `proved` when it
 is unsupported. The strict proved gate continues to require complete
 unbounded proved evidence with no assumptions or trusted items.
 
-Current reference capability profiles:
+Current reference capability profiles (measured scope and evidence are in
+[backends.md](backends.md), [v2-coverage.md](v2-coverage.md) and
+[research/typed-kernel-probe.md](research/typed-kernel-probe.md)):
 
 - CrossHair, ESBMC and Touchstone: base scalar clauses
   (`requires`, `ensures`, `result`, `old`, `typed_literals`, `let`,

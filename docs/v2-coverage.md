@@ -1,5 +1,8 @@
 # v2 grammar coverage brief (2027-01-01)
 
+See the [tutorial](tutorial.md), [how-to guides](how-to.md) and
+[documentation reference](reference.md) for starting paths.
+
 ## Scope decision (ADR-018, ADR-019)
 
 pyprove v2 replaces v0.1 string decorators with the opt-in `@pyprove`
@@ -20,6 +23,29 @@ same restricted AST grammar.
 | Runtime | opt-in source-AST checking with finite quantifiers, typed builtin/container literals, declared pure/predicate calls, old/result; fails closed on type domains, heap/struct, methods and loop clauses | tests/runtime |
 | Adapter capabilities | required `v2_features` descriptor list, core pre-invocation capability gate, adapter-level gates, complete scope/status semantics preserved | tests/adapters, tests/protocol, tests/e2e |
 
+## Measured scope and mock-only features
+
+The matrix below separates implementation coverage from measured real-backend
+scope. The measured real scope is the 37-case corpus run on pinned CrossHair
+0.0.119, ESBMC 9.0.2, Nagini 1.3.1 and Touchstone 1.62.0, plus the
+typed-kernel probe in
+[research/typed-kernel-probe.md](research/typed-kernel-probe.md) (52
+observations across 13 kernels and 2 repetitions). It is not a claim about
+arbitrary typed Python.
+
+- Real proved shapes are limited to the documented Touchstone scalar fragment
+  and the Nagini scalar plus quantifier and finite `for` invariant fragment;
+  ESBMC is bounded only and CrossHair returns `no_counterexample` or
+  `failed`, never `proved`.
+- Probe-only results (`list_len_positive` proved by Touchstone and
+  `optional_default` proved by Nagini) are not advertised scope until a
+  positive and negative corpus case and regenerated matrix exist (ADR-0028).
+- **Mock-only features**: variants/recursive variants, methods/classes/class
+  invariants, field access, struct/dataclass returns and field contracts, and
+  pure-contract calls are advertised only by the mock conformance fixture. The
+  mock adapter is never a proof engine; these features are not real backend
+  capabilities in the measured matrix.
+
 ## Reference adapter capability matrix
 
 | Feature | CrossHair | ESBMC | Touchstone | Nagini | Mock fixture |
@@ -33,9 +59,12 @@ same restricted AST grammar.
 | struct/dataclass returns and field contracts | unsupported | unsupported | unsupported | unsupported | yes |
 | pure-contract calls | unsupported | unsupported | unsupported | unsupported | yes |
 
-The mock adapter is a conformance fixture and never a real proof engine. All
-real capability mismatches return `unsupported` with diagnostics and never
-`proved`.
+The mock adapter is a conformance fixture and never a real proof engine; its
+`yes` cells mark mock-only conformance coverage, not real proof capability.
+All real capability mismatches return `unsupported` with diagnostics and never
+`proved`. Measured scope and probe evidence are summarized in
+[backends.md](backends.md) and
+[research/typed-kernel-probe.md](research/typed-kernel-probe.md).
 
 ## Deterministic stub evidence
 

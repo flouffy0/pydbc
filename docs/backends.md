@@ -1,5 +1,8 @@
 # Backends
 
+See the [tutorial](tutorial.md), [how-to guides](how-to.md) and
+[documentation reference](reference.md) for starting paths.
+
 The core is backend-agnostic. Reference adapters ship as lazy entry points
 inside `pyprove` (`pyprove.adapters`), and external backend executables are
 declared in `pyproject.toml`; **the `pyprove` package has zero runtime
@@ -18,6 +21,42 @@ The real statuses were measured on 2026-12-31 with CrossHair 0.0.119, ESBMC
 9.0.2, Touchstone 1.62.0 and Nagini 1.3.1; see `scripts/run_real_backends.py`
 and `docs/research/backend-bakeoff.md`. Importing `pyprove` never imports
 `pyprove.adapters`; an adapter module is loaded only when its entry point runs.
+
+## Measured scope
+
+The measured scope of the pinned real backends is deliberately narrow and is
+the only advertised proof scope:
+
+- **Touchstone 1.62.0**: unbounded `proved` for loop-free, non-recursive,
+  closed integer/boolean/float scalar functions with an ensures clause and the
+  documented arithmetic/`old(param)` rules below. Strings are unsupported and
+  imports return `unknown`.
+- **Nagini 1.3.1**: unbounded `proved` for the documented scalar fragment plus
+  finite and type-domain quantifiers, `implies`/`iff`, `let`, `typed`
+  ascriptions and finite `for` loop invariants. Variants/recursion,
+  methods/classes, field access, struct returns and pure-contract calls are
+  unsupported.
+- **CrossHair 0.0.119**: falsification only. It returns `no_counterexample` on
+  a clean run or `failed` with a witness; it never returns `proved`.
+- **ESBMC 9.0.2**: bounded checking only. It returns `bounded_proved` within
+  explicit unwind bounds or `failed`, and never returns `proved`.
+
+The typed-kernel probe (2027-01-02, [research/typed-kernel-probe.md](research/typed-kernel-probe.md))
+found two non-scalar positive shapes outside the current advertised sentences:
+Touchstone proved `list_len_positive` and Nagini proved `optional_default`.
+Those are probe evidence only until a positive and a negative corpus case are
+added and the matrix is regenerated under ADR-0028; the probe also recorded
+blocked list indexing, string, dataclass, method and list-loop patterns. Do
+not advertise those probe results as supported scope yet.
+
+**Mock-only features**: the mock adapter is a conformance fixture, not a proof
+engine. The features that only the mock fixture advertises are
+variants/recursive variants, methods/classes/class invariants, field access,
+struct/dataclass returns and field contracts, and pure-contract calls. Its
+advertised full `v2_features` list exists for pipeline and status tests only;
+no real backend proved those features in the measured corpus. Conformance
+fixtures such as `examples/struct_return` and `examples/multi-backend` are not
+proof showcases.
 
 ## Production installation: no backend dependency
 
@@ -181,6 +220,11 @@ development matrix with:
 ```sh
 uv run python scripts/run_backend_corpus.py --real
 ```
+
+The 37-case corpus and the typed-kernel probe
+([research/typed-kernel-probe.md](research/typed-kernel-probe.md)) are the
+measured evidence boundary; Scope claims outside them are not advertised, and
+mock-only features remain conformance fixtures.
 
 Real runs default to two repetitions per case, apply fixed
 `PYTHONHASHSEED=0`, `TZ=UTC`, `LC_ALL=C.UTF-8` and per-backend timeouts, and

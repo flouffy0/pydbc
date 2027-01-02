@@ -89,5 +89,19 @@ cached rerun with `cache_hits=2`, `fresh_obligations=0` and
 times live in `artifacts/verification/incremental-timing.json` and are
 reproduced by `scripts/run_incremental_timing.py`.
 
+## Clearing the cache
+
+`pyprove cache clear [PATH]` (default `PATH` `.`) loads the project
+configuration, resolves `cache_dir`, removes the directory tree when present
+and prints the removed path and file count; it exits `0` even when the cache
+is absent and never starts a backend or uses the network. `--format json`
+emits deterministic `{"cache_dir", "removed_files", "existed"}` fields.
+
+Although `cache_dir` can be configured or overridden with a path outside the
+project root, `cache clear` refuses to delete it: a cache directory that
+resolves outside the project root, resolves to the project root, contains a
+symbolic link or is not a directory fails closed with exit `2` and code
+`PYPROVE-CACHE-SAFE`, leaving all files untouched.
+
 A local user who can write the cache can forge results. Never use cache hits to
 satisfy a merge or release gate.

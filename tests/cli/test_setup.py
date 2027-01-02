@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 from tests.conftest import run_cli
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def _root(tmp_path: Path, text: str = '[project]\nname = "demo"\nversion = "0"\n') -> Path:
@@ -24,3 +21,44 @@ def test_setup_rejects_unknown_backend_and_unmanaged_config(tmp_path: Path) -> N
     root2 = _root(tmp_path / "b", '[tool.pyprove]\nbackend = "mock"\n')
     code2, _, err2 = run_cli("setup", str(root2), "--backend", "touchstone")
     assert code2 == 2 and "PYPROVE-SETUP-CONFIG" in err2  # noqa: PT018
+
+
+def _fake_uv(tmp_path: Path, version: str) -> Path:
+    import stat  # noqa: PLC0415 - the fake uv only needs the executable bit
+    import sys  # noqa: PLC0415 - interpreter path used in generated shebangs
+
+    bin_dir = tmp_path / "tool-bin"
+    bin_dir.mkdir()
+    exe = tmp_path / "uv"
+    exe.write_text(
+        f"#!{sys.executable}\n"
+        "import pathlib, stat, sys\n"
+        f"bin_dir = pathlib.Path({str(bin_dir)!r})\n"
+        f"version = {version!r}\n"
+        "args = sys.argv[1:]\n"
+        "if args[:3] == ['tool', 'dir', '--bin']:\n"
+        "    print(bin_dir)\n"
+        "elif args[:2] == ['tool', 'install']:\n"
+        "    target = bin_dir / 'touchstone'\n"
+        "    target.write_text('#!' + sys.executable + '\\nprint(' + repr(version) + ')\\n')\n"
+        "    target.chmod(target.stat().st_mode | stat.S_IEXEC)\n"
+        "else:\n"
+        "    raise SystemExit(3)\n",
+        encoding="utf-8",
+    )
+    exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
+    return exe
+
+
+def test_setup_touchstone_writes_managed_config(tmp_path: Path) -> None:
+    import tomllib  # noqa: PLC0415 - only this test parses generated TOML
+
+    root = _root(tmp_path)
+    uv = _fake_uv(tmp_path, "touchstone 1.62.0")
+    code, _, err = run_cli("setup", str(root), "--backend", "touchstone", env={"PYPROVE_UV": str(uv)})
+    assert code == 0, err
+    data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert data["tool"]["pyprove"]["backend"] == "touchstone"
+    backend = data["tool"]["pyprove"]["backends"]["touchstone"]
+    assert backend["command"] == ["pyprove-adapter-touchstone"]
+    assert Path(backend["options"]["touchstone_command"][0]).is_file()

@@ -1,18 +1,24 @@
-"""Setup command validation and managed-config checks."""
+"""Setup command: isolated pinned backend install and managed project config."""
 
 from __future__ import annotations
 
+import json
+import os
+import shutil
+import subprocess
 import tomllib
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import Any
 
 from pyprove.errors import ConfigError
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
 SUPPORTED_BACKENDS = frozenset({"touchstone"})
+TOUCHSTONE_PACKAGE = "touchstone-prover==1.62.0"
+TOUCHSTONE_VERSION = "touchstone 1.62.0"
 MANAGED_BEGIN = "# pyprove setup begin"
 MANAGED_END = "# pyprove setup end"
+UV_TIMEOUT_SECONDS = 600
+VERSION_TIMEOUT_SECONDS = 60
 
 
 def _load_pyproject(path: Path) -> tuple[str, dict[str, Any]]:
@@ -61,6 +67,121 @@ def _validate_config(root: Path) -> None:
     raise ConfigError(msg, code="PYPROVE-SETUP-CONFIG")
 
 
+def _resolve_uv() -> Path:
+    override = os.environ.get("PYPROVE_UV", "")
+    if override:
+        candidate = Path(override)
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate
+        msg = f"PYPROVE_UV does not name an executable file: {override}"
+        raise ConfigError(msg, code="PYPROVE-SETUP-UV")
+    found = shutil.which("uv")
+    if found is None:
+        msg = "uv executable not found on PATH; install uv or set PYPROVE_UV to its absolute path"
+        raise ConfigError(msg, code="PYPROVE-SETUP-UV")
+    return Path(found)
+
+
+def _run_uv(uv: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+    try:
+        completed = subprocess.run(  # noqa: S603 - uv is explicitly configured or resolved from PATH
+            [str(uv), *args],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=UV_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        msg = f"cannot run uv {' '.join(args)}: {exc}"
+        raise ConfigError(msg, code="PYPROVE-SETUP-UV") from exc
+    if completed.returncode:
+        detail = (completed.stderr or completed.stdout).strip()
+        msg = f"uv {' '.join(args)} failed with exit {completed.returncode}: {detail}"
+        raise ConfigError(msg, code="PYPROVE-SETUP-UV")
+    return completed
+
+
+def _verify_touchstone(exe: Path) -> Path:
+    if not exe.is_file():
+        msg = f"touchstone executable not found at {exe} after installing {TOUCHSTONE_PACKAGE}"
+        raise ConfigError(msg, code="PYPROVE-SETUP-VERSION")
+    try:
+        completed = subprocess.run(  # noqa: S603 - absolute executable path from uv tool bin
+            [str(exe), "--version"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=VERSION_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        msg = f"cannot run {exe} --version: {exc}"
+        raise ConfigError(msg, code="PYPROVE-SETUP-VERSION") from exc
+    output = completed.stdout.strip()
+    if completed.returncode or output != TOUCHSTONE_VERSION:
+        msg = (
+            f"expected {exe} to report {TOUCHSTONE_VERSION!r}, "
+            f"got exit {completed.returncode} and {output or '<no output>'!r}"
+        )
+        raise ConfigError(msg, code="PYPROVE-SETUP-VERSION")
+    return exe
+
+
+def _install_touchstone(uv: Path) -> Path:
+    _run_uv(uv, ["tool", "install", "--force", TOUCHSTONE_PACKAGE])
+    completed = _run_uv(uv, ["tool", "dir", "--bin"])
+    bin_dir = completed.stdout.strip()
+    if not bin_dir:
+        msg = "uv tool dir --bin returned an empty directory"
+        raise ConfigError(msg, code="PYPROVE-SETUP-UV")
+    return _verify_touchstone(Path(bin_dir) / "touchstone")
+
+
+def _managed_block(touchstone: Path) -> str:
+    command = json.dumps([str(touchstone)])
+    return (
+        f"{MANAGED_BEGIN}\n"
+        "[tool.pyprove]\n"
+        'backend = "touchstone"\n'
+        'cache_dir = ".pyprove/cache"\n'
+        'paths = ["."]\n'
+        "\n"
+        "[tool.pyprove.backends.touchstone]\n"
+        'command = ["pyprove-adapter-touchstone"]\n'
+        f"options = {{ touchstone_command = {command} }}\n"
+        f"{MANAGED_END}\n"
+    )
+
+
+def _managed_span(text: str) -> tuple[int, int] | None:
+    start = text.find(MANAGED_BEGIN)
+    if start == -1 or (start and text[start - 1] != "\n"):
+        return None
+    end = text.find(MANAGED_END, start + len(MANAGED_BEGIN))
+    if end == -1:
+        return None
+    line_end = text.find("\n", end)
+    stop = len(text) if line_end == -1 else line_end + 1
+    return start, stop
+
+
+def _write_managed_config(root: Path, touchstone: Path) -> None:
+    pyproject = root / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8") if pyproject.is_file() else ""
+    block = _managed_block(touchstone)
+    span = _managed_span(text)
+    if span is None:
+        prefix = text
+        if prefix and not prefix.endswith("\n"):
+            prefix += "\n"
+        if prefix and not prefix.endswith("\n\n"):
+            prefix += "\n"
+        result = prefix + block
+    else:
+        start, stop = span
+        result = text[:start] + block + text[stop:]
+    pyproject.write_text(result, encoding="utf-8")
+
+
 def run_setup(
     root: Path,
     *,
@@ -68,11 +189,16 @@ def run_setup(
     profile: str | None = None,
     check: bool = False,
 ) -> int:
-    """Validate setup arguments and config without installing or writing anything."""
-    _ = (profile, check)
+    """Install and configure the selected backend, or validate setup arguments."""
+    _ = profile  # named profiles are handled by later setup work
     if backend is not None and backend not in SUPPORTED_BACKENDS:
         known = ", ".join(sorted(SUPPORTED_BACKENDS))
         msg = f"unknown setup backend {backend!r}; supported backends: {known}"
         raise ConfigError(msg, code="PYPROVE-SETUP-BACKEND")
     _validate_config(root)
+    if check or backend is None:
+        return 0
+    uv = _resolve_uv()
+    touchstone = _install_touchstone(uv)
+    _write_managed_config(root, touchstone)
     return 0

@@ -31,7 +31,7 @@ SOURCE = textwrap.dedent(
 )
 
 EXPECTED = {
-    "crosshair": {"app.double:contract": "unknown", "app.bad:contract": "failed"},
+    "crosshair": {"app.double:contract": "no_counterexample", "app.bad:contract": "failed"},
     "esbmc": {"app.double:contract": "bounded_proved", "app.bad:contract": "failed"},
     "touchstone": {"app.double:contract": "proved", "app.bad:contract": "failed"},
     "nagini": {"app.double:contract": "proved", "app.bad:contract": "failed"},

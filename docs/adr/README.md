@@ -39,7 +39,7 @@ Every ADR contains the sections `Problem`, `Criteria`, `Options`,
 | 0016 | Full rename to pyprove with deletion of old release artifacts | accepted | [0016-full-rename-to-pyprove.md](0016-full-rename-to-pyprove.md) |
 | 0018 | @pyprove opt-in decorator plus lazy Nagini-style literal specification calls | accepted | [0018-opt-in-decorator-lazy-specifications.md](0018-opt-in-decorator-lazy-specifications.md) |
 | 0019 | Optional typed literals, typed binders and typed result/struct grammar | accepted | [0019-typed-literals-binders.md](0019-typed-literals-binders.md) |
-| 0026 | Ingest icontract and deal contracts into manifest v2 instead of requiring a pyprove-specific dialect | accepted | [0026-ingest-icontract-deal-contracts.md](0026-ingest-icontract-deal-contracts.md) |
+| 0026 | Ingest icontract and deal contracts into manifest v2 instead of requiring a pyprove-specific dialect | superseded by 0034 | [0026-ingest-icontract-deal-contracts.md](0026-ingest-icontract-deal-contracts.md) |
 | 0027 | Target pure typed Python kernels in CI and make measured real-backend capability the limit of advertised features | accepted | [0027-target-honest-ci-contracts.md](0027-target-honest-ci-contracts.md) |
 | 0028 | Expand real proved coverage evidence-first on Touchstone and Nagini, starting with a realistic typed-kernel corpus | accepted | [0028-grow-proved-scope-evidence-first.md](0028-grow-proved-scope-evidence-first.md) |
 | 0029 | Keep the base wheel dependency-free while adding an explicit one-command setup that installs a pinned real backend in isolation | accepted | [0029-keep-core-zero-dependency.md](0029-keep-core-zero-dependency.md) |
@@ -47,6 +47,7 @@ Every ADR contains the sections `Problem`, `Criteria`, `Options`,
 | 0031 | Scope pyprove as two tiers: strict proved kernels plus broad honest falsification/contract testing, with proof expansion evidence-first | accepted | [0031-two-tier-product-scope.md](0031-two-tier-product-scope.md) |
 | 0032 | Define and compatibility-test a stable public contract for 1.0 covering manifest/canonical v2, adapter protocol 1, CLI exit codes and Python 3.12-3.14 | accepted | [0032-public-stability-contract-for-1-0.md](0032-public-stability-contract-for-1-0.md) |
 | 0033 | Adopt external pilot validation, regular releases and shared maintenance as explicit roadmap work before any 1.0 claim | accepted | [0033-external-validation-release-cadence.md](0033-external-validation-release-cadence.md) |
+| 0034 | Use pyprove v2 as the only contract frontend; drop icontract and deal integration | accepted | [0034-use-pyprove-v2-as-the-only-contract-frontend.md](0034-use-pyprove-v2-as-the-only-contract-frontend.md) |
 
 ## Historical records
 

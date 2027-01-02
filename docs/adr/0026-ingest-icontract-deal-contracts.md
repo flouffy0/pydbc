@@ -3,10 +3,13 @@
 ---
 id: pyprove/0026
 title: Ingest icontract and deal contracts into manifest v2 instead of requiring a pyprove-specific dialect
-status: accepted
+status: superseded by 0034
 date: 2027-01-02
 decided_by: owner (conversation 2027-01-02)
 ---
+
+Superseded by ADR-0034 on 2027-01-02: pyprove v2 is the only contract
+frontend, and icontract and deal integration is dropped.
 
 ## Problem
 pyprove contracts use a unique body-call lambda surface

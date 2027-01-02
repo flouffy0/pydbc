@@ -134,3 +134,25 @@ def test_cli_max_parallel_overrides_config(tmp_path: Path) -> None:
     root = write_project(tmp_path, SOURCE)
     config = load_config(root, env={}, cli_max_parallel=7)
     assert config.max_parallel == 7
+
+
+def test_unknown_pyprove_config_key_fails_closed(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.pyprove]\nbackend = "mock"\nunknown_setting = 1\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ConfigError) as exc:
+        load_config(tmp_path)
+    assert exc.value.code == "PYPROVE-CONFIG-UNKNOWN"
+
+
+def test_unknown_backend_config_key_fails_closed(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.pyprove]\nbackend = "mock"\n\n[tool.pyprove.backends.mock]\ncommand = ["mock"]\nunknown_option = 1\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ConfigError) as exc:
+        load_config(tmp_path)
+    assert exc.value.code == "PYPROVE-CONFIG-UNKNOWN"
+    assert "tool.pyprove.backends.mock" in str(exc.value)
+    assert "unknown_option" in str(exc.value)

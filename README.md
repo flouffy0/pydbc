@@ -405,6 +405,8 @@ preflight: not run
 - `docs/v2-coverage.md`: implemented v2 coverage, capability matrix, stub and
   real corpus evidence.
 - `docs/contracts.md`: manifest, extraction and preflight contract model.
+- [docs/stability.md](docs/stability.md): public stability contract, supported versions and deprecation policy.
+- [docs/api.md](docs/api.md): public Python, CLI, adapter entry point and schema inventory.
 - `docs/adapter-protocol.md`: adapter JSON Lines protocol and capability
   fields.
 - `docs/backends.md`: backend setup, measured scope and corpus evidence.

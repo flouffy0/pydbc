@@ -87,7 +87,7 @@ jobs:
           path: .
           require: proved
           # backend: touchstone
-          # version: "0.2.1"
+          # version: "0.3.0"
           # install: uv
           # sarif-path: pyprove.sarif
           # args: "--all --color never"

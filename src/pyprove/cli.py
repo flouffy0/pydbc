@@ -66,7 +66,12 @@ def _build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one subcomman
     verify.add_argument("--cache-dir")
     verify.add_argument("--timeout-ms", type=int)
     verify.add_argument("--option", action="append", default=[], metavar="KEY=VALUE")
-    verify.add_argument("--require", choices=("proved",), default="proved")
+    verify.add_argument(
+        "--require",
+        choices=("proved", "no-counterexample"),
+        default="proved",
+        help="gate mode: proved requires complete proof evidence; no-counterexample accepts proved or no_counterexample without upgrading it",
+    )
     verify.add_argument("--all", action="store_true", help="show proved obligations too")
     verify.add_argument("--format", choices=("human", "detailed", "json", "sarif"), default="human")
     verify.add_argument("--color", choices=("auto", "always", "never"), default="auto")

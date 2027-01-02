@@ -62,7 +62,8 @@ use the complete view, while explicit `pyprove verify` keeps the
 - `--cache-dir PATH`: override the cache directory.
 - `--timeout-ms MS`: adapter timeout.
 - `--option KEY=VALUE`: adapter option; repeatable; values parse as JSON scalars otherwise stay strings.
-- `--require proved`: explicit strict gate (the only accepted value).
+- `--require proved`: explicit strict gate (default); only complete `proved` evidence passes.
+- `--require no-counterexample`: explicit falsification-friendly gate mode; accepts `proved` and `no_counterexample` evidence, and `no_counterexample` remains non-proved evidence (never rendered or serialized as `proved`). Unknown values are rejected with exit code `2`.
 - `--all`: include `proved` obligations in detailed/JSON/SARIF output (pytest-like human always shows all obligations).
 - `--format human|detailed|json|sarif`: output format (default `human` pytest-like; `detailed` is the previous detailed human report).
 - `--color auto|always|never`: human output color policy (default `auto`, TTY-gated, honoring `NO_COLOR` and `FORCE_COLOR`; `NO_COLOR` wins). JSON and SARIF are always color-free.

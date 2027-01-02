@@ -64,7 +64,6 @@ _PYPROVE_OPTION_NAMES = frozenset(
 )
 _ALLOWED_DECORATORS = frozenset({"pyprove", "requires", "ensures", "dataclass", "staticmethod", "classmethod"})
 _CONTRACT_ORDERS = ("requires", "ensures", "invariant", "variant")
-_ICONTRACT_REQUIRE = "icontract.require"
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,7 +100,6 @@ class _TargetParse:
     legacy: bool
     issues: tuple[_Issue, ...] = ()
     other_decorators: tuple[str, ...] = ()
-    icontract_requires: tuple[ast.expr, ...] = ()
 
 
 @dataclass(slots=True)
@@ -122,7 +120,6 @@ class _ClassScan:
     fields: dict[str, str]
     dataclass_flag: bool
     parse: _TargetParse
-    bindings: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -177,16 +174,6 @@ def _decorator_name(node: ast.expr) -> str | None:
         return target.id
     if isinstance(target, ast.Attribute):
         return target.attr
-    return None
-
-
-def _decorator_dotted_name(node: ast.expr, *, bindings: dict[str, str]) -> str | None:
-    target = _decorator_target(node)
-    if isinstance(target, ast.Name):
-        return bindings.get(target.id, target.id)
-    if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name):
-        head = bindings.get(target.value.id, target.value.id)
-        return f"{head}.{target.attr}"
     return None
 
 
@@ -315,39 +302,18 @@ def _parse_pyprove_decorator(
     return values, issues
 
 
-@dataclass(slots=True)
-class _DecoratorScan:
-    pyprove: list[ast.expr] = field(default_factory=list)
-    icontract_requires: list[ast.expr] = field(default_factory=list)
-    legacy: bool = False
-    issues: list[_Issue] = field(default_factory=list)
-    other: list[str] = field(default_factory=list)
-
-
-def _is_icontract_require(
-    node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef,
-    decorator: ast.expr,
-    *,
-    bindings: dict[str, str],
-) -> bool:
-    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-        return False
-    return _decorator_dotted_name(decorator, bindings=bindings) == _ICONTRACT_REQUIRE
-
-
-def _scan_decorators(
-    node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef,
-    *,
-    bindings: dict[str, str],
-) -> _DecoratorScan:
-    scan = _DecoratorScan()
+def _parse_target_decorators(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> _TargetParse:
+    pyprove_decorators: list[ast.expr] = []
+    legacy = False
+    issues: list[_Issue] = []
+    other: list[str] = []
     for decorator in node.decorator_list:
         name = _decorator_name(decorator)
         if name in {"requires", "ensures"}:
-            scan.legacy = True
+            legacy = True
             line = getattr(decorator, "lineno", None)
             column = getattr(decorator, "col_offset", None)
-            scan.issues.append(
+            issues.append(
                 _Issue(
                     "PYPROVE-MIGRATION-V1",
                     (
@@ -359,30 +325,9 @@ def _scan_decorators(
                 )
             )
         elif name == "pyprove":
-            scan.pyprove.append(decorator)
-        elif _is_icontract_require(node, decorator, bindings=bindings):
-            scan.icontract_requires.append(decorator)
+            pyprove_decorators.append(decorator)
         elif name not in _ALLOWED_DECORATORS:
-            scan.other.append(name or type(_decorator_target(decorator)).__name__)
-    if scan.pyprove and scan.icontract_requires:
-        # Mixed targets stay unsupported as non-pyprove decorators until the
-        # frontend conflict diagnostic exists.
-        scan.other.extend(_decorator_name(decorator) or _ICONTRACT_REQUIRE for decorator in scan.icontract_requires)
-        scan.icontract_requires.clear()
-    return scan
-
-
-def _parse_target_decorators(
-    node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef,
-    *,
-    bindings: dict[str, str],
-) -> _TargetParse:
-    scan = _scan_decorators(node, bindings=bindings)
-    pyprove_decorators = scan.pyprove
-    icontract_requires = scan.icontract_requires
-    legacy = scan.legacy
-    issues = scan.issues
-    other = scan.other
+            other.append(name or type(_decorator_target(decorator)).__name__)
     if len(pyprove_decorators) > 1:
         first = pyprove_decorators[1]
         issues.append(
@@ -394,15 +339,6 @@ def _parse_target_decorators(
             )
         )
     if not pyprove_decorators:
-        if icontract_requires:
-            return _TargetParse(
-                config=TargetConfig(),
-                decorated=True,
-                legacy=legacy,
-                issues=tuple(issues),
-                other_decorators=tuple(other),
-                icontract_requires=tuple(icontract_requires),
-            )
         return _TargetParse(
             config=None, decorated=False, legacy=legacy, issues=tuple(issues), other_decorators=tuple(other)
         )
@@ -543,20 +479,6 @@ def _module_imports(tree: ast.Module) -> dict[str, str]:
                 local = alias.asname or alias.name
                 imports[local] = f"{node.module}.{alias.name}"
     return imports
-
-
-def _module_bindings(tree: ast.Module) -> dict[str, str]:
-    bindings: dict[str, str] = {}
-    for node in tree.body:
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.asname is not None:
-                    bindings[alias.asname] = alias.name
-                else:
-                    head = alias.name.split(".", 1)[0]
-                    bindings[head] = head
-    bindings.update(_module_imports(tree))
-    return bindings
 
 
 def _build_class_map(scans: dict[str, list[_ClassScan]]) -> dict[str, dict[str, str]]:
@@ -960,35 +882,6 @@ def _clause_expression(
     return parsed, None
 
 
-def _icontract_require_condition(
-    decorator: ast.expr,
-    *,
-    context: SpecContext,
-    param_names: frozenset[str],
-) -> tuple[ParsedExpression | None, str | None]:
-    if not isinstance(decorator, ast.Call) or not decorator.args:
-        return None, "icontract require needs a lambda condition"
-    argument = decorator.args[0]
-    if isinstance(argument, ast.Starred) or not isinstance(argument, ast.Lambda):
-        return None, "icontract require condition must be a lambda"
-    lambda_args = argument.args
-    names = {arg.arg for arg in (*lambda_args.posonlyargs, *lambda_args.args, *lambda_args.kwonlyargs)}
-    if (
-        lambda_args.vararg is not None
-        or lambda_args.kwarg is not None
-        or lambda_args.defaults
-        or lambda_args.kw_defaults
-    ):
-        return None, "icontract require lambda must not declare defaults, *args or **kwargs"
-    if not names <= param_names:
-        return None, "icontract require lambda parameters must name function parameters"
-    try:
-        parsed = parse_spec_expression(argument.body, context=context)
-    except ContractSyntaxError as exc:
-        return None, f"icontract require condition is invalid: {exc}"
-    return parsed, None
-
-
 @dataclass(slots=True)
 class _FunctionJob:
     node: ast.FunctionDef
@@ -1004,7 +897,6 @@ class _FunctionJob:
     target: TargetConfig | None
     legacy: bool = False
     other_decorators: tuple[str, ...] = ()
-    icontract_requires: tuple[ast.expr, ...] = ()
     attached_invariants: tuple[ContractRecord, ...] = ()
     struct_bases: frozenset[str] = frozenset()
     has_target_issues: bool = False
@@ -1069,10 +961,6 @@ class _FunctionBuilder:
             return False
         if parsed is None:
             return False
-        self._append_contract(kind, parsed, statement, loop)
-        return True
-
-    def _append_contract(self, kind: str, parsed: ParsedExpression, node: ast.AST, loop: int | None) -> None:
         ordinal = self.state.ordinals[kind]
         self.state.ordinals[kind] = ordinal + 1
         record = ContractRecord(
@@ -1082,26 +970,13 @@ class _FunctionBuilder:
             canonical=parsed.canonical,
             digest=digest_obj({"version": CANONICAL_VERSION, "kind": kind, "canonical": parsed.canonical}),
             file=self.job.rel,
-            line=getattr(node, "lineno", 0),
-            column=getattr(node, "col_offset", 0) + 1,
+            line=getattr(statement, "lineno", 0),
+            column=getattr(statement, "col_offset", 0) + 1,
             loop=loop,
         )
         self.state.contracts.append(record)
         self.state.features.update(parsed.features)
-
-    def _extract_icontract_requires(self) -> None:
-        if not self.job.icontract_requires:
-            return
-        context = self._context(allow_result=False, allow_old=False)
-        param_names = frozenset(self.signature.param_types)
-        for decorator in self.job.icontract_requires:
-            parsed, problem = _icontract_require_condition(decorator, context=context, param_names=param_names)
-            if problem is not None:
-                self.unsupported.append(problem)
-                self.state.malformed = True
-                continue
-            if parsed is not None:
-                self._append_contract("requires", parsed, decorator, loop=None)
+        return True
 
     def _scan_statements(self, statements: Sequence[ast.stmt]) -> None:
         for statement in statements:
@@ -1316,7 +1191,6 @@ class _FunctionBuilder:
         if job.attached_invariants:
             self.state.contracts.extend(job.attached_invariants)
             self.state.features.add("class_invariant")
-        self._extract_icontract_requires()
         self._extract_prologue()
         self._check_recursion()
         self._collect_features()
@@ -1486,7 +1360,7 @@ def _check_class_structure(
     for statement in node.body:
         if not isinstance(statement, ast.ClassDef):
             continue
-        nested_parse = _parse_target_decorators(statement, bindings=scan.bindings)
+        nested_parse = _parse_target_decorators(statement)
         _emit_issues(
             nested_parse,
             rel=scan.rel,
@@ -1625,7 +1499,7 @@ def _extract_class(  # noqa: C901, PLR0912, PLR0915 - class extraction stages
     method_qualnames: list[str] = []
     for statement in node.body:
         if isinstance(statement, ast.AsyncFunctionDef):
-            method_parse = _parse_target_decorators(statement, bindings=scan.bindings)
+            method_parse = _parse_target_decorators(statement)
             method_id = (
                 f"{scan.module}.{scan.qualname}.{statement.name}"
                 if scan.module
@@ -1654,7 +1528,7 @@ def _extract_class(  # noqa: C901, PLR0912, PLR0915 - class extraction stages
             continue
         if not isinstance(statement, ast.FunctionDef):
             continue
-        method_parse = _parse_target_decorators(statement, bindings=scan.bindings)
+        method_parse = _parse_target_decorators(statement)
         method_qualname = f"{scan.qualname}.{statement.name}"
         method_id = f"{scan.module}.{method_qualname}" if scan.module else method_qualname
         _emit_issues(
@@ -1708,7 +1582,6 @@ def _extract_class(  # noqa: C901, PLR0912, PLR0915 - class extraction stages
             target=config,
             legacy=method_parse.legacy,
             other_decorators=method_parse.other_decorators,
-            icontract_requires=method_parse.icontract_requires,
             attached_invariants=attached,
             struct_bases=struct_bases,
             has_target_issues=bool(method_parse.issues),
@@ -1801,7 +1674,6 @@ def extract_project(  # noqa: C901, PLR0912, PLR0915 - project extraction stages
             static_closed = False
             continue
         module = module_name_for(Path(rel))
-        bindings = _module_bindings(tree)
         info = _ModuleInfo(rel=rel, module=module, tree=tree, source=source, imports=_module_imports(tree))
         module_infos.append(info)
         declarations.append(_declaration_digest(tree))
@@ -1809,7 +1681,7 @@ def extract_project(  # noqa: C901, PLR0912, PLR0915 - project extraction stages
             static_closed = False
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                target_cache[id(node)] = _parse_target_decorators(node, bindings=bindings)
+                target_cache[id(node)] = _parse_target_decorators(node)
             if isinstance(node, ast.ClassDef):
                 scan = _ClassScan(
                     rel=rel,
@@ -1819,7 +1691,6 @@ def extract_project(  # noqa: C901, PLR0912, PLR0915 - project extraction stages
                     fields=_collect_class_fields(node),
                     dataclass_flag=_has_dataclass_decorator(node),
                     parse=target_cache[id(node)],
-                    bindings=bindings,
                 )
                 class_scans.setdefault(module, []).append(scan)
     global_class_map = _build_class_map(class_scans)
@@ -1882,7 +1753,6 @@ def extract_project(  # noqa: C901, PLR0912, PLR0915 - project extraction stages
                     target=config if targeted else None,
                     legacy=parse.legacy,
                     other_decorators=parse.other_decorators,
-                    icontract_requires=parse.icontract_requires,
                     struct_bases=struct_bases,
                     has_target_issues=bool(parse.issues),
                 )

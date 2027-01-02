@@ -16,3 +16,9 @@ def test_ci_matrix_covers_312_to_314() -> None:
 def test_ci_runs_macos_hermetic_gate() -> None:
     text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "macos-latest" in text
+
+
+def test_ci_makes_explicit_windows_support_decision() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    docs = (REPO_ROOT / "docs" / "ci.md").read_text(encoding="utf-8")
+    assert "windows-latest" in text or "Windows" in docs

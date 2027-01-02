@@ -82,7 +82,36 @@ additions never weaken the fail-closed strict `proved` gate.
 
 ## Operating system targets
 
-The target OS matrix is Linux, macOS and Windows. The hermetic CI gate runs
-on Linux (`ubuntu-latest`); macOS and Windows are supported targets for the
-public CLI, runtime helpers and adapter protocol, and platform gaps are
-tracked as bugs against the stability contract.
+The target OS matrix is Linux, macOS and Windows. A platform is claimed as
+supported only when a passing CI job exercises the corresponding gate:
+
+| Operating system | CI evidence | Status |
+| --- | --- | --- |
+| Linux (`ubuntu-latest`) | full hermetic gate on Python 3.12, 3.13 and 3.14, plus real backends | supported |
+| macOS (`macos-latest`) | full hermetic gate on Python 3.13 | supported for the hermetic gate; real backends stay Linux-only |
+| Windows (`windows-latest`) | reduced portable job only | unsupported for the full hermetic gate |
+
+The Windows job in `.github/workflows/ci.yml` runs `uv sync --locked`,
+`ruff check`, `ty check` and the portable `tests/ci`, `tests/compat`,
+`tests/docs` and `tests/test_public_api.py` subset through Git Bash. It does
+not run `scripts/check-gates.sh`, `scripts/check_production_install.py` or any
+real backend, so it is not evidence for the full gate.
+
+The full Windows gate is blocked by POSIX assumptions in checked-in tooling
+and tests:
+
+- `scripts/check-gates.sh`, `scripts/install-dev-backends.sh` and
+  `scripts/run-real-backends.sh` are Bash scripts.
+- `scripts/check_production_install.py` looks for the isolated virtual
+  environment at `venv/bin/python`, `venv/bin/pyprove` and
+  `venv/bin/<adapter>`; Windows virtual environments use `Scripts/` and
+  executable wrappers with an `.exe` suffix.
+- `tests/cli/test_setup.py` and `tests/adapters/test_crosshair_status.py`
+  build fake executables from a `#!` shebang plus `chmod`, which Windows
+  cannot execute as a program.
+
+The public Python package, CLI and adapter protocol remain platform-neutral
+by design, but Windows is not a supported target until a Windows job passes
+the complete hermetic gate and the production-install check. This gap is an
+explicit 1.0 blocker under ADR-0032: 1.0 is not claimed while the OS matrix
+has an unsupported cell.

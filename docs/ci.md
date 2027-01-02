@@ -12,7 +12,10 @@ Runs on pull requests and pushes for `dev` and `main`, plus manual dispatch.
 The hermetic gate matrix runs on Linux (`ubuntu-latest`) for Python 3.12, 3.13
 and 3.14, and a separate `hermetic gate (macOS)` job runs on macOS
 (`macos-latest`) with Python 3.13 using the same pinned `setup-uv` action and
-`scripts/check-gates.sh` hermetic gate. It pins uv 0.11.17 and runs:
+`scripts/check-gates.sh` hermetic gate. A `reduced gate (Windows)` job runs on
+`windows-latest` with Python 3.13 and Git Bash; it runs only the portable
+checks described below because the full gate has known POSIX dependencies. CI
+pins uv 0.11.17 and the full gate runs:
 
 ```sh
 scripts/check-gates.sh
@@ -29,11 +32,19 @@ contains only the `pyprove` distribution and no backend or solver
 distribution, probes all five lazy adapter entry points, checks the installed
 CLI version, and runs a real mock-adapter `pyprove verify` smoke test.
 
-Real-backend work is skipped on macOS: the macOS job runs only the hermetic
-gate and never downloads ESBMC, Nagini, Java or any external proof binary. The
-`--real-backends` gate mode and `.github/workflows/real-backends.yml` remain
-Ubuntu-only (Linux); macOS support is limited to the hermetic gate, package
-build and production-install checks.
+The `reduced gate (Windows)` job runs `uv sync --locked` and then, through
+`uv run --frozen`, `ruff check --no-fix`, `ty check --error-on-warning` and
+the portable test subset `tests/ci`, `tests/compat`, `tests/docs` and
+`tests/test_public_api.py`. It does not run `scripts/check-gates.sh`, the
+production-install check or real backends. Windows is therefore explicitly
+unsupported for the full gate; the reasons and the 1.0 blocker are recorded in
+[stability.md](stability.md#operating-system-targets).
+
+Real-backend work is skipped on macOS and Windows: those jobs never download
+ESBMC, Nagini, Java or any external proof binary. The `--real-backends` gate
+mode and `.github/workflows/real-backends.yml` remain Ubuntu-only (Linux);
+macOS support is limited to the hermetic gate, and Windows support is limited
+to the reduced portable job.
 
 A separate `package` job builds the sdist and wheel once with `uv build`,
 runs `uvx --from twine==7.0.0 twine check dist/*`, installs that exact wheel
@@ -43,8 +54,10 @@ superseded runs and `require-checksums: true` on `setup-uv`.
 
 Required checks on pull requests to `dev` are the three matrix jobs:
 `hermetic gate (Python 3.12)`, `hermetic gate (Python 3.13)` and
-`hermetic gate (Python 3.14)`. The `package` job and security jobs below
-are available to promote in the versioned rulesets after rollout.
+`hermetic gate (Python 3.14)`. The macOS and Windows jobs report additional
+evidence but are not required checks, and the Windows job is not a full-gate
+support claim. The `package` job and security jobs below are available to
+promote in the versioned rulesets after rollout.
 
 ## Composite GitHub Action
 

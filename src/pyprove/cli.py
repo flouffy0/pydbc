@@ -17,9 +17,10 @@ from pyprove.extract import extract_project
 from pyprove.manifest import build_manifest
 from pyprove.report import resolve_color
 from pyprove.retirement import load_retirement, validate_retirement
+from pyprove.setup import run_setup
 from pyprove.verify import VerifyOptions, run_verify
 
-_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement"})
+_SUBCOMMANDS = frozenset({"manifest", "verify", "diff", "retirement", "setup"})
 _TOP_LEVEL_INFORMATION = frozenset({"-h", "--help", "--version"})
 
 
@@ -85,6 +86,13 @@ def _build_parser() -> argparse.ArgumentParser:
     validate.add_argument("file")
     validate.add_argument("--format", choices=("json", "human"), default="human")
     validate.add_argument("--output")
+
+    setup = subparsers.add_parser("setup", help="configure a proof backend in isolated tooling")
+    setup.add_argument("path", nargs="?", default=".")
+    setup_selection = setup.add_mutually_exclusive_group()
+    setup_selection.add_argument("--backend", metavar="ID")
+    setup_selection.add_argument("--profile", metavar="NAME")
+    setup.add_argument("--check", action="store_true", help="validate setup without making changes")
     return parser
 
 
@@ -220,6 +228,10 @@ def _cmd_retirement(args: argparse.Namespace) -> int:
     return 1 if diagnostics else 0
 
 
+def _cmd_setup(args: argparse.Namespace) -> int:
+    return run_setup(Path(args.path), backend=args.backend, profile=args.profile, check=args.check)
+
+
 def _normalize_argv(argv: list[str]) -> tuple[list[str], bool]:
     if argv and (argv[0] in _SUBCOMMANDS or argv[0] in _TOP_LEVEL_INFORMATION):
         return argv, False
@@ -237,6 +249,7 @@ def main(argv: list[str] | None = None) -> int:
         "verify": _cmd_verify,
         "diff": _cmd_diff,
         "retirement": _cmd_retirement,
+        "setup": _cmd_setup,
     }
     try:
         if args.command == "verify":

@@ -1,0 +1,1458 @@
+{
+  "backends": [
+    {
+      "adapter_version": "0.1.0",
+      "id": "touchstone",
+      "pinned_version": "1.62.0",
+      "tool_version": "1.62.0",
+      "version_matches_pinned": true
+    },
+    {
+      "adapter_version": "0.1.0",
+      "id": "nagini",
+      "pinned_version": "1.3.1",
+      "tool_version": "1.3.1",
+      "version_matches_pinned": true
+    }
+  ],
+  "cases": [
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.clamp",
+      "id": "clamp_bounds",
+      "kind": "positive",
+      "pattern": "bounds/clamp over three integer parameters",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.guarded_floor_div",
+      "id": "guarded_floor_div",
+      "kind": "positive",
+      "pattern": "guarded integer division and modulo with a positive divisor",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.is_nonnegative",
+      "id": "bool_decision",
+      "kind": "positive",
+      "pattern": "boolean decision on a scalar comparison",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.abs_diff",
+      "id": "abs_diff_branch",
+      "kind": "positive",
+      "pattern": "branching integer absolute difference",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "core_gate",
+      "diagnostic_codes": [
+        "PYPROVE-UNSUPPORTED-CAPABILITY"
+      ],
+      "diagnostics": [
+        {
+          "code": "PYPROVE-UNSUPPORTED-CAPABILITY",
+          "message": "backend 'touchstone' does not declare v2 feature(s): invariant, loop_invariants, loops"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.sum_first",
+      "id": "finite_for_sum",
+      "kind": "positive",
+      "pattern": "finite for-loop accumulation with loop invariants",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "not_invoked",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 0,
+          "status": "unsupported"
+        },
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 1,
+          "status": "unsupported"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unsupported",
+      "statuses": [
+        "unsupported",
+        "unsupported"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "backend_translation",
+      "diagnostic_codes": [
+        "TOUCHSTONE-UNKNOWN"
+      ],
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-UNKNOWN",
+          "message": "could not translate the property: subscript of a non-string value"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.first_plus_len",
+      "id": "list_first_len",
+      "kind": "positive",
+      "pattern": "list index and len under a non-empty precondition",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "unknown",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_translation",
+          "diagnostic_codes": [
+            "TOUCHSTONE-UNKNOWN"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "unknown",
+          "run": 0,
+          "status": "unknown"
+        },
+        {
+          "blocker_stage": "backend_translation",
+          "diagnostic_codes": [
+            "TOUCHSTONE-UNKNOWN"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "unknown",
+          "run": 1,
+          "status": "unknown"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unknown",
+      "statuses": [
+        "unknown",
+        "unknown"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.size_plus_one",
+      "id": "list_len_positive",
+      "kind": "positive",
+      "pattern": "list len without subscript",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "adapter_precheck",
+      "diagnostic_codes": [
+        "TOUCHSTONE-STRING"
+      ],
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-STRING",
+          "message": "string encoding is excluded from the Touchstone proved subset"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.longer",
+      "id": "string_len_compare",
+      "kind": "positive",
+      "pattern": "string length comparison",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "not_invoked",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "adapter_precheck",
+          "diagnostic_codes": [
+            "TOUCHSTONE-STRING"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 0,
+          "status": "unsupported"
+        },
+        {
+          "blocker_stage": "adapter_precheck",
+          "diagnostic_codes": [
+            "TOUCHSTONE-STRING"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 1,
+          "status": "unsupported"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unsupported",
+      "statuses": [
+        "unsupported",
+        "unsupported"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "backend_translation",
+      "diagnostic_codes": [
+        "TOUCHSTONE-UNKNOWN"
+      ],
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-UNKNOWN",
+          "message": "could not translate the property: comparison of an unmodeled value"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.unwrap_or_zero",
+      "id": "optional_default",
+      "kind": "positive",
+      "pattern": "optional int with a None branch",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "unknown",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_translation",
+          "diagnostic_codes": [
+            "TOUCHSTONE-UNKNOWN"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "unknown",
+          "run": 0,
+          "status": "unknown"
+        },
+        {
+          "blocker_stage": "backend_translation",
+          "diagnostic_codes": [
+            "TOUCHSTONE-UNKNOWN"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "unknown",
+          "run": 1,
+          "status": "unknown"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unknown",
+      "statuses": [
+        "unknown",
+        "unknown"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "core_gate",
+      "diagnostic_codes": [
+        "PYPROVE-UNSUPPORTED-CAPABILITY"
+      ],
+      "diagnostics": [
+        {
+          "code": "PYPROVE-UNSUPPORTED-CAPABILITY",
+          "message": "backend 'touchstone' does not declare v2 feature(s): field_access, structs"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.make_point",
+      "id": "dataclass_result",
+      "kind": "positive",
+      "pattern": "frozen dataclass returned through result(Point) field access",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "not_invoked",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 0,
+          "status": "unsupported"
+        },
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 1,
+          "status": "unsupported"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unsupported",
+      "statuses": [
+        "unsupported",
+        "unsupported"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "core_gate",
+      "diagnostic_codes": [
+        "PYPROVE-UNSUPPORTED-CAPABILITY"
+      ],
+      "diagnostics": [
+        {
+          "code": "PYPROVE-UNSUPPORTED-CAPABILITY",
+          "message": "backend 'touchstone' does not declare v2 feature(s): class_invariant, classes, field_access, instance_methods, methods"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.Box.add",
+      "id": "class_method_add",
+      "kind": "positive",
+      "pattern": "instance method on a class with an invariant",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "not_invoked",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 0,
+          "status": "unsupported"
+        },
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 1,
+          "status": "unsupported"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unsupported",
+      "statuses": [
+        "unsupported",
+        "unsupported"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "core_gate",
+      "diagnostic_codes": [
+        "PYPROVE-UNSUPPORTED-CAPABILITY"
+      ],
+      "diagnostics": [
+        {
+          "code": "PYPROVE-UNSUPPORTED-CAPABILITY",
+          "message": "backend 'touchstone' does not declare v2 feature(s): invariant, loop_invariants, loops, quantifiers, type_domain_quantifiers, variant, variant_measure, variants"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.list_sum",
+      "id": "list_sum_loop",
+      "kind": "positive",
+      "pattern": "while-loop list accumulation with a variant",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "not_invoked",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 0,
+          "status": "unsupported"
+        },
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 1,
+          "status": "unsupported"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unsupported",
+      "statuses": [
+        "unsupported",
+        "unsupported"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "touchstone",
+      "backend_version": "1.62.0",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [
+        "TOUCHSTONE-REFUTED"
+      ],
+      "diagnostics": [
+        {
+          "code": "TOUCHSTONE-REFUTED",
+          "message": "x=0, y=0"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [
+        "touchstone",
+        "nagini"
+      ],
+      "forbidden_proved": false,
+      "function": "app.abs_diff_negative",
+      "id": "abs_diff_negative",
+      "kind": "negative",
+      "pattern": "false postcondition for the branching absolute difference",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "refuted",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "TOUCHSTONE-REFUTED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 0,
+          "status": "failed"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "TOUCHSTONE-REFUTED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 1,
+          "status": "failed"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.clamp",
+      "id": "clamp_bounds",
+      "kind": "positive",
+      "pattern": "bounds/clamp over three integer parameters",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.guarded_floor_div",
+      "id": "guarded_floor_div",
+      "kind": "positive",
+      "pattern": "guarded integer division and modulo with a positive divisor",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.is_nonnegative",
+      "id": "bool_decision",
+      "kind": "positive",
+      "pattern": "boolean decision on a scalar comparison",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.abs_diff",
+      "id": "abs_diff_branch",
+      "kind": "positive",
+      "pattern": "branching integer absolute difference",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [
+        "NAGINI-FAILED"
+      ],
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nLoop invariant might not be preserved. Assertion total == i * (i + 1) // 2 might not hold. (harness.py@9.18--9.43).\nBranch conditions: \n  (not i in range(n)) at harness.py@7.8\n  i in range(n) at harness.py@7.8\n  i in range(n) at harness.py@7.8\nVerification took <duration>."
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.sum_first",
+      "id": "finite_for_sum",
+      "kind": "positive",
+      "pattern": "finite for-loop accumulation with loop invariants",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "refuted",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 0,
+          "status": "failed"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 1,
+          "status": "failed"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [
+        "NAGINI-FAILED"
+      ],
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nThe precondition of function len might not hold. There might be insufficient permission. (harness.py@4.13--4.20)\nVerification took <duration>."
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.first_plus_len",
+      "id": "list_first_len",
+      "kind": "positive",
+      "pattern": "list index and len under a non-empty precondition",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "refuted",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 0,
+          "status": "failed"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 1,
+          "status": "failed"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [
+        "NAGINI-FAILED"
+      ],
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nThe precondition of function len might not hold. There might be insufficient permission. (harness.py@4.13--4.24)\nVerification took <duration>."
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.size_plus_one",
+      "id": "list_len_positive",
+      "kind": "positive",
+      "pattern": "list len without subscript",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "refuted",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 0,
+          "status": "failed"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 1,
+          "status": "failed"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "adapter_precheck",
+      "diagnostic_codes": [
+        "NAGINI-STRING"
+      ],
+      "diagnostics": [
+        {
+          "code": "NAGINI-STRING",
+          "message": "string encoding is excluded from the Nagini proved subset"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.longer",
+      "id": "string_len_compare",
+      "kind": "positive",
+      "pattern": "string length comparison",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "not_invoked",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "adapter_precheck",
+          "diagnostic_codes": [
+            "NAGINI-STRING"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 0,
+          "status": "unsupported"
+        },
+        {
+          "blocker_stage": "adapter_precheck",
+          "diagnostic_codes": [
+            "NAGINI-STRING"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 1,
+          "status": "unsupported"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unsupported",
+      "statuses": [
+        "unsupported",
+        "unsupported"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [],
+      "diagnostics": [],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.unwrap_or_zero",
+      "id": "optional_default",
+      "kind": "positive",
+      "pattern": "optional int with a None branch",
+      "raw_backend_provable": true,
+      "raw_backend_verdict": "proved",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 0,
+          "status": "proved"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [],
+          "exit_code": 0,
+          "raw_backend_provable": true,
+          "raw_backend_verdict": "proved",
+          "run": 1,
+          "status": "proved"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "proved",
+      "statuses": [
+        "proved",
+        "proved"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "core_gate",
+      "diagnostic_codes": [
+        "PYPROVE-UNSUPPORTED-CAPABILITY"
+      ],
+      "diagnostics": [
+        {
+          "code": "PYPROVE-UNSUPPORTED-CAPABILITY",
+          "message": "backend 'nagini' does not declare v2 feature(s): field_access, structs"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.make_point",
+      "id": "dataclass_result",
+      "kind": "positive",
+      "pattern": "frozen dataclass returned through result(Point) field access",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "not_invoked",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 0,
+          "status": "unsupported"
+        },
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 1,
+          "status": "unsupported"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unsupported",
+      "statuses": [
+        "unsupported",
+        "unsupported"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "core_gate",
+      "diagnostic_codes": [
+        "PYPROVE-UNSUPPORTED-CAPABILITY"
+      ],
+      "diagnostics": [
+        {
+          "code": "PYPROVE-UNSUPPORTED-CAPABILITY",
+          "message": "backend 'nagini' does not declare v2 feature(s): class_invariant, classes, field_access, instance_methods, methods"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.Box.add",
+      "id": "class_method_add",
+      "kind": "positive",
+      "pattern": "instance method on a class with an invariant",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "not_invoked",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 0,
+          "status": "unsupported"
+        },
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 1,
+          "status": "unsupported"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unsupported",
+      "statuses": [
+        "unsupported",
+        "unsupported"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "core_gate",
+      "diagnostic_codes": [
+        "PYPROVE-UNSUPPORTED-CAPABILITY"
+      ],
+      "diagnostics": [
+        {
+          "code": "PYPROVE-UNSUPPORTED-CAPABILITY",
+          "message": "backend 'nagini' does not declare v2 feature(s): variant, variant_measure, variants"
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [],
+      "forbidden_proved": false,
+      "function": "app.list_sum",
+      "id": "list_sum_loop",
+      "kind": "positive",
+      "pattern": "while-loop list accumulation with a variant",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "not_invoked",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 0,
+          "status": "unsupported"
+        },
+        {
+          "blocker_stage": "core_gate",
+          "diagnostic_codes": [
+            "PYPROVE-UNSUPPORTED-CAPABILITY"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "not_invoked",
+          "run": 1,
+          "status": "unsupported"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "unsupported",
+      "statuses": [
+        "unsupported",
+        "unsupported"
+      ]
+    },
+    {
+      "adapter_version": "0.1.0",
+      "backend": "nagini",
+      "backend_version": "1.3.1",
+      "blocker_stage": "backend_result",
+      "diagnostic_codes": [
+        "NAGINI-FAILED"
+      ],
+      "diagnostics": [
+        {
+          "code": "NAGINI-FAILED",
+          "message": "Verification failed\nErrors:\nPostcondition of abs_diff_negative might not hold. Assertion Result() < 0 might not hold. (harness.py@4.12--4.24).\nBranch conditions: \n  x >= y at harness.py@5.7--5.13\nVerification took <duration>."
+        }
+      ],
+      "exit_codes": [
+        1,
+        1
+      ],
+      "forbid_proved": [
+        "touchstone",
+        "nagini"
+      ],
+      "forbidden_proved": false,
+      "function": "app.abs_diff_negative",
+      "id": "abs_diff_negative",
+      "kind": "negative",
+      "pattern": "false postcondition for the branching absolute difference",
+      "raw_backend_provable": false,
+      "raw_backend_verdict": "refuted",
+      "repetitions": 2,
+      "runs": [
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 0,
+          "status": "failed"
+        },
+        {
+          "blocker_stage": "backend_result",
+          "diagnostic_codes": [
+            "NAGINI-FAILED"
+          ],
+          "exit_code": 1,
+          "raw_backend_provable": false,
+          "raw_backend_verdict": "refuted",
+          "run": 1,
+          "status": "failed"
+        }
+      ],
+      "stable_across_runs": true,
+      "status": "failed",
+      "statuses": [
+        "failed",
+        "failed"
+      ]
+    }
+  ],
+  "date": "2027-01-02",
+  "environment": {
+    "columns": "80",
+    "lc_all": "C.UTF-8",
+    "no_color": "1",
+    "python": "3.13.13",
+    "pythonhashseed": "0",
+    "tz": "UTC"
+  },
+  "schema": "pyprove.typed-kernel-probe.v1",
+  "summary": {
+    "backend_count": 2,
+    "candidate_kernels": 13,
+    "error_observations": 0,
+    "forbidden_proved": 0,
+    "negative_kernels": 1,
+    "observations": 52,
+    "passed": true,
+    "repetitions": 2,
+    "stage_counts": {
+      "adapter_precheck": 2,
+      "backend_result": 15,
+      "backend_translation": 2,
+      "core_gate": 7
+    },
+    "status_counts": {
+      "failed": 5,
+      "proved": 10,
+      "unknown": 2,
+      "unsupported": 9
+    },
+    "unstable_cases": 0,
+    "wall_budget_ok": true
+  }
+}

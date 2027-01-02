@@ -41,7 +41,7 @@ EXPECTED_EXPORTS = {
     "variant",
 }
 
-EXPECTED_CLI_COMMANDS = {"manifest", "verify", "diff", "retirement", "setup"}
+EXPECTED_CLI_COMMANDS = {"manifest", "verify", "diff", "retirement", "setup", "init", "doctor", "cache"}
 
 
 def test_stability_and_api_docs_exist() -> None:

@@ -48,6 +48,9 @@ in [cli.md](cli.md); exit codes `0`/`1`/`2` are defined in
 - `pyprove diff [PATH] --base MANIFEST [--approvals FILE] [--format json|human] [--output FILE]`
 - `pyprove retirement validate FILE [--format json|human] [--output FILE]`
 - `pyprove setup [PATH] [--backend ID | --profile NAME] [--check]`
+- `pyprove init [PATH]`
+- `pyprove doctor [PATH] [--format json|human]`
+- `pyprove cache clear [PATH] [--format human|json]`
 
 Bare `pyprove [PATH] [VERIFY OPTIONS]` defaults to `pyprove verify . --all`.
 

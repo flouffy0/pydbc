@@ -9,7 +9,7 @@ releases. Rulesets live in `.github/rulesets/` and are applied with
 ## Hermetic CI (`.github/workflows/ci.yml`)
 
 Runs on pull requests and pushes for `dev` and `main`, plus manual dispatch,
-for Python 3.12 and 3.13. It pins uv 0.11.17 and runs:
+for Python 3.12, 3.13 and 3.14. It pins uv 0.11.17 and runs:
 
 ```sh
 scripts/check-gates.sh
@@ -32,10 +32,10 @@ through `scripts/check_production_install.py --dist dist`, and uploads the
 `python-dist` artifact. CI uses a concurrency group with cancellation for
 superseded runs and `require-checksums: true` on `setup-uv`.
 
-Required checks on pull requests to `dev` are the two matrix jobs:
-`hermetic gate (Python 3.12)` and `hermetic gate (Python 3.13)`. The
-`package` job and security jobs below are available to promote in the
-versioned rulesets after rollout.
+Required checks on pull requests to `dev` are the three matrix jobs:
+`hermetic gate (Python 3.12)`, `hermetic gate (Python 3.13)` and
+`hermetic gate (Python 3.14)`. The `package` job and security jobs below
+are available to promote in the versioned rulesets after rollout.
 
 ## Security workflows (`.github/workflows/security.yml`)
 
@@ -80,8 +80,9 @@ It then runs `scripts/install-dev-backends.sh --check`,
 forbidden `proved`, unstable status across the two runs, CPython replay
 failure or wall time above 15 minutes per run.
 
-The required checks on pull requests to `main` are the hermetic Python 3.12
-and 3.13 jobs, `source-branch`, `release-metadata` and `real-backends`.
+The required checks on pull requests to `main` are the hermetic Python 3.12,
+3.13 and 3.14 jobs, `source-branch`, `release-metadata` and
+`real-backends`.
 
 ## Branch policy checks (`.github/workflows/branch-policy.yml`)
 

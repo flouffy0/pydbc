@@ -109,9 +109,8 @@ def _build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one subcomman
 
     setup = subparsers.add_parser("setup", help="configure a proof backend in isolated tooling")
     setup.add_argument("path", nargs="?", default=".")
-    setup_selection = setup.add_mutually_exclusive_group()
-    setup_selection.add_argument("--backend", metavar="ID")
-    setup_selection.add_argument("--profile", metavar="NAME")
+    setup.add_argument("--backend", metavar="ID")
+    setup.add_argument("--profile", metavar="NAME")
     setup.add_argument("--check", action="store_true", help="validate setup without making changes")
 
     doctor = subparsers.add_parser("doctor", help="check configuration, backend adapter and cache directory")

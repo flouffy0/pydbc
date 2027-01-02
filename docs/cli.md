@@ -165,13 +165,24 @@ invalid adapter frame), and `2` reports a configuration or usage error.
 ## setup
 
 `pyprove setup` is the entry point for configuring an isolated proof backend.
-In this skeleton it validates arguments and refuses to touch an existing
-unmanaged `[tool.pyprove]` table. Validation errors exit `2` with stable
-codes: `PYPROVE-SETUP-BACKEND` for an unknown backend and
-`PYPROVE-SETUP-CONFIG` for an existing configuration that `pyprove setup`
-does not manage. The `--backend` and `--profile` options are mutually
-exclusive, `PATH` defaults to `.`, and `--check` limits the command to
-validation.
+It installs pinned backend tools through `uv` and writes one managed
+`[tool.pyprove]` block without touching an existing unmanaged table.
+
+`--backend ID` configures one backend (`touchstone`, `crosshair` or
+`nagini`). `--profile NAME` selects a documented bundle:
+
+- `proved`: `touchstone`
+- `falsify`: `crosshair`
+- `loops`: `nagini`
+- `all`: `touchstone`, `nagini` and `crosshair`, with the backend list
+  configured in that order
+
+The `--backend` and `--profile` options are mutually exclusive, `PATH`
+defaults to `.`, and `--check` limits the command to validation. Validation
+errors exit `2` with stable codes: `PYPROVE-SETUP-BACKEND` for an unknown
+backend, `PYPROVE-SETUP-ARGS` for conflicting or unknown profile arguments
+and `PYPROVE-SETUP-CONFIG` for an existing configuration that
+`pyprove setup` does not manage.
 
 ## cache clear
 

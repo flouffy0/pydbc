@@ -149,3 +149,12 @@ def test_setup_nagini_writes_backend_config(tmp_path: Path) -> None:
     assert backend["command"] == ["pyprove-adapter-nagini"]
     assert Path(backend["options"]["nagini_command"][0]).is_file()
     assert backend["timeout_ms"] == 300_000
+
+
+def test_setup_profile_falsify_configures_crosshair(tmp_path: Path) -> None:
+    root = _root(tmp_path)
+    uv = _fake_uv(tmp_path, "crosshair 0.0.119")
+    code, _, err = run_cli("setup", str(root), "--profile", "falsify", env={"PYPROVE_UV": str(uv)})
+    assert code == 0, err
+    code2, _, err2 = run_cli("setup", str(root), "--profile", "falsify", "--backend", "touchstone")
+    assert code2 == 2 and "PYPROVE-SETUP-ARGS" in err2  # noqa: PT018

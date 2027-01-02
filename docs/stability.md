@@ -23,3 +23,66 @@ versioned: a new manifest schema literal with a migration path, while the
 existing v2 fixture keeps parsing unchanged.
 
 Freeze rule: v2 manifests are never rewritten by future minors.
+
+## Versioned public contracts
+
+The following identifiers are part of the public stability contract and are
+frozen for the 1.x line unless a new ADR and major release change them:
+
+| Contract | Identifier | Compatibility rule |
+| --- | --- | --- |
+| Manifest schema | `pyprove.manifest.v2` | Additive evolution only; released v2 manifests stay parseable and diffable. |
+| Contract clause version | `pyprove.contract.v2` | Clause kinds, ids, canonical expressions and digests keep their meaning. |
+| Canonical encoding version | `pyprove.canonical.v2` | Canonical JSON and SHA-256 digest inputs never change within v2. |
+| Adapter JSON Lines protocol | `pyprove-adapter/1` | Request/response frames, capability fields and validation stay backward compatible. |
+
+The inventory of public Python exports, CLI commands, adapter entry points and
+schema files is in [docs/api.md](api.md). Schema files live under
+`schemas/` and are versioned by the literal in their `title` field.
+
+## CLI contract
+
+The stable commands are `pyprove manifest`, `pyprove verify`,
+`pyprove diff`, `pyprove retirement validate` and `pyprove setup`.
+Bare `pyprove [PATH] [VERIFY OPTIONS]` remains equivalent to
+`pyprove verify . --all`. Existing command names, documented options and
+documented output formats remain backward compatible across minor releases;
+new options and commands may be added. See [cli.md](cli.md) for the option
+reference.
+
+Exit codes are part of the contract:
+
+- `0`: command succeeded and the requested gate passed (including an empty
+  diff or a valid retirement record).
+- `1`: a verification gate failed, an obligation remained unsatisfied, a
+  diff detected unapproved weakening, or a retirement record was invalid.
+- `2`: usage error, configuration error, extraction/preflight failure,
+  protocol or infrastructure error, or another command failure.
+
+## Versioning and deprecation
+
+pyprove follows semantic versioning. A breaking change to any contract above
+requires a major release and a new repository ADR. Deprecated public commands,
+options, exports or format fields emit a warning for at least one minor
+release before removal, and the removal is recorded in a new ADR. Additive
+changes (new optional fields, options, exports or commands) are minor
+releases; fixes that do not change the public contract are patch releases.
+
+## Experimental boundary
+
+Only the surfaces listed in [docs/api.md](api.md) and the versioned contracts
+above are public. Internal modules (`pyprove.cli`, `pyprove.extract`,
+`pyprove.verify`, `pyprove.cache`, `pyprove.report` and other
+submodules), cache files and backend raw evidence are internal and may be
+refactored in a minor release. Features marked experimental in documentation,
+including `pyprove.runtime.check_contracts` and individual backend
+adapters, may change or be removed without the deprecation window until
+promoted by a documented decision. Experimental
+additions never weaken the fail-closed strict `proved` gate.
+
+## Operating system targets
+
+The target OS matrix is Linux, macOS and Windows. The hermetic CI gate runs
+on Linux (`ubuntu-latest`); macOS and Windows are supported targets for the
+public CLI, runtime helpers and adapter protocol, and platform gaps are
+tracked as bugs against the stability contract.

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security policy
+    url: https://github.com/flouffy0/pyprove/security/policy
+    about: Report security vulnerabilities privately as described in SECURITY.md.
+  - name: Discussions (disabled)
+    url: https://github.com/flouffy0/pyprove/discussions
+    about: GitHub Discussions is disabled for this repository; open an issue instead.

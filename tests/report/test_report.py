@@ -543,3 +543,15 @@ def test_terminal_width_uses_numeric_clamp_int(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(numeric, "clamp_int", fake)
     assert report._terminal_width(10) == 80
     assert calls == [(10, 40, 120)]
+
+
+def test_no_counterexample_is_rendered_honestly(tmp_path: Path) -> None:
+    root = write_project(tmp_path, SOURCE, options={"status_map": {"app.double": "no_counterexample"}})
+    result = run_verify(VerifyOptions(root=root, fresh=True, all=True))
+    payload = json.loads(render_json(result, view="all"))
+    assert payload["summary"]["counts"]["no_counterexample"] == 1
+    human = render_human(result, width=120)
+    assert "no_counterexample" in human
+    assert "1 proved" not in human
+    sarif = json.loads(render_sarif(result, view="all"))
+    assert sarif["runs"][0]["results"][0]["level"] == "note"

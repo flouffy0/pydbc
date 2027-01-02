@@ -8,8 +8,11 @@ releases. Rulesets live in `.github/rulesets/` and are applied with
 
 ## Hermetic CI (`.github/workflows/ci.yml`)
 
-Runs on pull requests and pushes for `dev` and `main`, plus manual dispatch,
-for Python 3.12, 3.13 and 3.14. It pins uv 0.11.17 and runs:
+Runs on pull requests and pushes for `dev` and `main`, plus manual dispatch.
+The hermetic gate matrix runs on Linux (`ubuntu-latest`) for Python 3.12, 3.13
+and 3.14, and a separate `hermetic gate (macOS)` job runs on macOS
+(`macos-latest`) with Python 3.13 using the same pinned `setup-uv` action and
+`scripts/check-gates.sh` hermetic gate. It pins uv 0.11.17 and runs:
 
 ```sh
 scripts/check-gates.sh
@@ -25,6 +28,12 @@ check installs the exact built wheel in an isolated offline venv, verifies it
 contains only the `pyprove` distribution and no backend or solver
 distribution, probes all five lazy adapter entry points, checks the installed
 CLI version, and runs a real mock-adapter `pyprove verify` smoke test.
+
+Real-backend work is skipped on macOS: the macOS job runs only the hermetic
+gate and never downloads ESBMC, Nagini, Java or any external proof binary. The
+`--real-backends` gate mode and `.github/workflows/real-backends.yml` remain
+Ubuntu-only (Linux); macOS support is limited to the hermetic gate, package
+build and production-install checks.
 
 A separate `package` job builds the sdist and wheel once with `uv build`,
 runs `uvx --from twine==7.0.0 twine check dist/*`, installs that exact wheel

@@ -28,7 +28,9 @@ def _fake_uv(tmp_path: Path, version: str) -> Path:
     import sys  # noqa: PLC0415 - interpreter path used in generated shebangs
 
     executable_name, tool_version = version.split(" ", 1)
-    package_name = {"crosshair": "crosshair-tool", "touchstone": "touchstone-prover"}[executable_name]
+    package_name = {"crosshair": "crosshair-tool", "nagini": "nagini", "touchstone": "touchstone-prover"}[
+        executable_name
+    ]
     bin_dir = tmp_path / "tool-bin"
     bin_dir.mkdir(parents=True)
     exe = tmp_path / "uv"
@@ -115,3 +117,35 @@ def test_setup_crosshair_writes_backend_config(tmp_path: Path) -> None:
     data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     assert data["tool"]["pyprove"]["backend"] == "crosshair"
     assert data["tool"]["pyprove"]["backends"]["crosshair"]["command"] == ["pyprove-adapter-crosshair"]
+
+
+def test_setup_rejects_missing_nagini_runtime_without_writing(tmp_path: Path) -> None:
+    root = _root(tmp_path)
+    original = (root / "pyproject.toml").read_text(encoding="utf-8")
+    uv = _fake_uv(tmp_path, "nagini 1.3.1")
+    code, _, err = run_cli("setup", str(root), "--backend", "nagini", env={"PYPROVE_UV": str(uv), "PATH": ""})
+    assert code == 2 and "PYPROVE-SETUP-NAGINI" in err  # noqa: PT018
+    assert (root / "pyproject.toml").read_text(encoding="utf-8") == original
+
+
+def test_setup_nagini_writes_backend_config(tmp_path: Path) -> None:
+    import stat  # noqa: PLC0415 - only this test creates a fake java executable
+    import sys  # noqa: PLC0415 - interpreter path used in the fake java shebang
+    import tomllib  # noqa: PLC0415 - only this test parses generated TOML
+
+    root = _root(tmp_path)
+    uv = _fake_uv(tmp_path / "nagini", "nagini 1.3.1")
+    java_bin = tmp_path / "java-bin"
+    java_bin.mkdir()
+    java = java_bin / "java"
+    java.write_text(f"#!{sys.executable}\nraise SystemExit(0)\n", encoding="utf-8")
+    java.chmod(java.stat().st_mode | stat.S_IEXEC)
+    env = {"PYPROVE_UV": str(uv), "PATH": str(java_bin)}
+    code, _, err = run_cli("setup", str(root), "--backend", "nagini", env=env)
+    assert code == 0, err
+    data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert data["tool"]["pyprove"]["backend"] == "nagini"
+    backend = data["tool"]["pyprove"]["backends"]["nagini"]
+    assert backend["command"] == ["pyprove-adapter-nagini"]
+    assert Path(backend["options"]["nagini_command"][0]).is_file()
+    assert backend["timeout_ms"] == 300_000

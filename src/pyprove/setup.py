@@ -12,9 +12,11 @@ from typing import Any
 
 from pyprove.errors import ConfigError
 
-SUPPORTED_BACKENDS = frozenset({"touchstone"})
+SUPPORTED_BACKENDS = frozenset({"crosshair", "touchstone"})
 TOUCHSTONE_PACKAGE = "touchstone-prover==1.62.0"
 TOUCHSTONE_VERSION = "touchstone 1.62.0"
+CROSSHAIR_PACKAGE = "crosshair-tool==0.0.119"
+CROSSHAIR_VERSION = "0.0.119"
 MANAGED_BEGIN = "# pyprove setup begin"
 MANAGED_END = "# pyprove setup end"
 UV_TIMEOUT_SECONDS = 600
@@ -126,28 +128,59 @@ def _verify_touchstone(exe: Path) -> Path:
     return exe
 
 
-def _install_touchstone(uv: Path) -> Path:
-    _run_uv(uv, ["tool", "install", "--force", TOUCHSTONE_PACKAGE])
+def _tool_bin_dir(uv: Path) -> Path:
     completed = _run_uv(uv, ["tool", "dir", "--bin"])
     bin_dir = completed.stdout.strip()
     if not bin_dir:
         msg = "uv tool dir --bin returned an empty directory"
         raise ConfigError(msg, code="PYPROVE-SETUP-UV")
-    return _verify_touchstone(Path(bin_dir) / "touchstone")
+    return Path(bin_dir)
 
 
-def _managed_block(touchstone: Path) -> str:
-    command = json.dumps([str(touchstone)])
+def _install_touchstone(uv: Path) -> Path:
+    _run_uv(uv, ["tool", "install", "--force", TOUCHSTONE_PACKAGE])
+    return _verify_touchstone(_tool_bin_dir(uv) / "touchstone")
+
+
+def _verify_crosshair(uv: Path, exe: Path) -> Path:
+    if not exe.is_file():
+        msg = f"crosshair executable not found at {exe} after installing {CROSSHAIR_PACKAGE}"
+        raise ConfigError(msg, code="PYPROVE-SETUP-VERSION")
+    completed = _run_uv(uv, ["tool", "list"])
+    expected = f"crosshair-tool v{CROSSHAIR_VERSION}"
+    reported = {line.strip() for line in completed.stdout.splitlines()}
+    if expected not in reported:
+        msg = (
+            f"expected uv tool list to report {expected!r} after installing {CROSSHAIR_PACKAGE}, "
+            f"got {completed.stdout.strip()!r}"
+        )
+        raise ConfigError(msg, code="PYPROVE-SETUP-VERSION")
+    return exe
+
+
+def _install_crosshair(uv: Path) -> Path:
+    _run_uv(uv, ["tool", "install", "--force", CROSSHAIR_PACKAGE])
+    return _verify_crosshair(uv, _tool_bin_dir(uv) / "crosshair")
+
+
+def _managed_block(
+    backend: str,
+    adapter: str,
+    option_key: str,
+    executable: Path,
+    extra_args: tuple[str, ...],
+) -> str:
+    command = json.dumps([str(executable), *extra_args])
     return (
         f"{MANAGED_BEGIN}\n"
         "[tool.pyprove]\n"
-        'backend = "touchstone"\n'
+        f'backend = "{backend}"\n'
         'cache_dir = ".pyprove/cache"\n'
         'paths = ["."]\n'
         "\n"
-        "[tool.pyprove.backends.touchstone]\n"
-        'command = ["pyprove-adapter-touchstone"]\n'
-        f"options = {{ touchstone_command = {command} }}\n"
+        f"[tool.pyprove.backends.{backend}]\n"
+        f'command = ["{adapter}"]\n'
+        f"options = {{ {option_key} = {command} }}\n"
         f"{MANAGED_END}\n"
     )
 
@@ -164,10 +197,9 @@ def _managed_span(text: str) -> tuple[int, int] | None:
     return start, stop
 
 
-def _write_managed_config(root: Path, touchstone: Path) -> None:
+def _write_managed_config(root: Path, block: str) -> None:
     pyproject = root / "pyproject.toml"
     text = pyproject.read_text(encoding="utf-8") if pyproject.is_file() else ""
-    block = _managed_block(touchstone)
     span = _managed_span(text)
     if span is None:
         prefix = text
@@ -199,6 +231,19 @@ def run_setup(
     if check or backend is None:
         return 0
     uv = _resolve_uv()
-    touchstone = _install_touchstone(uv)
-    _write_managed_config(root, touchstone)
+    if backend == "touchstone":
+        executable = _install_touchstone(uv)
+        adapter = "pyprove-adapter-touchstone"
+        option_key = "touchstone_command"
+        extra_args: tuple[str, ...] = ()
+    elif backend == "crosshair":
+        executable = _install_crosshair(uv)
+        adapter = "pyprove-adapter-crosshair"
+        option_key = "crosshair_command"
+        extra_args = ("check",)
+    else:
+        msg = f"no setup installer for backend {backend!r}"
+        raise ConfigError(msg, code="PYPROVE-SETUP-BACKEND")
+    block = _managed_block(backend, adapter, option_key, executable, extra_args)
+    _write_managed_config(root, block)
     return 0

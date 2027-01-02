@@ -102,6 +102,42 @@ the `return-code` output.
 | `return-code` | Candidate exit code returned by `pyprove verify`. |
 | `sarif-path` | SARIF output path when `sarif-path` is set. |
 
+## pre-commit hooks
+
+The repository root publishes `.pre-commit-hooks.yaml` with two hooks:
+`pyprove` runs `pyprove verify . --all --color never` (the strict `proved`
+gate), and `pyprove-falsify` runs the same command with
+`--require no-counterexample` for falsification checks. Both hooks use
+`language: python`, set `pass_filenames: false` and `always_run: true` so
+they verify the whole project once per commit, and require pre-commit 3.5.0
+or newer.
+
+```yaml
+repos:
+  - repo: https://github.com/flouffy0/pyprove
+    rev: <commit-sha>
+    hooks:
+      - id: pyprove
+```
+
+To run only the falsification gate, or to add a configured backend, use
+`pyprove-falsify` or append arguments with `args` (pre-commit appends
+`args` to the hook `entry`):
+
+```yaml
+repos:
+  - repo: https://github.com/flouffy0/pyprove
+    rev: <commit-sha>
+    hooks:
+      - id: pyprove-falsify
+        args: [--backend, crosshair]
+```
+
+Users can override `entry` in their own configuration when a different path
+or flag set is needed. Run the hooks manually with
+`pre-commit run pyprove --all-files` or
+`pre-commit run pyprove-falsify --all-files`.
+
 ## Security workflows (`.github/workflows/security.yml`)
 
 Runs on pull requests and pushes for `dev`/`main`, weekly on Monday 04:00

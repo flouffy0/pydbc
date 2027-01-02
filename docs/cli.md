@@ -6,6 +6,7 @@ pyprove manifest [PATH] [--format json|human] [--output FILE] [--config FILE]
 pyprove verify [PATH] [OPTIONS]
 pyprove diff [PATH] --base MANIFEST [--approvals FILE] [--format json|human] [--output FILE]
 pyprove retirement validate FILE [--format json|human] [--output FILE]
+pyprove setup [PATH] [--backend ID | --profile NAME] [--check]
 ```
 
 ## Default command and formats
@@ -95,6 +96,17 @@ Multi-backend selection uses named backend identifiers only: a single
 tables such as `[tool.pyprove.backends.0]` are rejected; digits are ordinary
 named ids only if an adapter descriptor advertises them, with no implicit
 numeric ordering or 0..9 cap.
+
+## setup
+
+`pyprove setup` is the entry point for configuring an isolated proof backend.
+In this skeleton it validates arguments and refuses to touch an existing
+unmanaged `[tool.pyprove]` table. Validation errors exit `2` with stable
+codes: `PYPROVE-SETUP-BACKEND` for an unknown backend and
+`PYPROVE-SETUP-CONFIG` for an existing configuration that `pyprove setup`
+does not manage. The `--backend` and `--profile` options are mutually
+exclusive, `PATH` defaults to `.`, and `--check` limits the command to
+validation.
 
 ## Configuration
 

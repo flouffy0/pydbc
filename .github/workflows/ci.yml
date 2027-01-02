@@ -57,6 +57,30 @@ jobs:
       - name: Run hermetic local gate
         run: scripts/check-gates.sh
 
+  windows-reduced-gate:
+    name: reduced gate (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv 0.11.17
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.17"
+          python-version: "3.13"
+          enable-cache: true
+          require-checksums: true
+      - name: Run reduced portable gate
+        shell: bash
+        run: |
+          uv sync --locked
+          uv run --frozen ruff check --no-fix .
+          uv run --frozen ty check --error-on-warning .
+          uv run --frozen pytest tests/ci tests/compat tests/docs tests/test_public_api.py -q
+
   package:
     name: package
     runs-on: ubuntu-latest
